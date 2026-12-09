@@ -1,6 +1,7 @@
 import { signal } from "nsh";
 import process from "process";
 import type { ChildProcess, ExitResult } from "process";
+import { connect as wsConnect } from "websocket";
 
 export type ComfyStatus = "idle" | "starting" | "ready" | "stopping" | "stopped" | "error";
 
@@ -15,8 +16,10 @@ export const queueProgress = signal<number | null>(null);
 export const queueLabel = signal("");
 
 let child: ChildProcess | null = null;
-let poll: ReturnType<typeof setInterval> | null = null;
+let serverUp = false;
 let ws: { close(): void } | null = null;
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let session = 0;
 
 export const comfyDir = signal(DEFAULT_COMFY_DIR);
 export const port = signal(DEFAULT_PORT);
@@ -39,74 +42,91 @@ export function log(line: string) {
   lines.update((ls) => [...ls.slice(-299), line]);
 }
 
-let pollTimer: ReturnType<typeof setInterval> | null = null;
+// "Starting server" is the last line ComfyUI prints before serving; the
+// WebSocket handshake (one HTTP GET) then confirms it for real.
+const SERVER_READY_LINE = /Starting server|To see the GUI/;
 
-function stopPoll() {
-  if (pollTimer) {
-    clearInterval(pollTimer);
-    pollTimer = null;
+function clearReconnect() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
   }
 }
 
-async function probe() {
-  try {
-    const res = await fetch(serverUrl());
-    if (res.ok) {
-      stopPoll();
-      status.set("ready");
-      webSrc.set(serverUrl());
-      listenQueue();
-    }
-  } catch {
-    // not up yet
+/** Connects to ComfyUI's /ws with backoff; a successful handshake means the
+ *  server is up, and the connection then carries the queue progress. */
+async function connectWs(attempt = 1) {
+  if (serverUp && status() !== "ready") {
+    status.set("ready");
+    webSrc.set(serverUrl());
   }
-}
-
-async function listenQueue() {
-  if (ws) return;
   try {
-    const mod = await import("websocket");
-    const conn = await mod.connect(serverWsUrl());
+    const conn = await wsConnect(serverWsUrl());
     ws = conn;
-    void (async () => {
+    serverUp = true;
+    status.set("ready");
+    webSrc.set(serverUrl());
+    console.log(`[comfy] ws: connected (attempt ${attempt})`);
+    await readQueue(conn);
+  } catch {
+    // Not up (handshake refused) or dropped later: retry with backoff
+    // while the child lives. Cap 2 s so a late server is caught quickly.
+    if (child && status() !== "stopping") {
+      const delay = Math.min(250 * 2 ** (attempt - 1), 2000);
+      clearReconnect();
+      reconnectTimer = setTimeout(() => void connectWs(attempt + 1), delay);
+    }
+  }
+}
+
+async function readQueue(conn: { read(): Promise<string | Uint8Array | null>; close(): void }) {
+  try {
+    for (;;) {
+      const msg = await conn.read();
+      if (msg === null) break;
+      const text = typeof msg === "string" ? msg : new TextDecoder().decode(msg);
       try {
-        for (;;) {
-          const msg = await conn.read();
-          if (msg === null) break;
-          const text = typeof msg === "string" ? msg : new TextDecoder().decode(msg);
-          try {
-            const data = JSON.parse(text) as {
-              type?: string;
-              data?: { value?: number; max?: number; prompt_id?: string; nodes?: Record<string, unknown> };
-            };
-            if (data.type === "status" && data.data) {
-              const pending = (data.data as { status?: { exec_info?: { queue_remaining?: number } } }).status?.exec_info?.queue_remaining ?? 0;
-              queueRunning.set(pending > 0);
-              queueLabel.set(pending > 0 ? `队列 ${pending}` : "");
-            } else if (data.type === "progress" && data.data) {
-              const d = data.data as { value?: number; max?: number };
-              if (typeof d.value === "number" && typeof d.max === "number" && d.max > 0) {
-                queueProgress.set(d.value / d.max);
-                queueRunning.set(true);
-              }
-            } else if (data.type === "execution_success" || data.type === "execution_error" || data.type === "execution_interrupted") {
-              queueRunning.set(false);
-              queueProgress.set(null);
-              queueLabel.set("");
-            }
-          } catch {
-            // binary or non-JSON frame
+        const data = JSON.parse(text) as {
+          type?: string;
+          data?: Record<string, unknown>;
+        };
+        if (data.type === "status") {
+          const pending =
+            ((data.data as { status?: { exec_info?: { queue_remaining?: number } } })?.status ?? {})
+              ?.exec_info?.queue_remaining ?? 0;
+          queueRunning.set(pending > 0);
+          queueLabel.set(pending > 0 ? `队列 ${pending}` : "");
+        } else if (data.type === "progress") {
+          const d = data.data as { value?: number; max?: number };
+          if (typeof d.value === "number" && typeof d.max === "number" && d.max > 0) {
+            queueProgress.set(d.value / d.max);
+            queueRunning.set(true);
           }
+        } else if (
+          data.type === "execution_success" ||
+          data.type === "execution_error" ||
+          data.type === "execution_interrupted"
+        ) {
+          queueRunning.set(false);
+          queueProgress.set(null);
+          queueLabel.set("");
         }
       } catch {
-        // socket closed
+        // binary or non-JSON frame
       }
-      ws = null;
-      queueRunning.set(false);
-      queueProgress.set(null);
-    })();
+    }
   } catch {
-    ws = null;
+    // socket closed
+  }
+  // The connection ended (server restart/stop): drop queue state; if the
+  // child still lives, the reconnect loop in connectWs picks it up again.
+  ws = null;
+  queueRunning.set(false);
+  queueProgress.set(null);
+  queueLabel.set("");
+  if (child && status() !== "stopping") {
+    clearReconnect();
+    reconnectTimer = setTimeout(() => void connectWs(1), 500);
   }
 }
 
@@ -114,6 +134,8 @@ export async function start() {
   if (child) return;
   webSrc.set("about:blank");
   status.set("starting");
+  serverUp = false;
+  session += 1;
   log(`$ .\\python_embeded\\python.exe ${launchArgs().join(" ")}`);
   try {
     // NSH 0.8.1 Windows defect: the session's FIRST child process exits
@@ -124,20 +146,31 @@ export async function start() {
       cwd: comfyDir(),
       lines: true,
     });
+    let sawReadyLine = false;
     child.on("stdout", (line: string) => log(line));
-    child.on("stderr", (line: string) => log(line));
+    child.on("stderr", (line: string) => {
+      log(line);
+      if (!sawReadyLine && SERVER_READY_LINE.test(line)) {
+        sawReadyLine = true;
+        clearReconnect();
+        reconnectTimer = setTimeout(() => void connectWs(1), 100);
+      }
+    });
     child.on("exit", (e: ExitResult) => {
       log(`[exit] code=${e.code} signal=${e.signal}${e.error ? ` error=${e.error}` : ""}`);
-      stopPoll();
+      const mySession = session;
+      clearReconnect();
+      ws?.close();
+      ws = null;
       child = null;
+      serverUp = false;
       status.set("stopped");
       webSrc.set("about:blank");
       queueRunning.set(false);
       queueProgress.set(null);
       queueLabel.set("");
+      void mySession;
     });
-    pollTimer = setInterval(probe, 500);
-    void probe();
   } catch (e: any) {
     log(`[spawn error] ${e?.message ?? String(e)}`);
     console.log(`[comfy] spawn threw: ${e?.message ?? String(e)} code=${e?.code ?? ""}`);

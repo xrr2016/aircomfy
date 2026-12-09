@@ -35,6 +35,8 @@ test("start boots ComfyUI to ready, stop ends it", async () => {
   await app.press("Start");
   // Real boot on desktop hosts; measured ~13 s cold to the first 2xx.
   await app.waitFor("ready", { timeout: 120000 });
+  // The streaming TextView renders the server's startup output.
+  await app.waitUntil(() => app.texts().join(" ").includes("Starting server"), { timeout: 10000 });
   await app.press("Stop");
   await app.waitFor("stopped");
 }, 180000);

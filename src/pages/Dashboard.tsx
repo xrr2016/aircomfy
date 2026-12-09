@@ -1,6 +1,7 @@
-import { Scroll, Text, View } from "nsh";
+import { Scroll, effect, signal } from "nsh";
+import type { ScrollRef } from "nsh";
+import { Text, View } from "nsh";
 import { TextView } from "nsh/base";
-import type { TextViewDocument } from "nsh/base";
 import { Badge, Button, Card, CardTitle } from "../ui";
 import {
   canStart,
@@ -71,18 +72,33 @@ function StatusDot() {
 }
 
 function LogView() {
-  const doc: TextViewDocument = {
-    blocks:
-      lines().length > 0
-        ? [{ type: "codeBlock", code: lines().join("\n"), wrap: true }]
-        : [],
-  };
+  let scroll: ScrollRef | null = null;
+  effect(() => {
+    lines();
+    scroll?.scrollToEnd();
+  });
   return (
-    <Scroll class="flex-1" contentClass="p-2">
+    <Scroll
+      class="flex-1"
+      contentClass="p-2"
+      ref={(r) => {
+        scroll = r;
+      }}
+    >
       <TextView
-        document={doc}
+        // A plain language-less fence keeps the raw log verbatim: bare
+        // markdown would read ComfyUI's `**` banner lines as bold syntax.
+        markdown={lines().length > 0 ? "```\n" + lines().join("\n") : null}
+        options={{ streaming: canStop() }}
+        streamingCaret={
+          canStop() ? (
+            <View class="h-4 w-2 rounded-sm bg-muted-foreground/60 animate-pulse" />
+          ) : undefined
+        }
+        renderCodeBlock={(code) => (
+          <Text class="font-mono text-xs text-muted-foreground">{code.code}</Text>
+        )}
         class="text-xs text-muted-foreground"
-        classes={{ codeBlock: "border-0 bg-transparent", codeBlockCode: "p-0 text-xs" }}
       />
       {lines().length === 0 && <Text class="p-2 text-xs text-muted-foreground/60">no output yet</Text>}
     </Scroll>
