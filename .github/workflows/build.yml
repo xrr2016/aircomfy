@@ -29,19 +29,9 @@ jobs:
 
       - name: Package Windows
         shell: pwsh
-        run: nsh package --target windows
-
-      - name: Install Inno Setup
-        shell: pwsh
         run: |
-          $installer = "$env:RUNNER_TEMP\innosetup-6.7.4.exe"
-          Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe" -OutFile $installer
-          Start-Process -FilePath $installer -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-" -Wait
-
-      - name: Build installer
-        shell: pwsh
-        working-directory: .nsh/out
-        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "AirComfy.iss"'
+          $env:NSH_RUNTIME = Join-Path $env:LOCALAPPDATA 'nsh\runtime'
+          nsh package --target windows
 
       - name: Version artifacts
         shell: pwsh
