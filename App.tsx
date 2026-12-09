@@ -13,7 +13,7 @@ import {
 import type { TabId } from "./src/components/Root";
 import { Root } from "./src/components/Root";
 
-const tab = signal<TabId>("comfyui");
+const tab = signal<TabId>("canvas");
 
 effect(() => {
   void loadSettings();

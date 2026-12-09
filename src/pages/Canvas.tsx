@@ -44,7 +44,7 @@ const ROUTE_EXTERNAL = `(function () {
   }, true);
 })();`;
 
-export function ComfyUI() {
+export function Canvas() {
   let web: WebViewRef | null = null;
   const showLog = signal(false);
   const blank = () => webSrc() === "about:blank";

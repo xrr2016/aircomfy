@@ -14,7 +14,7 @@ import {
 } from "nsh";
 import { Tab, Tabs, Tooltip } from "nsh/base";
 import { Application, isAvailable, Window } from "nsh/desktop";
-import { ComfyUI } from "../pages/ComfyUI";
+import { Canvas } from "../pages/Canvas";
 import { Models } from "../pages/Models";
 import { Settings } from "../pages/Settings";
 import { Workflows } from "../pages/Workflows";
@@ -22,10 +22,10 @@ import type { KubaiName } from "../ui";
 import { IconButton, KubaiIcon } from "../ui";
 import { StatusBadge } from "./StatusBadge";
 
-export type TabId = "comfyui" | "models" | "workflows" | "settings";
+export type TabId = "canvas" | "models" | "workflows" | "settings";
 
 const TABS: { id: TabId; label: string; icon: KubaiName }[] = [
-  { id: "comfyui", label: "ComfyUI", icon: "globe" },
+  { id: "canvas", label: "Canvas", icon: "globe" },
   { id: "workflows", label: "Workflows", icon: "workflow" },
   { id: "models", label: "Models", icon: "folder" },
   { id: "settings", label: "Settings", icon: "settings" },
@@ -212,9 +212,9 @@ export function Root(props: { tab: Signal<TabId> }) {
           <View class="flex-1 flex-col">
             <View
               class="flex-1"
-              style={{ display: props.tab() === "comfyui" ? undefined : "none" }}
+              style={{ display: props.tab() === "canvas" ? undefined : "none" }}
             >
-              <ComfyUI />
+              <Canvas />
             </View>
             <View
               class="flex-1"

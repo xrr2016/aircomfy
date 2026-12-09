@@ -8,14 +8,14 @@ const WF_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__";
 test("app opens with the three sections", async () => {
   const app = await open("./App.tsx");
   await app.waitFor("AirComfy");
-  expect(app.texts()).toContain("ComfyUI");
+  expect(app.texts()).toContain("Canvas");
   expect(app.texts()).toContain("Models");
   expect(app.texts()).toContain("Settings");
 });
 
 test("settings show the directory check", async () => {
   const app = await open("./App.tsx", { platform: "windows" });
-  await app.waitFor("ComfyUI");
+  await app.waitFor("Canvas");
   await app.press("Settings");
   await app.waitFor("not checked");
   await app.press("Check");
@@ -24,7 +24,7 @@ test("settings show the directory check", async () => {
 
 test("models scan lists groups", async () => {
   const app = await open("./App.tsx", { platform: "windows" });
-  await app.waitFor("ComfyUI");
+  await app.waitFor("Canvas");
   await app.press("Models");
   await app.press("Rescan");
   await app.wait(1500);
@@ -130,7 +130,7 @@ const liveBoot = process.env.CI === "true" ? test.skip : test;
 
 liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
   const app = await open("./App.tsx", { platform: "windows", network: "live" });
-  await app.waitFor("ComfyUI");
+  await app.waitFor("Canvas");
   await app.press("Start");
   // Real boot on desktop hosts; measured ~13 s cold to the first 2xx.
   await app.waitFor("ready", { timeout: 120000 });
