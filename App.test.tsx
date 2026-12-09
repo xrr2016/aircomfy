@@ -1,4 +1,5 @@
 import { expect, open, test } from "nsh/test";
+import process from "process";
 
 test("app opens with the three sections", async () => {
   const app = await open("./App.tsx");
@@ -28,7 +29,10 @@ test("models scan lists groups", async () => {
   expect(texts).not.toContain("models 目录不存在");
 });
 
-test("start boots ComfyUI to ready, stop ends it", async () => {
+// CI 没有本机 ComfyUI 可启动，真实启动测试只在本地跑
+const liveBoot = process.env.CI === "true" ? test.skip : test;
+
+liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
   const app = await open("./App.tsx", { platform: "windows", network: "live" });
   await app.waitFor("ComfyUI");
   await app.press("Start");

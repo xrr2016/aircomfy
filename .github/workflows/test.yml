@@ -1,0 +1,40 @@
+name: Test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Windows headless tests
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install NSH
+        shell: pwsh
+        run: |
+          irm https://nsh.dev/install.ps1 | iex
+          "$env:LOCALAPPDATA\nsh\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Verify NSH
+        shell: pwsh
+        run: nsh --version
+
+      - name: Fixture ComfyUI directory
+        shell: pwsh
+        run: |
+          $dir = "D:\Programs\ComfyUI_windows_portable"
+          New-Item -ItemType Directory -Force -Path "$dir\python_embeded", "$dir\ComfyUI\models\checkpoints" | Out-Null
+          Set-Content -Path "$dir\python_embeded\python.exe" -Value ""
+          Set-Content -Path "$dir\ComfyUI\main.py" -Value ""
+          Set-Content -Path "$dir\ComfyUI\models\checkpoints\demo.safetensors" -Value ""
+
+      - name: Type check
+        shell: pwsh
+        run: nsh check
+
+      - name: Test
+        shell: pwsh
+        run: nsh test
