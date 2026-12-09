@@ -19,7 +19,8 @@
     "process": {
       "execute": [
         "D:\\Programs\\ComfyUI_windows_portable\\python_embeded\\python.exe",
-        "cmd.exe"
+        "cmd.exe",
+        "explorer.exe"
       ],
       "env": [
         "CI"

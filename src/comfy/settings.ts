@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import process from "process";
 import { signal } from "nsh";
 import { Storage } from "nsh";
 import { comfyDir, port, hfMirror, applySettings, DEFAULT_COMFY_DIR, DEFAULT_PORT } from "./process";
@@ -43,6 +44,11 @@ export async function saveSettings() {
 export async function saveHfMirror(checked: boolean) {
   hfMirror.set(checked);
   await Storage.setItem(MIRROR_KEY, JSON.stringify(checked));
+}
+
+/** Opens the configured ComfyUI directory in Explorer. */
+export async function openDir(dir = dirInput()) {
+  await process.run("explorer.exe", [dir]);
 }
 
 /** Checks the configured ComfyUI directory for its embedded python and main.py with fs.exists. */

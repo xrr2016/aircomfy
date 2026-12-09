@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import { Switch } from "nsh/base";
 import { Badge, Button, Card, CardTitle, Field, TextInput } from "../ui";
-import { checkDir, dirCheck, dirInput, hfMirror, portInput, saveHfMirror, saveSettings } from "../comfy";
+import { checkDir, dirCheck, dirInput, hfMirror, openDir, portInput, saveHfMirror, saveSettings } from "../comfy";
 
 const CHECK_LABEL: Record<string, { text: string; tone: "neutral" | "warning" | "destructive" | "success" }> = {
   unchecked: { text: "not checked", tone: "neutral" },
@@ -39,6 +39,9 @@ export function Settings() {
           <View class="flex-row gap-2">
             <Button icon="circle-check" variant="secondary" onPress={() => void checkDir()} disabled={dirCheck() === "checking"}>
               Check
+            </Button>
+            <Button icon="folder-open" variant="secondary" onPress={() => void openDir()}>
+              Open folder
             </Button>
             <Button icon="save" variant="primary" onPress={() => void saveSettings()} disabled={dirCheck() !== "ok"}>
               Save
