@@ -1,152 +1,146 @@
-import { mount, signal, Text, View, WebView } from "nsh";
-import { Button } from "nsh/base";
-import process from "process";
-import type { ChildProcess, ExitResult } from "process";
+import { effect, mount, signal, Text, View } from "nsh";
+import { Window, Menu, Tray, GlobalShortcut } from "nsh/desktop";
+import { Tab, Tabs } from "nsh/base";
+import { Badge } from "./src/ui";
+import { Dashboard } from "./src/pages/Dashboard";
+import { Models } from "./src/pages/Models";
+import { Settings } from "./src/pages/Settings";
+import { WebUI } from "./src/pages/WebUI";
+import { canStart, canStop, loadSettings, start, status, stop } from "./src/comfy";
 
-const COMFY_DIR = "D:\\Programs\\ComfyUI_windows_portable";
-const PYTHON = `${COMFY_DIR}\\python_embeded\\python.exe`;
-// Same launch line as run_nvidia_gpu.bat; --windows-standalone-build turns on
-// browser auto-launch, which the launcher does not want — it embeds the UI.
-const ARGS = ["-s", "ComfyUI\\main.py", "--windows-standalone-build", "--disable-auto-launch"];
-const PORT = 8188;
-const URL = `http://127.0.0.1:${PORT}`;
+type TabId = "dashboard" | "web" | "models" | "settings";
+const TABS: { id: TabId; label: string }[] = [
+  { id: "dashboard", label: "Dashboard" },
+  { id: "web", label: "Web" },
+  { id: "models", label: "Models" },
+  { id: "settings", label: "Settings" },
+];
 
-function App() {
-  const status = signal("idle");
-  const lines = signal<string[]>([]);
-  const web = signal("web: waiting for server");
-  // WebView stays mounted; `src` switches when the server is ready.
-  const webSrc = signal("about:blank");
+const tab = signal<TabId>("dashboard");
 
-  let child: ChildProcess | null = null;
-  let poll: ReturnType<typeof setInterval> | null = null;
-
-  const log = (line: string) =>
-    lines.update((ls) => [...ls.slice(-299), line]);
-
-  const stopPoll = () => {
-    if (poll) {
-      clearInterval(poll);
-      poll = null;
-    }
-  };
-
-  const probe = async () => {
-    try {
-      const res = await fetch(URL);
-      if (res.ok) {
-        stopPoll();
-        status.set("ready");
-        webSrc.set(URL);
-        console.log("[comfy] probe: 2xx — server is up");
-      } else {
-        console.log(`[comfy] probe: status ${res.status}`);
-      }
-    } catch (e: any) {
-      console.log(`[comfy] probe failed: ${e?.message ?? String(e)} code=${e?.code ?? ""}`);
-    }
-  };
-
-  const start = async () => {
-    if (child) return;
-    web.set("web: waiting for server");
-    webSrc.set("about:blank");
-    status.set("starting");
-    log(`$ .\\python_embeded\\python.exe ${ARGS.join(" ")}`);
-    try {
-      // NSH 0.8.1 Windows defect: the session's FIRST child process exits
-      // silently with code 1 and no output (verified: two identical
-      // `cmd /c echo` runs — 1st fails, 2nd works). Warm up with one
-      // throwaway child before the real spawn until this is fixed upstream.
-      const warm = await process.run(PYTHON, ["--version"], { cwd: COMFY_DIR, timeoutMs: 10000 });
-      console.log(`[comfy] warmup: code=${warm.code} ${JSON.stringify(warm.stdout)}`);
-      child = process.spawn(PYTHON, ARGS, {
-        cwd: COMFY_DIR,
-        lines: true,
-      });
-      child.on("stdout", (line: string) => {
-        log(line);
-        console.log(`[child:out] ${line}`);
-      });
-      child.on("stderr", (line: string) => {
-        log(line);
-        console.log(`[child:err] ${line}`);
-      });
-      console.log(`[comfy] spawned pid=${child.pid ?? "?"}`);
-      child.on("exit", (e: ExitResult) => {
-        log(`[exit] code=${e.code} signal=${e.signal}${e.error ? ` error=${e.error}` : ""}`);
-        console.log(`[comfy] exit: code=${e.code} signal=${e.signal}${e.error ? ` error=${e.error}` : ""}`);
-        stopPoll();
-        child = null;
-        status.set("stopped");
-        webSrc.set("about:blank");
-      });
-      poll = setInterval(probe, 500);
-      void probe();
-    } catch (e: any) {
-      log(`[spawn error] ${e?.message ?? String(e)}`);
-      console.log(`[comfy] spawn threw: ${e?.message ?? String(e)} code=${e?.code ?? ""}`);
-      status.set("error");
-      child = null;
-    }
-  };
-
-  const stop = () => {
-    if (!child) return;
-    status.set("stopping");
-    (child as ChildProcess).kill();
-  };
-
-  const canStart = () =>
-    status() === "idle" || status() === "stopped" || status() === "error";
-  const canStop = () =>
-    status() === "starting" || status() === "ready" || status() === "stopping";
-
+function Shell() {
   return (
-    <View class="flex-1 flex-col gap-3 bg-background p-4 pt-[env(safe-area-inset-top)]">
-      <View class="flex-row items-baseline justify-between">
-        <Text class="text-lg font-semibold text-foreground">AirComfy · ComfyUI</Text>
-        <Text class="text-sm text-foreground/60">{status()}</Text>
+    <Window
+      id="main"
+      title="AirComfy"
+      titleBar={{ style: "hidden", height: 40 }}
+      minSize={{ width: 720, height: 520 }}
+    >
+      <View class="flex-1 flex-row bg-background">
+        <View class="w-48 flex-col gap-1 border-r border-border bg-sidebar p-3 pt-1">
+          <View class="flex-row items-center gap-2 pb-3" desktop={{ windowDrag: true }} style={{ height: 32 }}>
+            <Text class="text-base font-semibold text-sidebar-foreground">AirComfy</Text>
+            <StatusBadge />
+          </View>
+          <Tabs orientation="vertical" class="flex-1" accessibilityLabel="Sections">
+            {TABS.map((t) => (
+              <Tab
+                selected={tab() === t.id}
+                onPress={() => tab.set(t.id)}
+                class="h-9 flex-row items-center rounded-(--radius) px-3 text-sm text-sidebar-foreground/70 transition-colors duration-150 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring selected:bg-sidebar-primary selected:text-sidebar-primary-foreground"
+              >
+                <Text class="text-sm text-sidebar-foreground">{t.label}</Text>
+              </Tab>
+            ))}
+          </Tabs>
+        </View>
+        <View class="flex-1 flex-col gap-4 p-5 pt-1">
+          <View desktop={{ windowDrag: true }} style={{ height: 32 }} />
+          {tab() === "dashboard" && <Dashboard />}
+          {tab() === "web" && <WebUI />}
+          {tab() === "models" && <Models />}
+          {tab() === "settings" && <Settings />}
+        </View>
       </View>
-      <View class="flex-row gap-3">
-        <Button
-          onPress={start}
-          disabled={!canStart()}
-          class="rounded-(--radius) bg-primary px-4 py-2 active:bg-primary/90 disabled:opacity-40"
-        >
-          <Text class="text-primary-foreground">Start</Text>
-        </Button>
-        <Button
-          onPress={stop}
-          disabled={!canStop()}
-          class="rounded-(--radius) bg-primary px-4 py-2 active:bg-primary/90 disabled:opacity-40"
-        >
-          <Text class="text-primary-foreground">Stop</Text>
-        </Button>
-        <Text class="text-xs text-foreground/60">{URL}</Text>
-      </View>
-      <View class="h-36 rounded-(--radius) bg-primary/5 p-2">
-        <Text class="text-xs text-foreground/70">{lines().join("\n") || "no output yet"}</Text>
-      </View>
-      <View class="flex-1 items-center justify-center overflow-hidden rounded-(--radius) bg-primary/5">
-        <WebView
-          src={webSrc()}
-          class="flex-1"
-          onLoad={(e) => {
-            if (e.url.startsWith(URL)) {
-              web.set(`web: loaded "${e.title ?? ""}"`);
-              console.log(`[comfy] webview: loaded ${e.url}`);
-            }
-          }}
-          onError={(e) => {
-            web.set(`web: failed ${e.code ?? ""} ${e.message}`);
-            console.log(`[comfy] webview: error ${e.code ?? ""} ${e.message}`);
-          }}
-        />
-      </View>
-      <Text class="text-xs text-foreground/60">{web()}</Text>
-    </View>
+    </Window>
   );
 }
 
-mount(App);
+function StatusBadge() {
+  return (
+    <Badge
+      tone={
+        status() === "ready"
+          ? "success"
+          : status() === "starting" || status() === "stopping"
+            ? "warning"
+            : status() === "error"
+              ? "destructive"
+              : "neutral"
+      }
+    >
+      {canStop() ? status() : "off"}
+    </Badge>
+  );
+}
+
+effect(() => {
+  void loadSettings();
+});
+
+effect(() => {
+  const s = status();
+  Tray.set({
+    tooltip: `AirComfy — ${s}`,
+    menu: [
+      {
+        label: canStart() ? "Start ComfyUI" : "ComfyUI running",
+        disabled: !canStart(),
+        onSelect: () => void start(),
+      },
+      {
+        label: "Stop ComfyUI",
+        disabled: !canStop(),
+        onSelect: () => stop(),
+      },
+      { type: "separator" },
+      { label: "Quit", role: "quit" },
+    ],
+  });
+});
+
+effect(() => {
+  void (async () => {
+    const ok = await GlobalShortcut.register("mod+shift+c", () => {
+      tab.set(tab() === "web" ? "dashboard" : "web");
+    });
+    if (ok) console.log("[shortcut] mod+shift+c registered");
+  })();
+});
+
+effect(() => {
+  Menu.setApplicationMenu([
+    {
+      label: "File",
+      submenu: [
+        {
+          label: "Start ComfyUI",
+          disabled: !canStart(),
+          onSelect: () => void start(),
+        },
+        {
+          label: "Stop ComfyUI",
+          disabled: !canStop(),
+          onSelect: () => stop(),
+        },
+        { type: "separator" },
+        { label: "Quit", role: "quit" },
+      ],
+    },
+    {
+      label: "View",
+      submenu: [
+        { label: "Dashboard", onSelect: () => tab.set("dashboard") },
+        { label: "Web", onSelect: () => tab.set("web") },
+        { label: "Models", onSelect: () => tab.set("models") },
+        { label: "Settings", onSelect: () => tab.set("settings") },
+      ],
+    },
+    {
+      label: "Edit",
+      submenu: [{ role: "copy" }, { role: "paste" }],
+    },
+  ]);
+});
+
+mount(() => <Shell />);

@@ -1,0 +1,34 @@
+import { Input } from "nsh/base";
+import type { JSX } from "nsh";
+import { Text, View } from "nsh";
+
+export function Field(props: { label: string; description?: string; error?: string; children?: JSX.Element }) {
+  return (
+    <View class="gap-1.5">
+      <Text class="text-sm font-medium text-foreground">{props.label}</Text>
+      {props.children}
+      {props.description && !props.error && (
+        <Text class="text-xs text-muted-foreground">{props.description}</Text>
+      )}
+      {props.error && <Text class="text-xs text-destructive">{props.error}</Text>}
+    </View>
+  );
+}
+
+export function TextInput(props: {
+  value: string;
+  onChange: (e: { value: string }) => void;
+  placeholder?: string;
+  accessibilityLabel?: string;
+  class?: string;
+}) {
+  return (
+    <Input
+      value={props.value}
+      onChange={props.onChange}
+      placeholder={props.placeholder}
+      accessibilityLabel={props.accessibilityLabel}
+      class={`h-8 rounded-(--radius) border border-border bg-background px-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring ${props.class ?? ""}`}
+    />
+  );
+}

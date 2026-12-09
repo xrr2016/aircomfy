@@ -3,10 +3,18 @@
   "id": "com.coldstone.aircomfy",
   "version": "1.0.0",
   "build": 1,
+  "theme": {
+    "cssVars": {
+      "light": { "success": "#16a34a", "warning": "#d97706" },
+      "dark": { "success": "#4ade80", "warning": "#fbbf24" }
+    }
+  },
   "capabilities": {
     "process": { "execute": ["D:\\Programs\\ComfyUI_windows_portable\\python_embeded\\python.exe"] },
-    "fs": { "write": ["D:\\Programs\\ComfyUI_windows_portable"] },
+    "fs": { "write": ["D:\\Programs\\ComfyUI_windows_portable"], "read": ["D:\\Programs\\ComfyUI_windows_portable"] },
     "network": { "hosts": ["127.0.0.1", "localhost"] },
-    "webview": { "hosts": ["127.0.0.1", "localhost"] }
+    "webview": { "hosts": ["127.0.0.1", "localhost"] },
+    "application": true,
+    "windows": { "kinds": ["normal"] }
   }
 }
