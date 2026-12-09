@@ -2,8 +2,8 @@ import { Scroll, effect, signal } from "nsh";
 import type { ScrollRef } from "nsh";
 import { Text, View, WebView, openUrl } from "nsh";
 import type { WebViewRef } from "nsh";
-import { TextView } from "nsh/base";
-import { Badge, Button, Card, CardTitle, KubaiIcon } from "../ui";
+import { Sheet, TextView } from "nsh/base";
+import { Badge, Button, KubaiIcon } from "../ui";
 import {
   canRestart,
   canStart,
@@ -112,12 +112,16 @@ export function ComfyUI() {
         )}
       </View>
 
-      {showLog() && (
-        <Card class="h-44 shrink-0">
-          <CardTitle title="Log" />
-          <LogView />
-        </Card>
-      )}
+      <Sheet
+        side="right"
+        open={showLog()}
+        onOpenChange={(e) => showLog.set(e.open)}
+        accessibilityLabel="Log"
+        popupClass="w-96 border-l border-border bg-card p-4"
+      >
+        <Text class="mb-2 text-sm font-semibold text-foreground">Log</Text>
+        <LogView />
+      </Sheet>
     </View>
   );
 }

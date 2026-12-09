@@ -23,7 +23,7 @@ export function Root(props: { tab: Signal<TabId> }) {
       id="main"
       title="AirComfy"
       titleBar={{ height: 40 }}
-      defaultSize={{ width: 1280, height: 960 }}
+      defaultSize={{ width: 1280, height: 720 }}
       minSize={{ width: 720, height: 520 }}
     >
       <View class="flex-1 flex-row bg-background">
