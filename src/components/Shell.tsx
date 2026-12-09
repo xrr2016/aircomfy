@@ -2,19 +2,17 @@ import type { Signal } from "nsh";
 import { Text, View } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { Dashboard } from "../pages/Dashboard";
+import { ComfyUI } from "../pages/ComfyUI";
 import { Models } from "../pages/Models";
 import { Settings } from "../pages/Settings";
-import { WebUI } from "../pages/WebUI";
 import type { KubaiName } from "../ui";
 import { KubaiIcon } from "../ui";
 import { StatusBadge } from "./StatusBadge";
 
-export type TabId = "dashboard" | "web" | "models" | "settings";
+export type TabId = "comfyui" | "models" | "settings";
 
 const TABS: { id: TabId; label: string; icon: KubaiName }[] = [
-  { id: "dashboard", label: "Dashboard", icon: "gauge" },
-  { id: "web", label: "Web", icon: "globe" },
+  { id: "comfyui", label: "ComfyUI", icon: "globe" },
   { id: "models", label: "Models", icon: "folder" },
   { id: "settings", label: "Settings", icon: "settings" },
 ];
@@ -25,6 +23,7 @@ export function Shell(props: { tab: Signal<TabId> }) {
       id="main"
       title="AirComfy"
       titleBar={{ height: 40 }}
+      defaultSize={{ width: 1920, height: 1080 }}
       minSize={{ width: 720, height: 520 }}
     >
       <View class="flex-1 flex-row bg-background">
@@ -64,10 +63,15 @@ export function Shell(props: { tab: Signal<TabId> }) {
           >
             <StatusBadge />
           </View>
-          {props.tab() === "dashboard" && <Dashboard />}
-          {props.tab() === "web" && <WebUI />}
-          {props.tab() === "models" && <Models />}
-          {props.tab() === "settings" && <Settings />}
+          <View class="flex-1" style={{ display: props.tab() === "comfyui" ? undefined : "none" }}>
+            <ComfyUI />
+          </View>
+          <View class="flex-1" style={{ display: props.tab() === "models" ? undefined : "none" }}>
+            <Models />
+          </View>
+          <View class="flex-1" style={{ display: props.tab() === "settings" ? undefined : "none" }}>
+            <Settings />
+          </View>
         </View>
       </View>
     </Window>

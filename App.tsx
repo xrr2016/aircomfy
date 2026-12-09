@@ -1,10 +1,10 @@
 import { effect, mount, signal } from "nsh";
-import { Menu, Tray, GlobalShortcut } from "nsh/desktop";
+import { Menu, Tray } from "nsh/desktop";
 import { Shell } from "./src/components/Shell";
 import type { TabId } from "./src/components/Shell";
-import { canStart, canStop, loadSettings, start, status, stop } from "./src/comfy";
+import { canRestart, canStart, canStop, loadSettings, restart, start, status, stop } from "./src/comfy";
 
-const tab = signal<TabId>("dashboard");
+const tab = signal<TabId>("comfyui");
 
 effect(() => {
   void loadSettings();
@@ -21,6 +21,11 @@ effect(() => {
         onSelect: () => void start(),
       },
       {
+        label: "Restart ComfyUI",
+        disabled: !canRestart(),
+        onSelect: () => restart(),
+      },
+      {
         label: "Stop ComfyUI",
         disabled: !canStop(),
         onSelect: () => stop(),
@@ -29,15 +34,6 @@ effect(() => {
       { label: "Quit", role: "quit" },
     ],
   });
-});
-
-effect(() => {
-  void (async () => {
-    const ok = await GlobalShortcut.register("mod+shift+c", () => {
-      tab.set(tab() === "web" ? "dashboard" : "web");
-    });
-    if (ok) console.log("[shortcut] mod+shift+c registered");
-  })();
 });
 
 effect(() => {
@@ -51,6 +47,11 @@ effect(() => {
           onSelect: () => void start(),
         },
         {
+          label: "Restart ComfyUI",
+          disabled: !canRestart(),
+          onSelect: () => restart(),
+        },
+        {
           label: "Stop ComfyUI",
           disabled: !canStop(),
           onSelect: () => stop(),
@@ -62,8 +63,7 @@ effect(() => {
     {
       label: "View",
       submenu: [
-        { label: "Dashboard", onSelect: () => tab.set("dashboard") },
-        { label: "Web", onSelect: () => tab.set("web") },
+        { label: "ComfyUI", onSelect: () => tab.set("comfyui") },
         { label: "Models", onSelect: () => tab.set("models") },
         { label: "Settings", onSelect: () => tab.set("settings") },
       ],

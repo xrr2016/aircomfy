@@ -11,6 +11,7 @@ shows; colors are baked into the files, so no script or stylesheet is needed.
 import json
 import pathlib
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -18,19 +19,19 @@ import urllib.request
 # is the Kubai name to download and the accent color Kubai derives every
 # shade of the icon from (Kubai's default is 5393FF).
 ICONS = {
-    # The sidebar: the brand and the four sections.
+    # The sidebar: the brand and the three sections.
     "wind": ("wind", "5393FF"),
-    "gauge": ("gauge", "5393FF"),
     "globe": ("globe", "5393FF"),
     "folder": ("folder", "5393FF"),
     "settings": ("settings", "5393FF"),
-    # The Dashboard's Start and Stop: green to launch, red to halt, white
+    # The ComfyUI page's Start and Stop: green to launch, red to halt, white
     # for the Stop drawn on the filled danger button.
     "power": ("power", "22C55E"),
     "stop": ("stop", "EF4444"),
     "stop-inverse": ("stop", "FFFFFF"),
-    # The secondary actions: rescan, validate, save.
+    # The secondary actions: restart, refresh, log, rescan, validate, save.
     "sync": ("sync", "5393FF"),
+    "terminal": ("terminal", "5393FF"),
     "circle-check": ("circle-check", "22C55E"),
     "save": ("save", "5393FF"),
     # The empty states.
@@ -54,12 +55,19 @@ def main():
     ]
     for key, (name, color) in ICONS.items():
         url = API.format(name=name, color=color)
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS)) as response:
-                svg = response.read().decode("utf-8").strip()
-        except urllib.error.HTTPError as e:
-            sys.exit(f"not in Kubai Icons: {name} ({e.code})")
-        if not svg.startswith("<svg"):
+        svg = None
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=20) as response:
+                    svg = response.read().decode("utf-8").strip()
+                break
+            except urllib.error.HTTPError as e:
+                sys.exit(f"not in Kubai Icons: {name} ({e.code})")
+            except urllib.error.URLError:
+                if attempt == 3:
+                    sys.exit(f"could not download {name} after 4 attempts")
+                time.sleep(1 + attempt)
+        if not svg or not svg.startswith("<svg"):
             sys.exit(f"not a Kubai SVG: {name}")
         lines.append(f"  {json.dumps(key)}: {json.dumps(svg)},")
     lines += [

@@ -1,17 +1,16 @@
 import { expect, open, test } from "nsh/test";
 
-test("app opens with the four sections", async () => {
+test("app opens with the three sections", async () => {
   const app = await open("./App.tsx");
   await app.waitFor("AirComfy");
-  expect(app.texts()).toContain("Dashboard");
+  expect(app.texts()).toContain("ComfyUI");
   expect(app.texts()).toContain("Models");
   expect(app.texts()).toContain("Settings");
-  expect(app.texts()).toContain("Web");
 });
 
 test("settings show the directory check", async () => {
   const app = await open("./App.tsx", { platform: "windows" });
-  await app.waitFor("Dashboard");
+  await app.waitFor("ComfyUI");
   await app.press("Settings");
   await app.waitFor("not checked");
   await app.press("Check");
@@ -20,7 +19,7 @@ test("settings show the directory check", async () => {
 
 test("models scan lists groups", async () => {
   const app = await open("./App.tsx", { platform: "windows" });
-  await app.waitFor("Dashboard");
+  await app.waitFor("ComfyUI");
   await app.press("Models");
   await app.press("Rescan");
   await app.wait(1500);
@@ -31,7 +30,7 @@ test("models scan lists groups", async () => {
 
 test("start boots ComfyUI to ready, stop ends it", async () => {
   const app = await open("./App.tsx", { platform: "windows", network: "live" });
-  await app.waitFor("Dashboard");
+  await app.waitFor("ComfyUI");
   await app.press("Start");
   // Real boot on desktop hosts; measured ~13 s cold to the first 2xx.
   await app.waitFor("ready", { timeout: 120000 });

@@ -20,6 +20,7 @@ let serverUp = false;
 let ws: { close(): void } | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let session = 0;
+let restartRequested = false;
 
 export const comfyDir = signal(DEFAULT_COMFY_DIR);
 export const port = signal(DEFAULT_PORT);
@@ -170,6 +171,10 @@ export async function start() {
       queueProgress.set(null);
       queueLabel.set("");
       void mySession;
+      if (restartRequested) {
+        restartRequested = false;
+        void start();
+      }
     });
   } catch (e: any) {
     log(`[spawn error] ${e?.message ?? String(e)}`);
@@ -185,10 +190,17 @@ export function stop() {
   child.kill();
 }
 
+export function restart() {
+  if (!child || restartRequested) return;
+  restartRequested = true;
+  stop();
+}
+
 export const canStart = () =>
   status() === "idle" || status() === "stopped" || status() === "error";
 export const canStop = () =>
   status() === "starting" || status() === "ready" || status() === "stopping";
+export const canRestart = () => status() === "ready" || status() === "starting";
 
 export function applySettings(dir: string, portValue: number) {
   comfyDir.set(dir);
