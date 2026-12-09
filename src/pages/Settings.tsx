@@ -36,10 +36,10 @@ export function Settings() {
             />
           </Field>
           <View class="flex-row gap-2">
-            <Button variant="secondary" onPress={() => void checkDir()} disabled={dirCheck() === "checking"}>
+            <Button icon="circle-check" variant="secondary" onPress={() => void checkDir()} disabled={dirCheck() === "checking"}>
               Check
             </Button>
-            <Button variant="primary" onPress={() => void saveSettings()} disabled={dirCheck() !== "ok"}>
+            <Button icon="save" variant="primary" onPress={() => void saveSettings()} disabled={dirCheck() !== "ok"}>
               Save
             </Button>
           </View>

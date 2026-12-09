@@ -1,7 +1,8 @@
 import { effect, mount, signal, Text, View } from "nsh";
 import { Window, Menu, Tray, GlobalShortcut } from "nsh/desktop";
 import { Tab, Tabs } from "nsh/base";
-import { Badge } from "./src/ui";
+import { Badge, KubaiIcon } from "./src/ui";
+import type { KubaiName } from "./src/ui";
 import { Dashboard } from "./src/pages/Dashboard";
 import { Models } from "./src/pages/Models";
 import { Settings } from "./src/pages/Settings";
@@ -9,11 +10,11 @@ import { WebUI } from "./src/pages/WebUI";
 import { canStart, canStop, loadSettings, start, status, stop } from "./src/comfy";
 
 type TabId = "dashboard" | "web" | "models" | "settings";
-const TABS: { id: TabId; label: string }[] = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "web", label: "Web" },
-  { id: "models", label: "Models" },
-  { id: "settings", label: "Settings" },
+const TABS: { id: TabId; label: string; icon: KubaiName }[] = [
+  { id: "dashboard", label: "Dashboard", icon: "gauge" },
+  { id: "web", label: "Web", icon: "globe" },
+  { id: "models", label: "Models", icon: "folder" },
+  { id: "settings", label: "Settings", icon: "settings" },
 ];
 
 const tab = signal<TabId>("dashboard");
@@ -27,25 +28,28 @@ function Shell() {
       minSize={{ width: 720, height: 520 }}
     >
       <View class="flex-1 flex-row bg-background">
-        <View class="w-48 flex-col gap-1 border-r border-border bg-sidebar p-3 pt-1">
+        <View class="w-40 flex-col gap-1 border-r border-border bg-sidebar p-3 pt-1">
           <View class="flex-row items-center gap-2 pb-3" desktop={{ windowDrag: true }} style={{ height: 32 }}>
+            <KubaiIcon name="wind" size={20} />
             <Text class="text-base font-semibold text-sidebar-foreground">AirComfy</Text>
-            <StatusBadge />
           </View>
           <Tabs orientation="vertical" class="flex-1" accessibilityLabel="Sections">
             {TABS.map((t) => (
               <Tab
                 selected={tab() === t.id}
                 onPress={() => tab.set(t.id)}
-                class="h-9 flex-row items-center rounded-(--radius) px-3 text-sm text-sidebar-foreground/70 transition-colors duration-150 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring selected:bg-sidebar-primary selected:text-sidebar-primary-foreground"
+                class="h-9 flex-row items-center gap-2.5 rounded-(--radius) px-2.5 text-sm text-sidebar-foreground/70 transition-colors duration-150 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring selected:bg-sidebar-primary selected:text-sidebar-primary-foreground"
               >
+                <KubaiIcon name={t.icon} size={18} />
                 <Text class="text-sm text-sidebar-foreground">{t.label}</Text>
               </Tab>
             ))}
           </Tabs>
         </View>
         <View class="flex-1 flex-col gap-4 p-5 pt-1">
-          <View desktop={{ windowDrag: true }} style={{ height: 32 }} />
+          <View class="flex-row items-center justify-end" desktop={{ windowDrag: true }} style={{ height: 32 }}>
+            <StatusBadge />
+          </View>
           {tab() === "dashboard" && <Dashboard />}
           {tab() === "web" && <WebUI />}
           {tab() === "models" && <Models />}

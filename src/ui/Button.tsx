@@ -1,5 +1,7 @@
 import { Button as ButtonBase } from "nsh/base";
 import { Text } from "nsh";
+import { KubaiIcon } from "./icons";
+import type { KubaiName } from "./kubai";
 
 type Variant = "primary" | "secondary" | "ghost" | "outline" | "danger";
 type Size = "sm" | "md";
@@ -20,6 +22,7 @@ const SIZE_CLASSES: Record<Size, string> = {
 export function Button(props: {
   variant?: Variant;
   size?: Size;
+  icon?: KubaiName;
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -34,6 +37,7 @@ export function Button(props: {
       accessibilityLabel={props.accessibilityLabel}
       class={`flex-row items-center justify-center rounded-(--radius) transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-40 disabled:hover:bg-transparent ${v.root} ${SIZE_CLASSES[props.size ?? "md"]} ${props.class ?? ""}`}
     >
+      {props.icon && <KubaiIcon name={props.icon} size={props.size === "sm" ? 14 : 16} />}
       <Text class={`text-sm font-medium ${v.label}`}>{props.children}</Text>
     </ButtonBase>
   );

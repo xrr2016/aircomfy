@@ -7,7 +7,7 @@ export function Models() {
   return (
     <View class="flex-1 gap-4">
       <View class="flex-row items-center gap-3">
-        <Button variant="secondary" onPress={() => void scanModels()} disabled={scanning()}>
+        <Button icon="sync" variant="secondary" onPress={() => void scanModels()} disabled={scanning()}>
           Rescan
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
@@ -21,7 +21,7 @@ export function Models() {
       )}
       {scanning() && <Spinner label="Scanning models…" />}
       {!scanning() && models().length === 0 && !scanError() && (
-        <Empty title="No scan yet" hint="Press Rescan to list the models folder" />
+        <Empty icon="folder-open" title="No scan yet" hint="Press Rescan to list the models folder" />
       )}
       <List
         class="flex-1"

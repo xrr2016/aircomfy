@@ -21,10 +21,10 @@ export function Dashboard() {
   return (
     <View class="flex-1 gap-4">
       <View class="flex-row items-center gap-3">
-        <Button variant={canStart() ? "primary" : "secondary"} onPress={start} disabled={!canStart()}>
+        <Button icon="power" variant={canStart() ? "primary" : "secondary"} onPress={start} disabled={!canStart()}>
           Start
         </Button>
-        <Button variant={canStop() ? "danger" : "ghost"} onPress={stop} disabled={!canStop()}>
+        <Button icon={canStop() ? "stop-inverse" : "stop"} variant={canStop() ? "danger" : "ghost"} onPress={stop} disabled={!canStop()}>
           Stop
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">{serverUrl()}</Text>
