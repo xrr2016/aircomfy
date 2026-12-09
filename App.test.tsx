@@ -1,5 +1,9 @@
 import { expect, open, test } from "nsh/test";
 import process from "process";
+import fs from "fs/promises";
+
+const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
+const WF_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__";
 
 test("app opens with the three sections", async () => {
   const app = await open("./App.tsx");
@@ -62,6 +66,63 @@ test("the sidebar collapses at once with reduced motion", async () => {
   await app.waitUntil(() => paneX() === 64, { timeout: 5000 });
   await app.keyboard.press("mod+b");
   await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
+});
+
+test("workflow page lists, views, imports and deletes workflows", async () => {
+  // An isolated comfyDir keeps the test off the machine's real workflows.
+  await fs.mkdir(WF_ROOT, { recursive: true });
+  await fs.writeFile(`${WF_ROOT}\\demo.json`, '{"nodes":[{"type":"KSampler"},{"type":"SaveImage"}]}');
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    storage: { "settings.v1": JSON.stringify({ comfyDir: WF_DIR, port: 8188 }) },
+  });
+  try {
+    await app.press("Workflows");
+    await app.waitFor("demo.json", { timeout: 10000 });
+    expect(app.texts()).toContain("1 workflows");
+
+    // View opens the panel with the workflow's size and node count.
+    await app.press("View >> nth=0");
+    await app.waitFor("Close");
+    expect(app.texts().join(" ")).toContain("2 nodes");
+    await app.press("Close");
+
+    // Import copies the picked workflow into the folder.
+    app.onPick(() => [
+      {
+        name: "imported.json",
+        type: "application/json",
+        data: new TextEncoder().encode('{"nodes":[{"type":"KSampler"}]}'),
+      },
+    ]);
+    await app.press("Import");
+    await app.waitFor("imported.json", { timeout: 10000 });
+    expect(app.picks().some((p) => p.kind === "files" && p.multiple)).toBe(true);
+    expect(app.texts()).toContain("2 workflows");
+
+    // Cancelling keeps the file; confirming removes it.
+    const listed = () => app.texts().filter((t) => t.endsWith(".json")).length;
+    const before = listed();
+    app.onDialog(() => "Cancel");
+    await app.press("Delete >> nth=0");
+    expect(listed()).toBe(before);
+    app.onDialog(() => "Delete");
+    await app.press("Delete >> nth=0");
+    await app.waitUntil(() => listed() === before - 1, { timeout: 10000 });
+  } finally {
+    for (const name of ["demo.json", "imported.json", "imported (1).json"]) {
+      await fs.unlink(`${WF_ROOT}\\${name}`).catch(() => {});
+    }
+    for (const dir of [
+      WF_ROOT,
+      "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default",
+      "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user",
+      "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI",
+      WF_DIR,
+    ]) {
+      await fs.rmdir(dir).catch(() => {});
+    }
+  }
 });
 
 // CI 没有本机 ComfyUI 可启动，真实启动测试只在本地跑

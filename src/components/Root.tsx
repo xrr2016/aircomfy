@@ -17,14 +17,16 @@ import { Application, isAvailable, Window } from "nsh/desktop";
 import { ComfyUI } from "../pages/ComfyUI";
 import { Models } from "../pages/Models";
 import { Settings } from "../pages/Settings";
+import { Workflows } from "../pages/Workflows";
 import type { KubaiName } from "../ui";
 import { IconButton, KubaiIcon } from "../ui";
 import { StatusBadge } from "./StatusBadge";
 
-export type TabId = "comfyui" | "models" | "settings";
+export type TabId = "comfyui" | "models" | "workflows" | "settings";
 
 const TABS: { id: TabId; label: string; icon: KubaiName }[] = [
   { id: "comfyui", label: "ComfyUI", icon: "globe" },
+  { id: "workflows", label: "Workflows", icon: "workflow" },
   { id: "models", label: "Models", icon: "folder" },
   { id: "settings", label: "Settings", icon: "settings" },
 ];
@@ -53,9 +55,9 @@ export function toggleSidebar() {
 function SidebarTip() {
   return (
     <Tooltip placement="right">
-      <View class="flex-row items-center gap-2 rounded-(--radius) border border-border bg-card px-2 py-1">
-        <Text class="text-xs text-foreground">Toggle sidebar</Text>
-        <Text class="text-xs text-muted-foreground">{keymap.label("mod+b")}</Text>
+      <View class="flex-row items-center gap-2 rounded-(--radius) bg-foreground px-2 py-1">
+        <Text class="text-xs text-background">Toggle sidebar</Text>
+        <Text class="text-xs text-background/70">{keymap.label("mod+b")}</Text>
       </View>
     </Tooltip>
   );
@@ -90,12 +92,12 @@ function RailNav(props: { tab: Signal<TabId> }) {
             testID={`rail-tab-${t.id}`}
             tooltip={
               <Tooltip placement="right">
-                <View class="rounded-(--radius) border border-border bg-card px-2 py-1">
-                  <Text class="text-xs text-foreground">{t.label}</Text>
+                <View class="rounded-(--radius) bg-foreground px-2 py-1">
+                  <Text class="text-xs text-background">{t.label}</Text>
                 </View>
               </Tooltip>
             }
-            class="group size-9 items-center justify-center rounded-(--radius) transition-colors duration-150 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring selected:bg-sidebar-primary"
+            class={`group size-9 items-center justify-center rounded-(--radius) transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sidebar-ring ${props.tab() === t.id ? "bg-sidebar-primary" : "hover:bg-sidebar-accent"}`}
           >
             <KubaiIcon name={t.icon} size={18} />
           </Tab>
@@ -192,7 +194,7 @@ export function Root(props: { tab: Signal<TabId> }) {
                   <Tab
                     selected={props.tab() === t.id}
                     onPress={() => props.tab.set(t.id)}
-                    class="group h-9 flex-row items-center gap-2.5 rounded-(--radius) px-2.5 transition-colors duration-150 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring selected:bg-sidebar-primary"
+                    class={`group h-9 flex-row items-center gap-2.5 rounded-(--radius) px-2.5 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sidebar-ring ${props.tab() === t.id ? "bg-sidebar-primary" : "hover:bg-sidebar-accent"}`}
                   >
                     <KubaiIcon name={t.icon} size={18} />
                     <Text class="text-sm text-sidebar-foreground/70 group-selected:text-sidebar-primary-foreground">
@@ -219,6 +221,12 @@ export function Root(props: { tab: Signal<TabId> }) {
               style={{ display: props.tab() === "models" ? undefined : "none" }}
             >
               <Models />
+            </View>
+            <View
+              class="flex-1"
+              style={{ display: props.tab() === "workflows" ? undefined : "none" }}
+            >
+              <Workflows active={() => props.tab() === "workflows"} />
             </View>
             <View
               class="flex-1"

@@ -53,6 +53,7 @@
       ]
     },
     "application": true,
+    "picker": true,
     "windows": {
       "kinds": [
         "normal"

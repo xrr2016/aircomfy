@@ -38,6 +38,11 @@ ICONS = {
     "folder-open": ("folder-open", "5393FF"),
     # The sidebar's collapse toggle.
     "sidebar": ("sidebar", "5393FF"),
+    # The Workflows section and its import, view and delete actions.
+    "workflow": ("workflow", "5393FF"),
+    "import": ("import", "5393FF"),
+    "eye": ("eye", "5393FF"),
+    "trash-inverse": ("trash", "FFFFFF"),
 }
 
 API = "https://icons.kubai.design/api/icon/{name}.svg?color={color}&size=96"

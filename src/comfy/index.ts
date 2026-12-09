@@ -3,3 +3,5 @@ export { dirCheck, dirInput, portInput, loadSettings, saveSettings, saveHfMirror
 export type { DirCheck } from "./settings";
 export { models, scanning, scanError, scanModels, modelsRoot } from "./models";
 export type { ModelGroup } from "./models";
+export { workflows, wfScanning, wfError, workflowsRoot, scanWorkflows, importWorkflows, deleteWorkflow, readWorkflow } from "./workflows";
+export type { WorkflowFile, WorkflowDetail } from "./workflows";
