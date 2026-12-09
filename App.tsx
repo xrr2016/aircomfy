@@ -1,8 +1,17 @@
 import { effect, mount, signal } from "nsh";
 import { Menu, Tray } from "nsh/desktop";
-import { Shell } from "./src/components/Shell";
-import type { TabId } from "./src/components/Shell";
-import { canRestart, canStart, canStop, loadSettings, restart, start, status, stop } from "./src/comfy";
+import {
+  canRestart,
+  canStart,
+  canStop,
+  loadSettings,
+  restart,
+  start,
+  status,
+  stop,
+} from "./src/comfy";
+import type { TabId } from "./src/components/Root";
+import { Root } from "./src/components/Root";
 
 const tab = signal<TabId>("comfyui");
 
@@ -75,4 +84,4 @@ effect(() => {
   ]);
 });
 
-mount(() => <Shell tab={tab} />);
+mount(() => <Root tab={tab} />);

@@ -17,13 +17,13 @@ const TABS: { id: TabId; label: string; icon: KubaiName }[] = [
   { id: "settings", label: "Settings", icon: "settings" },
 ];
 
-export function Shell(props: { tab: Signal<TabId> }) {
+export function Root(props: { tab: Signal<TabId> }) {
   return (
     <Window
       id="main"
       title="AirComfy"
       titleBar={{ height: 40 }}
-      defaultSize={{ width: 1920, height: 1080 }}
+      defaultSize={{ width: 1280, height: 960 }}
       minSize={{ width: 720, height: 520 }}
     >
       <View class="flex-1 flex-row bg-background">
@@ -50,7 +50,9 @@ export function Shell(props: { tab: Signal<TabId> }) {
                 class="group h-9 flex-row items-center gap-2.5 rounded-(--radius) px-2.5 transition-colors duration-150 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring selected:bg-sidebar-primary"
               >
                 <KubaiIcon name={t.icon} size={18} />
-                <Text class="text-sm text-sidebar-foreground/70 group-selected:text-sidebar-primary-foreground">{t.label}</Text>
+                <Text class="text-sm text-sidebar-foreground/70 group-selected:text-sidebar-primary-foreground">
+                  {t.label}
+                </Text>
               </Tab>
             ))}
           </Tabs>
@@ -63,13 +65,22 @@ export function Shell(props: { tab: Signal<TabId> }) {
           >
             <StatusBadge />
           </View>
-          <View class="flex-1" style={{ display: props.tab() === "comfyui" ? undefined : "none" }}>
+          <View
+            class="flex-1"
+            style={{ display: props.tab() === "comfyui" ? undefined : "none" }}
+          >
             <ComfyUI />
           </View>
-          <View class="flex-1" style={{ display: props.tab() === "models" ? undefined : "none" }}>
+          <View
+            class="flex-1"
+            style={{ display: props.tab() === "models" ? undefined : "none" }}
+          >
             <Models />
           </View>
-          <View class="flex-1" style={{ display: props.tab() === "settings" ? undefined : "none" }}>
+          <View
+            class="flex-1"
+            style={{ display: props.tab() === "settings" ? undefined : "none" }}
+          >
             <Settings />
           </View>
         </View>
