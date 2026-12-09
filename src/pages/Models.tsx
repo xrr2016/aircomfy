@@ -14,11 +14,11 @@ export function Models() {
           {models().reduce((n, g) => n + g.files.length, 0)} files
         </Text>
       </View>
-      {scanError() && (
+      {scanError() ? (
         <Card class="border-destructive/40">
           <Text class="text-sm text-destructive">{scanError()}</Text>
         </Card>
-      )}
+      ) : null}
       {scanning() && <Spinner label="Scanning models…" />}
       {!scanning() && models().length === 0 && !scanError() && (
         <Empty icon="folder-open" title="No scan yet" hint="Press Rescan to list the models folder" />

@@ -1,5 +1,5 @@
 import { effect, mount, signal } from "nsh";
-import { Menu, Tray } from "nsh/desktop";
+import { Tray } from "nsh/desktop";
 import {
   canRestart,
   canStart,
@@ -43,45 +43,6 @@ effect(() => {
       { label: "Quit", role: "quit" },
     ],
   });
-});
-
-effect(() => {
-  Menu.setApplicationMenu([
-    {
-      label: "File",
-      submenu: [
-        {
-          label: "Start ComfyUI",
-          disabled: !canStart(),
-          onSelect: () => void start(),
-        },
-        {
-          label: "Restart ComfyUI",
-          disabled: !canRestart(),
-          onSelect: () => restart(),
-        },
-        {
-          label: "Stop ComfyUI",
-          disabled: !canStop(),
-          onSelect: () => stop(),
-        },
-        { type: "separator" },
-        { label: "Quit", role: "quit" },
-      ],
-    },
-    {
-      label: "View",
-      submenu: [
-        { label: "ComfyUI", onSelect: () => tab.set("comfyui") },
-        { label: "Models", onSelect: () => tab.set("models") },
-        { label: "Settings", onSelect: () => tab.set("settings") },
-      ],
-    },
-    {
-      label: "Edit",
-      submenu: [{ role: "copy" }, { role: "paste" }],
-    },
-  ]);
 });
 
 mount(() => <Root tab={tab} />);
