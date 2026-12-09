@@ -57,13 +57,33 @@ export const launchCmdArgs = () => [
   ...launchArgs(),
 ];
 
+type LogSink = (text: string) => void;
+const logSinks = new Set<LogSink>();
+
+/** Subscribes to live log output; returns an unsubscribe function. */
+export function onLog(sink: LogSink): () => void {
+  logSinks.add(sink);
+  return () => {
+    logSinks.delete(sink);
+  };
+}
+
 export function log(line: string) {
   lines.update((ls) => [...ls.slice(-299), line]);
+  const text = line + "\r\n";
+  for (const sink of logSinks) sink(text);
 }
 
 // "Starting server" is the last line ComfyUI prints before serving; the
 // WebSocket handshake (one HTTP GET) then confirms it for real.
 const SERVER_READY_LINE = /Starting server|To see the GUI/;
+
+// ComfyUI-Manager's /manager/reboot "restart" is os.execv: on Windows it
+// spawns a fresh python and exits. NSH keeps the whole tree in a kill-on-close
+// job, so that grandchild dies with the leader. Catch the marker and relaunch
+// ourselves instead, which also restores the args Manager drops
+// (--windows-standalone-build).
+const SELF_RESTART_LINE = /Restarting\.\.\./;
 
 function clearReconnect() {
   if (reconnectTimer) {
@@ -171,9 +191,13 @@ export async function start() {
       lines: true,
     });
     let sawReadyLine = false;
-    child.on("stdout", (line: string) => log(line));
+    child.on("stdout", (line: string) => {
+      log(line);
+      if (SELF_RESTART_LINE.test(line)) restartRequested = true;
+    });
     child.on("stderr", (line: string) => {
       log(line);
+      if (SELF_RESTART_LINE.test(line)) restartRequested = true;
       if (!sawReadyLine && SERVER_READY_LINE.test(line)) {
         sawReadyLine = true;
         clearReconnect();

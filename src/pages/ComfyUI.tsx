@@ -1,14 +1,14 @@
-import { Scroll, effect, signal } from "nsh";
-import type { ScrollRef } from "nsh";
-import { Text, View, WebView, openUrl } from "nsh";
+import { effect, signal, Text, untracked, View, WebView, openUrl } from "nsh";
 import type { WebViewRef } from "nsh";
-import { Sheet, TextView } from "nsh/base";
+import { Sheet, Terminal } from "nsh/base";
+import type { TerminalRef } from "nsh/base";
 import { Badge, Button, KubaiIcon } from "../ui";
 import {
   canRestart,
   canStart,
   canStop,
   lines,
+  onLog,
   queueLabel,
   queueProgress,
   queueRunning,
@@ -127,37 +127,20 @@ export function ComfyUI() {
 }
 
 function LogView() {
-  let scroll: ScrollRef | null = null;
+  let term: TerminalRef | undefined;
   effect(() => {
-    lines();
-    // `scrollToEnd` is a List method; a Scroll goes to the bottom by
-    // scrolling past the content, which the view clamps to its end.
-    scroll?.scrollTo({ y: 1_000_000, animated: false });
+    // Replay what's already logged (untracked: this effect must not re-run on
+    // each new line, or it would duplicate them), then stream live lines.
+    for (const line of untracked(() => lines())) term?.write(line + "\r\n");
+    return onLog((text) => term?.write(text));
   });
   return (
-    <Scroll
-      class="flex-1"
-      contentClass="p-2"
+    <Terminal
       ref={(r) => {
-        scroll = r;
+        term = r;
       }}
-    >
-      <TextView
-        // A plain language-less fence keeps the raw log verbatim: bare
-        // markdown would read ComfyUI's `**` banner lines as bold syntax.
-        markdown={lines().length > 0 ? "```\n" + lines().join("\n") : null}
-        options={{ streaming: canStop() }}
-        streamingCaret={
-          canStop() ? (
-            <View class="h-4 w-2 rounded-sm bg-muted-foreground/60 animate-pulse" />
-          ) : undefined
-        }
-        renderCodeBlock={(code) => (
-          <Text class="font-mono text-xs text-muted-foreground">{code.code}</Text>
-        )}
-        class="text-xs text-muted-foreground"
-      />
-      {lines().length === 0 && <Text class="p-2 text-xs text-muted-foreground/60">no output yet</Text>}
-    </Scroll>
+      accessibilityLabel="ComfyUI output"
+      class="flex-1 overflow-hidden rounded-lg border border-border bg-background px-3 py-2"
+    />
   );
 }

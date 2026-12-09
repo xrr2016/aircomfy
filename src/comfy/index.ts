@@ -1,4 +1,4 @@
-export { status, lines, webSrc, queueRunning, queueProgress, queueLabel, comfyDir, port, hfMirror, start, stop, restart, canStart, canStop, canRestart, log, serverUrl, applySettings, DEFAULT_COMFY_DIR, DEFAULT_PORT } from "./process";
+export { status, lines, webSrc, queueRunning, queueProgress, queueLabel, comfyDir, port, hfMirror, start, stop, restart, canStart, canStop, canRestart, log, onLog, serverUrl, applySettings, DEFAULT_COMFY_DIR, DEFAULT_PORT } from "./process";
 export { dirCheck, dirInput, portInput, loadSettings, saveSettings, saveHfMirror, checkDir, openDir } from "./settings";
 export type { DirCheck } from "./settings";
 export { models, scanning, scanError, scanModels, modelsRoot } from "./models";
