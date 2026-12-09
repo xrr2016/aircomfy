@@ -39,6 +39,21 @@ export const launchArgs = () => [
 
 export const pythonPath = () => `${comfyDir()}\\python_embeded\\python.exe`;
 
+// The Hugging Face mirror ComfyUI downloads models through.
+export const HF_ENDPOINT = "https://hf-mirror.com";
+
+// nsh spawns a child with a fixed environment and no way to add variables, so
+// the child runs through cmd.exe, which sets HF_ENDPOINT for its own session
+// before launching Python.
+export const launchCmdArgs = () => [
+  "/c",
+  "set",
+  `HF_ENDPOINT=${HF_ENDPOINT}`,
+  "&&",
+  pythonPath(),
+  ...launchArgs(),
+];
+
 export function log(line: string) {
   lines.update((ls) => [...ls.slice(-299), line]);
 }
@@ -137,13 +152,13 @@ export async function start() {
   status.set("starting");
   serverUp = false;
   session += 1;
-  log(`$ .\\python_embeded\\python.exe ${launchArgs().join(" ")}`);
+  log(`$ .\\python_embeded\\python.exe ${launchArgs().join(" ")} (HF_ENDPOINT=${HF_ENDPOINT})`);
   try {
     // NSH 0.8.1 Windows defect: the session's FIRST child process exits
     // silently with code 1 and no output. Warm up with one throwaway child.
     const warm = await process.run(pythonPath(), ["--version"], { cwd: comfyDir(), timeoutMs: 10000 });
     console.log(`[comfy] warmup: code=${warm.code} ${JSON.stringify(warm.stdout)}`);
-    child = process.spawn(pythonPath(), launchArgs(), {
+    child = process.spawn("cmd.exe", launchCmdArgs(), {
       cwd: comfyDir(),
       lines: true,
     });

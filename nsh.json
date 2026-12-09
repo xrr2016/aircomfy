@@ -10,7 +10,7 @@
     }
   },
   "capabilities": {
-    "process": { "execute": ["D:\\Programs\\ComfyUI_windows_portable\\python_embeded\\python.exe"] },
+    "process": { "execute": ["D:\\Programs\\ComfyUI_windows_portable\\python_embeded\\python.exe", "cmd.exe"] },
     "fs": { "write": ["D:\\Programs\\ComfyUI_windows_portable"], "read": ["D:\\Programs\\ComfyUI_windows_portable"] },
     "network": { "hosts": ["127.0.0.1", "localhost"] },
     "webview": { "hosts": ["127.0.0.1", "localhost"] },
