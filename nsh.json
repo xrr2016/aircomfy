@@ -1,0 +1,12 @@
+{
+  "name": "AirComfy",
+  "id": "com.coldstone.aircomfy",
+  "version": "1.0.0",
+  "build": 1,
+  "capabilities": {
+    "process": { "execute": ["D:\\Programs\\ComfyUI_windows_portable\\python_embeded\\python.exe"] },
+    "fs": { "write": ["D:\\Programs\\ComfyUI_windows_portable"] },
+    "network": { "hosts": ["127.0.0.1", "localhost"] },
+    "webview": { "hosts": ["127.0.0.1", "localhost"] }
+  }
+}
