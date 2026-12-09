@@ -25,6 +25,9 @@ let restartRequested = false;
 export const comfyDir = signal(DEFAULT_COMFY_DIR);
 export const port = signal(DEFAULT_PORT);
 
+// Whether ComfyUI downloads models through the Hugging Face mirror.
+export const hfMirror = signal(true);
+
 export const serverUrl = () => `http://127.0.0.1:${port()}`;
 export const serverWsUrl = () => `ws://127.0.0.1:${port()}/ws?clientId=aircomfy-launcher`;
 
@@ -152,13 +155,18 @@ export async function start() {
   status.set("starting");
   serverUp = false;
   session += 1;
-  log(`$ .\\python_embeded\\python.exe ${launchArgs().join(" ")} (HF_ENDPOINT=${HF_ENDPOINT})`);
+  const mirror = hfMirror();
+  log(
+    mirror
+      ? `$ .\\python_embeded\\python.exe ${launchArgs().join(" ")} (HF_ENDPOINT=${HF_ENDPOINT})`
+      : `$ .\\python_embeded\\python.exe ${launchArgs().join(" ")}`,
+  );
   try {
     // NSH 0.8.1 Windows defect: the session's FIRST child process exits
     // silently with code 1 and no output. Warm up with one throwaway child.
     const warm = await process.run(pythonPath(), ["--version"], { cwd: comfyDir(), timeoutMs: 10000 });
     console.log(`[comfy] warmup: code=${warm.code} ${JSON.stringify(warm.stdout)}`);
-    child = process.spawn("cmd.exe", launchCmdArgs(), {
+    child = process.spawn(mirror ? "cmd.exe" : pythonPath(), mirror ? launchCmdArgs() : launchArgs(), {
       cwd: comfyDir(),
       lines: true,
     });
