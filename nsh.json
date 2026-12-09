@@ -1,7 +1,7 @@
 {
   "name": "AirComfy",
   "id": "cn.coldstoneboy.aircomfy",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "build": 1,
   "theme": {
     "cssVars": {
