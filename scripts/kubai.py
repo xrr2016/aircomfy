@@ -43,6 +43,10 @@ ICONS = {
     "import": ("import", "5393FF"),
     "eye": ("eye", "5393FF"),
     "trash-inverse": ("trash", "FFFFFF"),
+    # The Models search bar and each result's two actions.
+    "search": ("search", "5393FF"),
+    "external-link": ("external-link", "5393FF"),
+    "download": ("download", "5393FF"),
 }
 
 API = "https://icons.kubai.design/api/icon/{name}.svg?color={color}&size=96"

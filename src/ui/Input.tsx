@@ -18,6 +18,7 @@ export function Field(props: { label: string; description?: string; error?: stri
 export function TextInput(props: {
   value: string;
   onChange: (e: { value: string }) => void;
+  onSubmit?: (e: { text: string }) => void;
   placeholder?: string;
   accessibilityLabel?: string;
   class?: string;
@@ -26,6 +27,7 @@ export function TextInput(props: {
     <Input
       value={props.value}
       onChange={props.onChange}
+      onSubmit={props.onSubmit}
       placeholder={props.placeholder}
       accessibilityLabel={props.accessibilityLabel}
       class={`h-8 rounded-(--radius) border border-border bg-background px-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring ${props.class ?? ""}`}

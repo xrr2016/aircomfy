@@ -33,6 +33,100 @@ test("models scan lists groups", async () => {
   expect(texts).not.toContain("models 目录不存在");
 });
 
+test("model search lists HF results and opens or downloads a weight", async () => {
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    network: {
+      "https://hf-mirror.com/api/models?search=*": {
+        body: [{ id: "numz/SeedVR2_comfyUI", downloads: 12345, likes: 67 }],
+      },
+      "https://hf-mirror.com/api/models/*/tree/main*": {
+        body: [
+          { path: "README.md", size: 100, type: "file" },
+          { path: "seedvr2_ema_7b_fp8_e4m3fn.safetensors", size: 7_670_000_000, type: "file" },
+          { path: "ema_vae_fp16.safetensors", size: 501_324_814, type: "file" },
+        ],
+      },
+    },
+  });
+  await app.press("Models");
+  await app.type("label:Model name", "seedvr2");
+  await app.press("Search");
+  await app.waitFor("numz/SeedVR2_comfyUI");
+  expect(app.texts().join(" ")).toContain("12.3k downloads");
+  await app.press("Open");
+  await app.press("Download");
+  await app.waitUntil(() => app.openedUrls().length >= 2, { timeout: 10000 });
+  expect(app.openedUrls()).toContain("https://huggingface.co/numz/SeedVR2_comfyUI");
+  expect(app.openedUrls()).toContain(
+    "https://hf-mirror.com/numz/SeedVR2_comfyUI/resolve/main/seedvr2_ema_7b_fp8_e4m3fn.safetensors",
+  );
+});
+
+test("model search switches to ModelScope and submits with Return", async () => {
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    network: {
+      "https://www.modelscope.cn/openapi/v1/models?search=*": {
+        body: {
+          success: true,
+          data: {
+            models: [
+              { id: "Comfy-Org/SeedVR2", downloads: 999, likes: 12, file_size: 6_784_268_336 },
+            ],
+          },
+        },
+      },
+      "https://www.modelscope.cn/api/v1/models/*/repo/files*": {
+        body: {
+          Code: 200,
+          Data: {
+            Files: [
+              { Path: "diffusion_models/seedvr2_3b_fp16.safetensors", Size: 6_784_268_336 },
+              { Path: "README.md", Size: 100 },
+            ],
+          },
+        },
+      },
+    },
+  });
+  await app.press("Models");
+  await app.press("ModelScope");
+  await app.type("label:Model name", "seedvr2");
+  await app.submit("label:Model name");
+  await app.waitFor("Comfy-Org/SeedVR2");
+  expect(app.texts().join(" ")).toContain("6.3 GB");
+  await app.press("Open");
+  await app.press("Download");
+  await app.waitUntil(() => app.openedUrls().length >= 2, { timeout: 10000 });
+  expect(app.openedUrls()).toContain("https://www.modelscope.cn/models/Comfy-Org/SeedVR2");
+  expect(app.openedUrls()).toContain(
+    "https://www.modelscope.cn/models/Comfy-Org/SeedVR2/resolve/master/diffusion_models/seedvr2_3b_fp16.safetensors",
+  );
+});
+
+test("model search reports a repository without a weight file and clears", async () => {
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    network: {
+      "https://hf-mirror.com/api/models?search=*": {
+        body: [{ id: "org/readme-only", downloads: 0, likes: 0 }],
+      },
+      "https://hf-mirror.com/api/models/*/tree/main*": {
+        body: [{ path: "README.md", size: 100, type: "file" }],
+      },
+    },
+  });
+  await app.press("Models");
+  await app.type("label:Model name", "readme-only");
+  await app.press("Search");
+  await app.waitFor("org/readme-only");
+  await app.press("Download");
+  await app.waitFor("No weight file in this repository. Open its page instead.");
+  await app.press("Clear");
+  await app.waitFor("Rescan");
+});
+
 test("sidebar collapses to an icon rail and reopens by its button and mod+b", async () => {
   const app = await open("./App.tsx", { platform: "windows" });
   await app.waitFor("AirComfy");

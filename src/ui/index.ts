@@ -6,3 +6,5 @@ export { Empty } from "./Empty";
 export { KubaiIcon, kubaiSvg } from "./icons";
 export type { KubaiName } from "./kubai";
 export { Spinner } from "./Spinner";
+export { Segmented } from "./Segmented";
+export type { SegmentedItem } from "./Segmented";
