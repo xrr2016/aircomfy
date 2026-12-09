@@ -38,8 +38,12 @@ liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
   await app.press("Start");
   // Real boot on desktop hosts; measured ~13 s cold to the first 2xx.
   await app.waitFor("ready", { timeout: 120000 });
-  // The streaming TextView renders the server's startup output.
+  // The log lives in a side drawer now; open it, and the streaming TextView
+  // renders the server's startup output.
+  await app.press("Log");
   await app.waitUntil(() => app.texts().join(" ").includes("Starting server"), { timeout: 10000 });
   await app.press("Stop");
-  await app.waitFor("stopped");
+  // The badge shows the raw status only while running; when the server stops
+  // it reads "off" (and the WebView falls back to its blank overlay).
+  await app.waitFor("off");
 }, 180000);
