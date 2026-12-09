@@ -43,14 +43,21 @@ jobs:
         working-directory: .nsh/out
         run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "AirComfy.iss"'
 
+      - name: Version artifacts
+        shell: pwsh
+        run: |
+          $v = (Get-Content nsh.json -Raw | ConvertFrom-Json).version
+          Rename-Item ".nsh/out/AirComfy.zip" "AirComfy-$v.zip"
+          Rename-Item ".nsh/out/AirComfy-setup.exe" "AirComfy-$v-setup.exe"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: AirComfy-windows-x64
           path: |
-            .nsh/out/AirComfy.zip
+            .nsh/out/AirComfy-*.zip
             .nsh/out/AirComfy/
-            .nsh/out/AirComfy-setup.exe
+            .nsh/out/AirComfy-*-setup.exe
           if-no-files-found: error
 
       - name: Release
@@ -58,7 +65,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            .nsh/out/AirComfy.zip
-            .nsh/out/AirComfy-setup.exe
+            .nsh/out/AirComfy-*.zip
+            .nsh/out/AirComfy-*-setup.exe
           generate_release_notes: true
           make_latest: true
