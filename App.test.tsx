@@ -29,6 +29,41 @@ test("models scan lists groups", async () => {
   expect(texts).not.toContain("models 目录不存在");
 });
 
+test("sidebar collapses to an icon rail and reopens by its button and mod+b", async () => {
+  const app = await open("./App.tsx", { platform: "windows" });
+  await app.waitFor("AirComfy");
+  const paneX = () => app.layout("id:content-pane")?.x;
+  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
+  await app.press("id:sidebar-toggle");
+  await app.waitUntil(() => paneX() === 64, { timeout: 5000 });
+  expect(app.shows("id:rail-toggle")).toBe(true);
+  await app.press("id:rail-tab-models");
+  await app.waitFor("Rescan");
+  await app.press("id:rail-toggle");
+  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
+  await app.keyboard.press("mod+b");
+  await app.waitUntil(() => paneX() === 64, { timeout: 5000 });
+  await app.keyboard.press("mod+b");
+  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
+});
+
+test("the sidebar's state comes back at the next launch", async () => {
+  const app = await open("./App.tsx", { platform: "windows", storage: { sidebarOpen: "false" } });
+  await app.waitFor("Start");
+  await app.waitUntil(() => app.layout("id:content-pane")?.x === 64, { timeout: 5000 });
+  expect(app.shows("id:rail-toggle")).toBe(true);
+});
+
+test("the sidebar collapses at once with reduced motion", async () => {
+  const app = await open("./App.tsx", { platform: "windows", reducedMotion: true });
+  await app.waitFor("AirComfy");
+  const paneX = () => app.layout("id:content-pane")?.x;
+  await app.press("id:sidebar-toggle");
+  await app.waitUntil(() => paneX() === 64, { timeout: 5000 });
+  await app.keyboard.press("mod+b");
+  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
+});
+
 // CI 没有本机 ComfyUI 可启动，真实启动测试只在本地跑
 const liveBoot = process.env.CI === "true" ? test.skip : test;
 

@@ -36,6 +36,8 @@ ICONS = {
     "save": ("save", "5393FF"),
     # The empty states.
     "folder-open": ("folder-open", "5393FF"),
+    # The sidebar's collapse toggle.
+    "sidebar": ("sidebar", "5393FF"),
 }
 
 API = "https://icons.kubai.design/api/icon/{name}.svg?color={color}&size=96"

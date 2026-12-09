@@ -1,4 +1,5 @@
 import { Button as ButtonBase } from "nsh/base";
+import type { JSX } from "nsh";
 import { Text } from "nsh";
 import { KubaiIcon } from "./icons";
 import type { KubaiName } from "./kubai";
@@ -39,6 +40,28 @@ export function Button(props: {
     >
       {props.icon && <KubaiIcon name={props.icon} size={props.size === "sm" ? 14 : 16} />}
       <Text class={`text-sm font-medium ${v.label}`}>{props.children}</Text>
+    </ButtonBase>
+  );
+}
+
+export function IconButton(props: {
+  icon: KubaiName;
+  label: string;
+  onPress: () => void;
+  selected?: boolean;
+  tooltip?: JSX.Element;
+  testID?: string;
+}) {
+  return (
+    <ButtonBase
+      onPress={props.onPress}
+      accessibilityLabel={props.label}
+      selected={props.selected}
+      tooltip={props.tooltip}
+      testID={props.testID}
+      class="size-7 shrink-0 items-center justify-center rounded-(--radius) transition-colors duration-150 hover:bg-muted active:bg-muted/70 selected:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <KubaiIcon name={props.icon} size={16} />
     </ButtonBase>
   );
 }

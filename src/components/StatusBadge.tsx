@@ -1,20 +1,31 @@
+import { Text } from "nsh";
 import { Badge } from "../ui";
 import { canStop, status } from "../comfy";
 
-export function StatusBadge() {
-  return (
-    <Badge
-      tone={
-        status() === "ready"
-          ? "success"
-          : status() === "starting" || status() === "stopping"
-            ? "warning"
-            : status() === "error"
-              ? "destructive"
-              : "neutral"
-      }
-    >
-      {canStop() ? status() : "off"}
-    </Badge>
+type Tone = "neutral" | "success" | "warning" | "destructive";
+
+const TONE_TEXT: Record<Tone, string> = {
+  neutral: "text-muted-foreground",
+  success: "text-success",
+  warning: "text-warning",
+  destructive: "text-destructive",
+};
+
+export function StatusBadge(props: { compact?: boolean }) {
+  const tone: Tone =
+    status() === "ready"
+      ? "success"
+      : status() === "starting" || status() === "stopping"
+        ? "warning"
+        : status() === "error"
+          ? "destructive"
+          : "neutral";
+  const text = canStop() ? status() : "off";
+  return props.compact ? (
+    <Text class={`text-center ${TONE_TEXT[tone]}`} style={{ fontSize: 10, numberOfLines: 1 }}>
+      {text}
+    </Text>
+  ) : (
+    <Badge tone={tone}>{text}</Badge>
   );
 }
