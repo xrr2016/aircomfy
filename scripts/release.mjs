@@ -7,8 +7,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MANIFEST = resolve(ROOT, "nsh.json");
@@ -133,8 +133,8 @@ steps.push(`git commit -m "${commitMsg}"`);
 steps.push(`git tag ${tag}`);
 if (opts.push) {
   const branch = git("rev-parse", "--abbrev-ref", "HEAD");
-  steps.push(`git push origin ${branch}`);
-  steps.push(`git push origin ${tag}`);
+  steps.push(`git push cnb ${branch}`);
+  steps.push(`git push cnb ${tag}`);
 }
 
 console.log(`bump  ${m.version} -> ${nextVersion}  (build ${m.build} -> ${nextBuild}, tag ${tag})`);
@@ -153,7 +153,7 @@ git("add", "nsh.json", ...opts.add);
 git("commit", "-m", commitMsg);
 git("tag", tag);
 if (opts.push) {
-  git("push", "origin", git("rev-parse", "--abbrev-ref", "HEAD"));
-  git("push", "origin", tag);
+  git("push", "cnb", git("rev-parse", "--abbrev-ref", "HEAD"));
+  git("push", "cnb", tag);
 }
 console.log(`released ${tag}`);
