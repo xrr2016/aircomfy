@@ -11,7 +11,7 @@ import {
   status,
   stop,
 } from "./src/comfy";
-import type { TabId } from "./src/components/Root";
+import type { TabId } from "./src/pages/Canvas";
 import { Root } from "./src/components/Root";
 
 const tab = signal<TabId>("canvas");

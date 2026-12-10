@@ -33,8 +33,8 @@ async function cleanTree(dir: string) {
 }
 
 test("app opens with the sections", async () => {
-  const app = await open("./App.tsx");
-  await app.waitFor("AirComfy");
+  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  await app.waitFor("Start");
   expect(app.texts()).toContain("Canvas");
   expect(app.texts()).toContain("Workflows");
   expect(app.texts()).toContain("Plugins");
@@ -53,6 +53,7 @@ test("settings chooses the ComfyUI directory", async () => {
   const folderPickerCalls: string[][] = [];
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     modules: {
       process: {
         run: async (command: string, args: string[]) => {
@@ -88,6 +89,7 @@ test("canvas empty state picks and applies the ComfyUI directory", async () => {
   await fs.writeFile(`${CANVAS_DIR}\\ComfyUI\\main.py`, "");
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     modules: {
       process: {
         run: async (command: string) =>
@@ -121,7 +123,7 @@ test("proxy addresses are validated before reaching cmd.exe", () => {
 });
 
 test("proxy setting saves the address and rejects an unsafe one", async () => {
-  const app = await open("./App.tsx", { platform: "windows" });
+  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
   await app.press("Settings");
   await app.type("label:Proxy address", "127.0.0.1:7890");
   await app.press("label:Enable proxy");
@@ -142,6 +144,7 @@ test("proxy variables reach plugin installs", async () => {
   const calls: string[][] = [];
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     storage: {
       "settings.v1": JSON.stringify({ comfyDir: PROXY_DIR, port: 8188 }),
       "proxy.v1": JSON.stringify({ url: "http://127.0.0.1:7890", enabled: true }),
@@ -188,6 +191,7 @@ test("models scan lists groups", async () => {
   await fs.writeFile(`${MODELS_CHECKPOINTS}\\demo.safetensors`, "");
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     storage: comfyStorage(MODELS_DIR),
   });
   try {
@@ -206,6 +210,7 @@ test("models scan lists groups", async () => {
 test("model search lists HF results and opens or downloads a weight", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     network: {
       "https://hf-mirror.com/api/models?search=*": {
         body: [{ id: "numz/SeedVR2_comfyUI", downloads: 12345, likes: 67 }],
@@ -236,6 +241,7 @@ test("model search lists HF results and opens or downloads a weight", async () =
 test("model search switches to ModelScope and submits with Return", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     network: {
       "https://www.modelscope.cn/openapi/v1/models?search=*": {
         body: {
@@ -278,6 +284,7 @@ test("model search switches to ModelScope and submits with Return", async () => 
 test("model search reports a repository without a weight file and clears", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     network: {
       "https://hf-mirror.com/api/models?search=*": {
         body: [{ id: "org/readme-only", downloads: 0, likes: 0 }],
@@ -297,39 +304,16 @@ test("model search reports a repository without a weight file and clears", async
   await app.waitFor("Rescan");
 });
 
-test("sidebar collapses to an icon rail and reopens by its button and mod+b", async () => {
-  const app = await open("./App.tsx", { platform: "windows" });
-  await app.waitFor("AirComfy");
-  const paneX = () => app.layout("id:content-pane")?.x;
-  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
-  await app.press("id:sidebar-toggle");
-  await app.waitUntil(() => paneX() === 64, { timeout: 5000 });
-  expect(app.shows("id:rail-toggle")).toBe(true);
-  await app.press("id:rail-tab-models");
-  await app.waitFor("Rescan");
-  await app.press("id:rail-toggle");
-  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
-  await app.keyboard.press("mod+b");
-  await app.waitUntil(() => paneX() === 64, { timeout: 5000 });
-  await app.keyboard.press("mod+b");
-  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
-});
-
-test("the sidebar's state comes back at the next launch", async () => {
-  const app = await open("./App.tsx", { platform: "windows", storage: { sidebarOpen: "false" } });
+test("header navigation switches sections and back to the canvas", async () => {
+  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Start");
-  await app.waitUntil(() => app.layout("id:content-pane")?.x === 64, { timeout: 5000 });
-  expect(app.shows("id:rail-toggle")).toBe(true);
-});
-
-test("the sidebar collapses at once with reduced motion", async () => {
-  const app = await open("./App.tsx", { platform: "windows", reducedMotion: true });
-  await app.waitFor("AirComfy");
-  const paneX = () => app.layout("id:content-pane")?.x;
-  await app.press("id:sidebar-toggle");
-  await app.waitUntil(() => paneX() === 64, { timeout: 5000 });
-  await app.keyboard.press("mod+b");
-  await app.waitUntil(() => paneX() === 184, { timeout: 5000 });
+  await app.press("id:nav-models");
+  await app.waitUntil(() => app.texts().includes("Rescan"), { timeout: 5000 });
+  expect(app.shows("id:nav-models")).toBe(true);
+  await app.press("id:nav-settings");
+  await app.waitUntil(() => app.texts().includes("not checked"), { timeout: 5000 });
+  await app.press("id:nav-canvas");
+  await app.waitUntil(() => app.texts().includes("Choose the ComfyUI folder to get started"), { timeout: 5000 });
 });
 
 test("workflow page lists, views, imports and deletes workflows", async () => {
@@ -338,6 +322,7 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
   await fs.writeFile(`${WF_ROOT}\\demo.json`, '{"nodes":[{"type":"KSampler"},{"type":"SaveImage"}]}');
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: WF_DIR, port: 8188 }) },
   });
   try {
@@ -395,6 +380,7 @@ test("workflow page imports dropped JSON files", async () => {
   await fs.writeFile(`${WF_DROP_DIR}\\bad.txt`, "not json");
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     storage: comfyStorage(WF_DROP_DIR),
   });
   try {
@@ -423,6 +409,7 @@ test("workflow page rejects dropped files on a Chinese path", async () => {
   await fs.mkdir(DROP_CN_ROOT, { recursive: true });
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     storage: comfyStorage(DROP_CN_DIR),
   });
   try {
@@ -444,6 +431,7 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
   const installCalls: string[][] = [];
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: PLUGIN_DIR, port: 8188 }) },
     modules: {
       process: {
@@ -469,7 +457,9 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     await app.press("Plugins");
     await app.waitFor("demo-plugin", { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("1 plugin");
-    expect(app.texts()).toContain("off");
+    await app.press("id:nav-canvas");
+    expect(app.enabled("Start")).toBe(true);
+    await app.press("id:nav-plugins");
 
     // Return installs a GitHub repository without starting the server.
     await app.type("label:GitHub repository", "https://github.com/owner/new-plugin/tree/main");
@@ -504,7 +494,9 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     await app.press("id:delete-demo-plugin");
     await app.waitUntil(() => !app.texts().includes("demo-plugin"), { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("2 plugins");
-    expect(app.texts()).toContain("off");
+    await app.press("id:nav-canvas");
+    expect(app.enabled("Start")).toBe(true);
+    await app.press("id:nav-plugins");
   } finally {
     await cleanTree(PLUGIN_DIR);
   }
@@ -513,6 +505,7 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
 test("plugin page rejects a non-GitHub source", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: `${PLUGIN_DIR}-empty`, port: 8188 }) },
     modules: {
       process: {
@@ -526,7 +519,8 @@ test("plugin page rejects a non-GitHub source", async () => {
   await app.type("label:GitHub repository", "https://example.com/owner/repo");
   await app.press("Install");
   await app.waitFor("Enter owner/repo or a GitHub URL.");
-  expect(app.texts()).toContain("off");
+  await app.press("id:nav-canvas");
+  expect(app.enabled("Start")).toBe(true);
 });
 
 // CI 没有本机 ComfyUI 可启动，真实启动测试只在本地跑
@@ -535,6 +529,7 @@ const liveBoot = process.env.CI === "true" ? test.skip : test;
 liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
+    width: 1280,
     network: "live",
     storage: comfyStorage("D:\\Programs\\ComfyUI_windows_portable"),
   });
