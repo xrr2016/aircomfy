@@ -8,6 +8,7 @@ import {
   progress,
   update,
   updateError,
+  upToDate,
 } from "../comfy";
 
 export function UpdateSection() {
@@ -53,8 +54,11 @@ export function UpdateSection() {
           )}
         </View>
       )}
+      {upToDate() && !found && (
+        <Text class="text-sm text-muted-foreground">Already up to date</Text>
+      )}
       {updateError() && (
-        <Text class="text-sm text-destructive">{updateError()}</Text>
+        <Text class="text-sm text-destructive">Check failed: {updateError()}</Text>
       )}
     </View>
   );

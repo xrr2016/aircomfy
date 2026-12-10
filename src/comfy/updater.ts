@@ -11,20 +11,20 @@ export const checking = signal(false);
 export const downloading = signal(false);
 export const progress = signal(0);
 export const error = signal("");
-
-let lastCheck = 0;
+export const upToDate = signal(false);
 
 export async function check() {
-  const now = Date.now();
-  if (now - lastCheck < 30_000) return;
-  lastCheck = now;
   checking.set(true);
+  upToDate.set(false);
   error.set("");
   try {
     const found = await checkForUpdate();
     update.set(found);
-  } catch {
+    upToDate.set(!found);
+  } catch (e: any) {
     update.set(null);
+    upToDate.set(false);
+    error.set(String(e?.message ?? e));
   } finally {
     checking.set(false);
   }

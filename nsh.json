@@ -4,7 +4,7 @@
   "version": "1.8.0",
   "build": 1,
   "icon": "icon.png",
-  "updater": { "github": "coldstoneboy/aircomfy" },
+  "updater": { "github": "xrr2016/aircomfy" },
   "theme": {
     "cssVars": {
       "light": {

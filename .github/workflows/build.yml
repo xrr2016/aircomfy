@@ -56,7 +56,7 @@ jobs:
           $tag = "${{ github.ref_name }}"
           $zip = Get-ChildItem ".nsh/out/AirComfy-*-windows-x86_64.zip" -File | Select-Object -First 1
           if (-not $zip) { Write-Error "No zip file found"; exit 1 }
-          nsh update-manifest $zip.FullName --base-url "https://github.com/coldstoneboy/aircomfy/releases/download/$tag"
+          nsh update-manifest $zip.FullName --base-url "https://github.com/xrr2016/aircomfy/releases/download/$tag" -o .nsh/out
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
