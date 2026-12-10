@@ -1,4 +1,4 @@
-name: Build Windows
+name: Build
 
 on:
   push:
@@ -37,8 +37,18 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content nsh.json -Raw | ConvertFrom-Json).version
-          Rename-Item ".nsh/out/AirComfy.zip" "AirComfy-$v-windows-x86_64.zip"
-          Rename-Item ".nsh/out/AirComfy-setup.exe" "AirComfy-$v-setup.exe"
+          Write-Host "Files before rename:"
+          Get-ChildItem .nsh/out -File | ForEach-Object { Write-Host $_.Name }
+          $zip = Get-ChildItem ".nsh/out/AirComfy*.zip" -File | Select-Object -First 1
+          if ($zip) {
+            Rename-Item $zip.FullName "AirComfy-$v-windows-x86_64.zip"
+          }
+          $setup = Get-ChildItem ".nsh/out/*setup*.exe" -File | Select-Object -First 1
+          if ($setup) {
+            Rename-Item $setup.FullName "AirComfy-$v-setup.exe"
+          }
+          Write-Host "Files after rename:"
+          Get-ChildItem .nsh/out -File | ForEach-Object { Write-Host $_.Name }
 
       - name: Update manifest
         shell: pwsh
