@@ -1,4 +1,4 @@
-import { Text, View } from "nsh";
+import { Scroll, Text, View } from "nsh";
 import { Switch } from "nsh/base";
 import { Badge, Button, Card, CardTitle, Field, TextInput } from "../ui";
 import {
@@ -38,103 +38,105 @@ function proxyError() {
 
 export function Settings() {
   return (
-    <View class="flex-1 gap-4">
-      <Card>
-        <CardTitle
-          title="ComfyUI directory"
-          trailing={<Badge tone={CHECK_LABEL[dirCheck()]?.tone ?? "neutral"}>{CHECK_LABEL[dirCheck()]?.text ?? "not checked"}</Badge>}
-        />
-        <View class="gap-3">
-          <Field
-            label="Install path"
-            description="Click to choose the portable ComfyUI folder"
-            error={
-              dirCheck() === "ok" || dirCheck() === "unchecked" || dirCheck() === "checking"
-                ? undefined
-                : "Choose a valid ComfyUI folder"
-            }
-          >
-            <TextInput
-              value={dirInput()}
-              readonly
-              onPress={() => void chooseComfyDir()}
-              placeholder="Select ComfyUI folder"
-              accessibilityLabel="ComfyUI install path"
-            />
-          </Field>
-          <View class="flex-row gap-2">
-            <Button icon="circle-check" variant="secondary" onPress={() => void checkDir()} disabled={dirCheck() === "checking"}>
-              Check
-            </Button>
-            <Button icon="folder-open" variant="secondary" onPress={() => void openDir()} disabled={!dirInput().trim()}>
-              Open folder
-            </Button>
-            <Button icon="save" variant="primary" onPress={() => void saveSettings()} disabled={dirCheck() !== "ok"}>
-              Save
-            </Button>
-          </View>
-          <Text class="text-xs text-muted-foreground">Saving applies the path and port to the next Start.</Text>
-        </View>
-      </Card>
-      <Card>
-        <CardTitle title="Server" />
-        <Field label="Port" description="ComfyUI listens on 127.0.0.1">
-          <TextInput
-            value={portInput()}
-            onChange={(e) => portInput.set(e.value.replace(/[^0-9]/g, ""))}
-            accessibilityLabel="Server port"
-            class="w-28"
+    <Scroll class="flex-1" contentInset={{ bottom: 16 }}>
+      <View class="gap-4">
+        <Card>
+          <CardTitle
+            title="ComfyUI directory"
+            trailing={<Badge tone={CHECK_LABEL[dirCheck()]?.tone ?? "neutral"}>{CHECK_LABEL[dirCheck()]?.text ?? "not checked"}</Badge>}
           />
-        </Field>
-      </Card>
-      <Card>
-        <CardTitle title="Network proxy" />
-        <View class="gap-3">
-          <Switch
-            checked={proxyEnabled()}
-            onChange={({ checked }) => void saveProxyEnabled(checked)}
-            accessibilityLabel="Enable proxy"
-            class="flex-row items-center gap-3"
-            trackClass="w-11 rounded-full bg-muted p-0.5 transition-colors checked:bg-primary"
-            thumbClass="size-5 rounded-full bg-background shadow-sm transition-transform checked:translate-x-5"
-          >
-            <Text class="text-sm text-foreground">Enabled</Text>
-          </Switch>
-          <Field
-            label="Address"
-            description="Takes effect on the next Start or plugin install."
-            error={proxyError()}
-          >
+          <View class="gap-3">
+            <Field
+              label="Install path"
+              description="Click to choose the portable ComfyUI folder"
+              error={
+                dirCheck() === "ok" || dirCheck() === "unchecked" || dirCheck() === "checking"
+                  ? undefined
+                  : "Choose a valid ComfyUI folder"
+              }
+            >
+              <TextInput
+                value={dirInput()}
+                readonly
+                onPress={() => void chooseComfyDir()}
+                placeholder="Select ComfyUI folder"
+                accessibilityLabel="ComfyUI install path"
+              />
+            </Field>
+            <View class="flex-row gap-2">
+              <Button icon="circle-check" variant="secondary" onPress={() => void checkDir()} disabled={dirCheck() === "checking"}>
+                Check
+              </Button>
+              <Button icon="folder-open" variant="secondary" onPress={() => void openDir()} disabled={!dirInput().trim()}>
+                Open folder
+              </Button>
+              <Button icon="save" variant="primary" onPress={() => void saveSettings()} disabled={dirCheck() !== "ok"}>
+                Save
+              </Button>
+            </View>
+            <Text class="text-xs text-muted-foreground">Saving applies the path and port to the next Start.</Text>
+          </View>
+        </Card>
+        <Card>
+          <CardTitle title="Server" />
+          <Field label="Port" description="ComfyUI listens on 127.0.0.1">
             <TextInput
-              value={proxyInput()}
-              onChange={(e) => void saveProxyAddress(e.value)}
-              placeholder="http://127.0.0.1:7890"
-              accessibilityLabel="Proxy address"
+              value={portInput()}
+              onChange={(e) => portInput.set(e.value.replace(/[^0-9]/g, ""))}
+              accessibilityLabel="Server port"
+              class="w-28"
             />
           </Field>
-        </View>
-      </Card>
-      <Card>
-        <CardTitle title="Model downloads" />
-        <View class="gap-2">
-          <Switch
-            checked={hfMirror()}
-            onChange={({ checked }) => void saveHfMirror(checked)}
-            class="flex-row items-center gap-3"
-            trackClass="w-11 rounded-full bg-muted p-0.5 transition-colors checked:bg-primary"
-            thumbClass="size-5 rounded-full bg-background shadow-sm transition-transform checked:translate-x-5"
-          >
-            <Text class="text-sm text-foreground">Hugging Face mirror</Text>
-          </Switch>
-          <Text class="text-xs text-muted-foreground">
-            Sets HF_ENDPOINT to hf-mirror.com when ComfyUI starts, for when Hugging Face is unreachable.
-          </Text>
-        </View>
-      </Card>
-      <Card>
-        <CardTitle title="App update" />
-        <UpdateSection />
-      </Card>
-    </View>
+        </Card>
+        <Card>
+          <CardTitle title="Network proxy" />
+          <View class="gap-3">
+            <Switch
+              checked={proxyEnabled()}
+              onChange={({ checked }) => void saveProxyEnabled(checked)}
+              accessibilityLabel="Enable proxy"
+              class="flex-row items-center gap-3"
+              trackClass="w-11 rounded-full bg-muted p-0.5 transition-colors checked:bg-primary"
+              thumbClass="size-5 rounded-full bg-background shadow-sm transition-transform checked:translate-x-5"
+            >
+              <Text class="text-sm text-foreground">Enabled</Text>
+            </Switch>
+            <Field
+              label="Address"
+              description="Takes effect on the next Start or plugin install."
+              error={proxyError()}
+            >
+              <TextInput
+                value={proxyInput()}
+                onChange={(e) => void saveProxyAddress(e.value)}
+                placeholder="http://127.0.0.1:7890"
+                accessibilityLabel="Proxy address"
+              />
+            </Field>
+          </View>
+        </Card>
+        <Card>
+          <CardTitle title="Model downloads" />
+          <View class="gap-2">
+            <Switch
+              checked={hfMirror()}
+              onChange={({ checked }) => void saveHfMirror(checked)}
+              class="flex-row items-center gap-3"
+              trackClass="w-11 rounded-full bg-muted p-0.5 transition-colors checked:bg-primary"
+              thumbClass="size-5 rounded-full bg-background shadow-sm transition-transform checked:translate-x-5"
+            >
+              <Text class="text-sm text-foreground">Hugging Face mirror</Text>
+            </Switch>
+            <Text class="text-xs text-muted-foreground">
+              Sets HF_ENDPOINT to hf-mirror.com when ComfyUI starts, for when Hugging Face is unreachable.
+            </Text>
+          </View>
+        </Card>
+        <Card>
+          <CardTitle title="App update" />
+          <UpdateSection />
+        </Card>
+      </View>
+    </Scroll>
   );
 }
