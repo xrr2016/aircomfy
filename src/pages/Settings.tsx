@@ -10,6 +10,8 @@ import {
   openDir,
   portInput,
   saveHfMirror,
+  saveProxyAddress,
+  saveProxyEnabled,
   saveSettings,
 } from "../comfy";
 
