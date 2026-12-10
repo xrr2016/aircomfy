@@ -54,7 +54,9 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
-          nsh update-manifest .nsh/out/*.zip --base-url "https://github.com/coldstoneboy/aircomfy/releases/download/$tag"
+          $zip = Get-ChildItem ".nsh/out/AirComfy-*-windows-x86_64.zip" -File | Select-Object -First 1
+          if (-not $zip) { Write-Error "No zip file found"; exit 1 }
+          nsh update-manifest $zip.FullName --base-url "https://github.com/coldstoneboy/aircomfy/releases/download/$tag"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
