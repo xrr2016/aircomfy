@@ -57,6 +57,11 @@ function safeName(name: string): string | null {
   return base;
 }
 
+/** Whether a path contains non-ASCII characters that break nsh's fs on Windows. */
+function hasNonAscii(path: string): boolean {
+  return /[^\x00-\x7f]/.test(path);
+}
+
 async function freePath(name: string): Promise<string> {
   const root = workflowsRoot();
   let candidate = name;
@@ -79,9 +84,11 @@ async function saveWorkflows(inputs: WorkflowInput[]): Promise<number> {
   await fs.mkdir(workflowsRoot(), { recursive: true });
   let imported = 0;
   let invalid = 0;
+  let nonAscii = false;
   for (const input of inputs) {
     const name = safeName(input.name);
     if (!name || !input.bytes || input.bytes.byteLength > MAX_WORKFLOW_BYTES) {
+      if (hasNonAscii(input.name)) nonAscii = true;
       invalid++;
       continue;
     }
@@ -94,7 +101,8 @@ async function saveWorkflows(inputs: WorkflowInput[]): Promise<number> {
     }
   }
   await scanWorkflows();
-  if (invalid > 0) wfError.set(`${invalid} 个文件不是有效的 JSON`);
+  if (nonAscii) wfError.set("请传入没有中文路径的工作流文件");
+  else if (invalid > 0) wfError.set(`${invalid} 个文件不是有效的 JSON`);
   return imported;
 }
 

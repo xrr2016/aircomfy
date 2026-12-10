@@ -11,6 +11,8 @@ const WF_DROP_ROOT = `${WF_DROP_DIR}\\ComfyUI\\user\\default\\workflows`;
 const PLUGIN_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_plugins_test__";
 const PLUGIN_ROOT = `${PLUGIN_DIR}\\ComfyUI\\custom_nodes`;
 const PROXY_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_proxy_test__";
+const DROP_CN_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_drop_cn_test__";
+const DROP_CN_ROOT = `${DROP_CN_DIR}\\ComfyUI\\user\\default\\workflows`;
 const SETTINGS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_settings_test__";
 const CANVAS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_canvas_dir_test__";
 const MODELS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_models_test__";
@@ -414,6 +416,23 @@ test("workflow page imports dropped JSON files", async () => {
     expect(app.texts()).toContain("1 workflows");
   } finally {
     await cleanTree(WF_DROP_DIR);
+  }
+});
+
+test("workflow page rejects dropped files on a Chinese path", async () => {
+  await fs.mkdir(DROP_CN_ROOT, { recursive: true });
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    storage: comfyStorage(DROP_CN_DIR),
+  });
+  try {
+    await app.press("Workflows");
+    await app.waitFor("No workflows", { timeout: 10000 });
+    await app.dropFiles("text:No workflows", ["file:///D:/BaiduNetdiskDownload/第6节 wan2.2文生视频/Wan2.2文生视频.json"]);
+    await app.waitFor("请传入没有中文路径的工作流文件", { timeout: 10000 });
+    expect(app.texts()).toContain("请传入没有中文路径的工作流文件");
+  } finally {
+    await cleanTree(DROP_CN_DIR);
   }
 });
 
