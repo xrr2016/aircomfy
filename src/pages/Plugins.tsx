@@ -6,10 +6,12 @@ import {
   formatBytes,
   importPluginZip,
   installPluginFromUrl,
+  openDir,
   pluginError,
   pluginWorkLabel,
   pluginWorking,
   plugins,
+  pluginsRoot,
   pluginsScanning,
   scanPlugins,
 } from "../comfy";
@@ -74,6 +76,13 @@ export function Plugins(props: { active: () => boolean }) {
           disabled={pluginsScanning() || pluginWorking()}
         >
           Rescan
+        </Button>
+        <Button
+          icon="folder-open"
+          variant="ghost"
+          onPress={() => void openDir(pluginsRoot())}
+        >
+          Open folder
         </Button>
         <Text class="text-right text-xs text-muted-foreground">
           {`${plugins().length} ${plugins().length === 1 ? "plugin" : "plugins"}`}

@@ -6,10 +6,12 @@ import {
   deleteWorkflow,
   importDroppedWorkflows,
   importWorkflows,
+  openDir,
   readWorkflow,
   scanWorkflows,
   wfError,
   workflows,
+  workflowsRoot,
   wfScanning,
 } from "../comfy";
 import type { WorkflowDetail, WorkflowDrop, WorkflowFile } from "../comfy";
@@ -92,6 +94,13 @@ export function Workflows(props: { active: () => boolean }) {
           disabled={importing() || wfScanning()}
         >
           Rescan
+        </Button>
+        <Button
+          icon="folder-open"
+          variant="ghost"
+          onPress={() => void openDir(workflowsRoot())}
+        >
+          Open folder
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
           {workflows().length} workflows

@@ -4,7 +4,9 @@ import {
   hitMetadata,
   modelPageUrl,
   models,
+  modelsRoot,
   NO_WEIGHT_FILE,
+  openDir,
   scanError,
   scanModels,
   scanning,
@@ -170,6 +172,9 @@ function InstalledModels() {
       <View class="flex-row items-center gap-3">
         <Button icon="sync" variant="secondary" onPress={() => void scanModels()} disabled={scanning()}>
           Rescan
+        </Button>
+        <Button icon="folder-open" variant="ghost" onPress={() => void openDir(modelsRoot())}>
+          Open folder
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
           {models().reduce((n, g) => n + g.files.length, 0)} files
