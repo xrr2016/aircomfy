@@ -1,6 +1,6 @@
 import { effect, signal, Text, untracked, View, WebView, openUrl } from "nsh";
 import type { Signal, WebViewRef } from "nsh";
-import { Sheet, Terminal } from "nsh/base";
+import { Dialog, Sheet, Terminal } from "nsh/base";
 import type { TerminalRef } from "nsh/base";
 import { Badge, Button, KubaiIcon } from "../ui";
 import type { KubaiName } from "../ui";
@@ -38,6 +38,12 @@ const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
   { id: "settings", label: "Settings", icon: "settings" },
 ];
 
+// Panels that open as a dialog over the canvas instead of replacing it, so the
+// user keeps the ComfyUI workspace in view while tweaking a workflow.
+const DIALOG_PANELS: { id: TabId; label: string; icon: KubaiName }[] = NAV.filter(
+  (t) => t.id === "workflows" || t.id === "plugins" || t.id === "models",
+);
+
 // The web view only shows the local ComfyUI server; links it renders to other
 // hosts (a node's GitHub page, say) are cancelled natively. Route them out to
 // the system browser instead: hook clicks and window.open, post the URL to the
@@ -67,6 +73,7 @@ export function Canvas(props: { tab: Signal<TabId> }) {
   let web: WebViewRef | null = null;
   const showLog = signal(false);
   const dirInvalid = signal(false);
+  const openPanel = signal<TabId | null>(null);
   const blank = () => webSrc() === "about:blank";
 
   async function pickComfyDir() {
@@ -112,18 +119,35 @@ export function Canvas(props: { tab: Signal<TabId> }) {
         )}
         <View class="flex-1" />
         <View class="flex-row items-center gap-1" accessibilityLabel="Sections">
-          {NAV.map((t) => (
-            <Button
-              icon={t.icon}
-              size="sm"
-              variant={props.tab() === t.id ? "secondary" : "ghost"}
-              onPress={() => props.tab.set(t.id)}
-              accessibilityLabel={t.label}
-              testID={`nav-${t.id}`}
-            >
-              {t.label}
-            </Button>
-          ))}
+          {NAV.map((t) => {
+            const isDialog = t.id === "workflows" || t.id === "plugins" || t.id === "models";
+            return (
+              <Button
+                icon={t.icon}
+                size="sm"
+                variant={
+                  isDialog
+                    ? openPanel() === t.id
+                      ? "secondary"
+                      : "ghost"
+                    : props.tab() === t.id
+                      ? "secondary"
+                      : "ghost"
+                }
+                onPress={() => {
+                  if (isDialog) {
+                    openPanel.set(openPanel() === t.id ? null : t.id);
+                  } else {
+                    props.tab.set(t.id);
+                  }
+                }}
+                accessibilityLabel={t.label}
+                testID={`nav-${t.id}`}
+              >
+                {t.label}
+              </Button>
+            );
+          })}
         </View>
         <View class="flex-1" />
         {props.tab() === "canvas" && (
@@ -231,26 +255,34 @@ export function Canvas(props: { tab: Signal<TabId> }) {
         </>
       )}
 
-      {props.tab() === "models" && (
-        <View class="flex-1 pt-1">
-          <Models />
-        </View>
-      )}
-      {props.tab() === "workflows" && (
-        <View class="flex-1 pt-1">
-          <Workflows active={() => props.tab() === "workflows"} />
-        </View>
-      )}
-      {props.tab() === "plugins" && (
-        <View class="flex-1 pt-1">
-          <Plugins active={() => props.tab() === "plugins"} />
-        </View>
-      )}
       {props.tab() === "settings" && (
         <View class="flex-1 pt-1">
           <Settings />
         </View>
       )}
+
+      {DIALOG_PANELS.map((t) => (
+        <Dialog
+          open={openPanel() === t.id}
+          animation="fade"
+          onOpenChange={(e) => openPanel.set(e.open ? t.id : null)}
+          accessibilityLabel={t.label}
+          backdropClass="bg-black/40"
+          class="m-auto w-152 max-w-[92%] max-h-[88%] flex-col gap-3 rounded-2xl border border-border bg-card p-5"
+        >
+          <View class="flex-row items-center gap-2">
+            <KubaiIcon name={t.icon} size={18} />
+            <Text class="text-base font-semibold text-foreground">{t.label}</Text>
+            <View class="flex-1" />
+            <Button size="sm" variant="ghost" onPress={() => openPanel.set(null)}>
+              Close
+            </Button>
+          </View>
+          {t.id === "workflows" && <Workflows active={() => openPanel() === "workflows"} />}
+          {t.id === "plugins" && <Plugins active={() => openPanel() === "plugins"} />}
+          {t.id === "models" && <Models />}
+        </Dialog>
+      ))}
     </View>
   );
 }
