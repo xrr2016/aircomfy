@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#6AA6FF"/>
+      <stop offset="1" stop-color="#3F63E6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.65">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#1e3a8a" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" rx="232" ry="232" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="232" ry="232" fill="url(#glow)"/>
+  <rect x="3" y="3" width="1018" height="1018" rx="229" ry="229" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="6"/>
+
+  <g transform="translate(512 512) scale(28) translate(-15.5 -12.5)" filter="url(#drop)">
+    <g stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M4 7.9H14.35A2.3 2.3 0 1 0 12.97 3.76"/>
+      <path d="M4 12.5H24.13A2.875 2.875 0 1 0 21.83 7.9"/>
+      <path d="M4 17.1H17.8A2.3 2.3 0 1 1 16.42 21.24"/>
+    </g>
+  </g>
+</svg>
