@@ -37,12 +37,14 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content nsh.json -Raw | ConvertFrom-Json).version
-          Rename-Item ".nsh/out/AirComfy.zip" "AirComfy-$v.zip"
+          Rename-Item ".nsh/out/AirComfy.zip" "AirComfy-$v-windows-x86_64.zip"
           Rename-Item ".nsh/out/AirComfy-setup.exe" "AirComfy-$v-setup.exe"
 
       - name: Update manifest
         shell: pwsh
-        run: nsh update-manifest .nsh/out/*.zip
+        run: |
+          $tag = "${{ github.ref_name }}"
+          nsh update-manifest .nsh/out/*.zip --base-url "https://github.com/coldstoneboy/aircomfy/releases/download/$tag"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
