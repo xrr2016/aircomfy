@@ -4,6 +4,7 @@ import {
   canRestart,
   canStart,
   canStop,
+  check,
   loadSettings,
   restart,
   start,
@@ -18,6 +19,8 @@ const tab = signal<TabId>("canvas");
 effect(() => {
   void loadSettings();
 });
+
+void check();
 
 effect(() => {
   const s = status();

@@ -40,6 +40,10 @@ jobs:
           Rename-Item ".nsh/out/AirComfy.zip" "AirComfy-$v.zip"
           Rename-Item ".nsh/out/AirComfy-setup.exe" "AirComfy-$v-setup.exe"
 
+      - name: Update manifest
+        shell: pwsh
+        run: nsh update-manifest .nsh/out/*.zip
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
@@ -57,5 +61,6 @@ jobs:
           files: |
             .nsh/out/AirComfy-*.zip
             .nsh/out/AirComfy-*-setup.exe
+            .nsh/out/latest.json
           generate_release_notes: true
           make_latest: true
