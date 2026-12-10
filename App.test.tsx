@@ -4,11 +4,25 @@ import fs from "fs/promises";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
 const WF_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__";
+const PLUGIN_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_plugins_test__";
+const PLUGIN_ROOT = `${PLUGIN_DIR}\\ComfyUI\\custom_nodes`;
 
-test("app opens with the three sections", async () => {
+async function cleanTree(dir: string) {
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    const path = `${dir}\\${entry.name}`;
+    if (entry.isDirectory()) await cleanTree(path);
+    else await fs.unlink(path).catch(() => {});
+  }
+  await fs.rmdir(dir).catch(() => {});
+}
+
+test("app opens with the sections", async () => {
   const app = await open("./App.tsx");
   await app.waitFor("AirComfy");
   expect(app.texts()).toContain("Canvas");
+  expect(app.texts()).toContain("Workflows");
+  expect(app.texts()).toContain("Plugins");
   expect(app.texts()).toContain("Models");
   expect(app.texts()).toContain("Settings");
 });
@@ -217,6 +231,99 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
       await fs.rmdir(dir).catch(() => {});
     }
   }
+});
+
+test("plugin page installs and deletes plugins while ComfyUI is off", async () => {
+  await fs.mkdir(`${PLUGIN_DIR}\\python_embeded`, { recursive: true });
+  await fs.writeFile(`${PLUGIN_DIR}\\python_embeded\\python.exe`, "");
+  await fs.mkdir(`${PLUGIN_ROOT}\\demo-plugin`, { recursive: true });
+  await fs.writeFile(`${PLUGIN_ROOT}\\demo-plugin\\__init__.py`, "");
+  const installCalls: string[][] = [];
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    storage: { "settings.v1": JSON.stringify({ comfyDir: PLUGIN_DIR, port: 8188 }) },
+    modules: {
+      process: {
+        run: async (command: string, args: string[]) => {
+          installCalls.push([command, ...args]);
+          const mode = args[3] ?? "";
+          const root = args[args.length - 1] ?? "";
+          const rawName = mode === "url"
+            ? (args[4] ?? "").split("/").pop() ?? ""
+            : args[5] ?? "";
+          const name = rawName.replace(/@.*$/, "").replace(/\.git$/i, "").replace(/\.zip$/i, "") || "plugin";
+          const source = mode === "url" ? "github" : "zip";
+          const target = `${root}\\${name}`;
+          await fs.mkdir(target, { recursive: true });
+          await fs.writeFile(`${target}\\__init__.py`, "");
+          await fs.writeFile(`${target}\\.aircomfy-plugin.json`, JSON.stringify({ source }));
+          return { code: 0, stdout: JSON.stringify({ name, source }), stderr: "" };
+        },
+      },
+    },
+  });
+  try {
+    await app.press("Plugins");
+    await app.waitFor("demo-plugin", { timeout: 10000 });
+    expect(app.texts().join(" ")).toContain("1 plugin");
+    expect(app.texts()).toContain("off");
+
+    // Return installs a GitHub repository without starting the server.
+    await app.type("label:GitHub repository", "https://github.com/owner/new-plugin/tree/main");
+    await app.submit("label:GitHub repository");
+    await app.waitFor("new-plugin", { timeout: 10000 });
+    expect(app.texts().join(" ")).toContain("2 plugins");
+
+    // A picked ZIP follows the same offline install path.
+    app.onPick(() => [
+      {
+        name: "zip-plugin.zip",
+        type: "application/zip",
+        data: new TextEncoder().encode("zip"),
+      },
+    ]);
+    await app.press("Import ZIP");
+    await app.waitFor("zip-plugin", { timeout: 10000 });
+    expect(app.texts().join(" ")).toContain("3 plugins");
+    expect(
+      app.picks().some(
+        (pick) => pick.kind === "files" && pick.filters.some((filter) => filter.extensions.includes("zip")),
+      ),
+    ).toBe(true);
+    expect(installCalls.length).toBe(2);
+    expect(installCalls.every((call) => call[0] === "cmd.exe")).toBe(true);
+
+    // Cancelling keeps the plugin; confirming removes it.
+    app.onDialog(() => "Cancel");
+    await app.press("id:delete-demo-plugin");
+    expect(app.texts()).toContain("demo-plugin");
+    app.onDialog(() => "Delete");
+    await app.press("id:delete-demo-plugin");
+    await app.waitUntil(() => !app.texts().includes("demo-plugin"), { timeout: 10000 });
+    expect(app.texts().join(" ")).toContain("2 plugins");
+    expect(app.texts()).toContain("off");
+  } finally {
+    await cleanTree(PLUGIN_DIR);
+  }
+});
+
+test("plugin page rejects a non-GitHub source", async () => {
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    storage: { "settings.v1": JSON.stringify({ comfyDir: `${PLUGIN_DIR}-empty`, port: 8188 }) },
+    modules: {
+      process: {
+        run: () => {
+          throw new Error("process.run should not be called");
+        },
+      },
+    },
+  });
+  await app.press("Plugins");
+  await app.type("label:GitHub repository", "https://example.com/owner/repo");
+  await app.press("Install");
+  await app.waitFor("Enter owner/repo or a GitHub URL.");
+  expect(app.texts()).toContain("off");
 });
 
 // CI 没有本机 ComfyUI 可启动，真实启动测试只在本地跑

@@ -15,3 +15,17 @@ export {
 export type { ModelHit, ModelSource } from "./modelSearch";
 export { workflows, wfScanning, wfError, workflowsRoot, scanWorkflows, importWorkflows, deleteWorkflow, readWorkflow } from "./workflows";
 export type { WorkflowFile, WorkflowDetail } from "./workflows";
+export {
+  deletePlugin,
+  importPluginZip,
+  installPluginFromUrl,
+  normalizeGitHubRepo,
+  pluginError,
+  pluginWorkLabel,
+  pluginWorking,
+  plugins,
+  pluginsRoot,
+  pluginsScanning,
+  scanPlugins,
+} from "./plugins";
+export type { Plugin, PluginSource } from "./plugins";

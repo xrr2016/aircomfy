@@ -40,7 +40,11 @@
         "localhost",
         "huggingface.co",
         "hf-mirror.com",
-        "www.modelscope.cn"
+        "www.modelscope.cn",
+        "github.com",
+        "codeload.github.com",
+        "pypi.org",
+        "files.pythonhosted.org"
       ]
     },
     "webview": {

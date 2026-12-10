@@ -1,0 +1,409 @@
+import fs from "fs/promises";
+import { Picker, signal } from "nsh";
+import { run } from "process";
+import { comfyDir, pythonPath } from "./process";
+
+export type PluginSource = "github" | "zip" | "git" | "local";
+
+export interface Plugin {
+  name: string;
+  path: string;
+  size: number;
+  fileCount: number;
+  mtimeMs: number;
+  source: PluginSource;
+  disabled: boolean;
+}
+
+export const plugins = signal<Plugin[]>([]);
+export const pluginsScanning = signal(false);
+export const pluginWorking = signal(false);
+export const pluginWorkLabel = signal("");
+export const pluginError = signal("");
+
+const MAX_LOCAL_ZIP_BYTES = 8 * 1024 * 1024 - 1;
+const SKIP_DIRS = new Set([".git", "__pycache__", "node_modules", ".aircomfy-tmp"]);
+
+const SHORT_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:@[A-Za-z0-9._-]+)?$/;
+const GITHUB_URL = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/(?:tree|blob)\/([A-Za-z0-9._-]+))?\/?$/i;
+
+export function normalizeGitHubRepo(value: string): string | null {
+  const source = value.trim();
+  if (SHORT_REPO.test(source)) return source;
+  const match = GITHUB_URL.exec(source);
+  if (!match) return null;
+  return `${match[1]}/${match[2]}${match[3] ? `@${match[3]}` : ""}`;
+}
+
+export const pluginsRoot = () => `${comfyDir()}\\ComfyUI\\custom_nodes`;
+
+const INSTALLER = String.raw`
+import io
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+MAX_REMOTE_ZIP_BYTES = 128 * 1024 * 1024
+MAX_TOTAL_BYTES = 256 * 1024 * 1024
+MAX_ENTRIES = 20000
+USER_AGENT = "AirComfy/1.1 plugin installer"
+
+def fail(message):
+    sys.stderr.write(message.strip() + "\n")
+    raise SystemExit(1)
+
+def safe_name(value):
+    name = os.path.basename(value.replace("\\", "/")).strip()
+    if name.lower().endswith(".zip"):
+        name = name[:-4]
+    if (
+        not name
+        or name in (".", "..")
+        or name.startswith(".")
+        or name.endswith(".")
+        or name.endswith(" ")
+        or re.search(r'[<>:"/\\|?*\x00-\x1f]', name)
+    ):
+        fail("The plugin name is not safe to use as a folder.")
+    stem = name.split(".", 1)[0].upper()
+    if re.fullmatch(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])", stem):
+        fail("The plugin name is reserved on Windows.")
+    return name
+
+def parse_source(value):
+    value = value.trim()
+    match = re.fullmatch(r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:@([A-Za-z0-9._-]+))?", value)
+    if not match:
+        fail("Enter owner/repo or a GitHub URL.")
+    owner, repo, branch = match.group(1), match.group(2), match.group(3)
+    if repo.lower().endswith(".git"):
+        repo = repo[:-4]
+    if owner in (".", "..") or repo in (".", "..") or not re.fullmatch(r"[A-Za-z0-9_.-]+", repo):
+        fail("Enter owner/repo or a GitHub URL.")
+    return owner, repo, branch
+
+def download(owner, repo, branch):
+    branches = [branch] if branch else ["main", "master"]
+    last = None
+    for candidate in branches:
+        url = "https://codeload.github.com/%s/%s/zip/refs/heads/%s" % (
+            owner,
+            repo,
+            urllib.parse.quote(candidate, safe=""),
+        )
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                data = response.read(MAX_REMOTE_ZIP_BYTES + 1)
+            if len(data) > MAX_REMOTE_ZIP_BYTES:
+                fail("The repository archive is too large.")
+            return data, candidate
+        except urllib.error.HTTPError as error:
+            last = "GitHub returned %s for %s/%s@%s." % (error.code, owner, repo, candidate)
+            if error.code not in (404, 422) or branch:
+                break
+        except urllib.error.URLError as error:
+            last = "Could not download the repository: %s" % error.reason
+            break
+    fail(last or "Could not download the repository.")
+
+def file_infos(archive):
+    infos = [info for info in archive.infolist() if not info.is_dir()]
+    if len(infos) > MAX_ENTRIES or sum(info.file_size for info in infos) > MAX_TOTAL_BYTES:
+        fail("The plugin archive is too large.")
+    return infos
+
+def strip_root(infos):
+    names = [info.filename.replace("\\", "/") for info in infos]
+    roots = set(name.split("/", 1)[0] for name in names if "/" in name)
+    if len(roots) != 1:
+        return None
+    root = next(iter(roots))
+    if root in (".", "..", "__MACOSX"):
+        return None
+    if all(name == root or name.startswith(root + "/") for name in names):
+        return root
+    return None
+
+def relative_parts(name, root):
+    if name.startswith("/") or "\\" in name or re.match(r"^[A-Za-z]:", name):
+        fail("The plugin archive contains an unsafe path.")
+    parts = name.replace("\\", "/").split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        fail("The plugin archive contains an unsafe path.")
+    if root:
+        if parts[0] != root:
+            return None
+        parts = parts[1:]
+    if not parts or any(
+        part == "__MACOSX"
+        or part == ".DS_Store"
+        or (part.startswith(".") and part != ".aircomfy-plugin.json")
+        for part in parts
+    ):
+        return None
+    return parts
+
+def extract(data, target, requested_name, source, reference, branch):
+    if os.path.exists(target) or os.path.exists(target + ".disabled"):
+        fail("A plugin named %s already exists." % os.path.basename(target))
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            infos = file_infos(archive)
+            root = strip_root(infos)
+            name = safe_name(requested_name or root or "plugin")
+            target = os.path.join(os.path.dirname(target), name)
+            if os.path.exists(target) or os.path.exists(target + ".disabled"):
+                fail("A plugin named %s already exists." % name)
+            temporary = target + ".aircomfy-tmp"
+            shutil.rmtree(temporary, ignore_errors=True)
+            os.makedirs(temporary, exist_ok=True)
+            for info in infos:
+                if stat.S_ISLNK(info.external_attr >> 16):
+                    continue
+                parts = relative_parts(info.filename, root)
+                if parts is None:
+                    continue
+                destination = os.path.abspath(os.path.join(temporary, *parts))
+                temporary_abs = os.path.abspath(temporary)
+                if os.path.commonpath([temporary_abs, destination]) != temporary_abs:
+                    fail("The plugin archive contains an unsafe path.")
+                os.makedirs(os.path.dirname(destination), exist_ok=True)
+                with archive.open(info) as reader, open(destination, "wb") as writer:
+                    shutil.copyfileobj(reader, writer, 1024 * 1024)
+            metadata = {"source": source, "reference": reference, "branch": branch, "installedAt": time.time()}
+            with open(os.path.join(temporary, ".aircomfy-plugin.json"), "w", encoding="utf-8") as writer:
+                json.dump(metadata, writer)
+            os.rename(temporary, target)
+    except SystemExit:
+        shutil.rmtree(target + ".aircomfy-tmp", ignore_errors=True)
+        raise
+    except Exception as error:
+        shutil.rmtree(target + ".aircomfy-tmp", ignore_errors=True)
+        fail("Could not extract the plugin: %s" % error)
+    return target, name
+
+def install_requirements(target):
+    requirements = os.path.join(target, "requirements.txt")
+    if not os.path.exists(requirements):
+        return
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-r", requirements],
+            cwd=target,
+            capture_output=True,
+            text=True,
+            timeout=600,
+        )
+    except Exception as error:
+        shutil.rmtree(target, ignore_errors=True)
+        fail("Could not install Python dependencies: %s" % error)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "pip failed").strip()[-3000:]
+        shutil.rmtree(target, ignore_errors=True)
+        fail("Could not install Python dependencies:\n%s" % detail)
+
+def main():
+    mode = sys.argv[1]
+    root = sys.argv[-1]
+    os.makedirs(root, exist_ok=True)
+    if mode == "url":
+        owner, repo, branch = parse_source(sys.argv[2])
+        data, used_branch = download(owner, repo, branch)
+        reference = "https://github.com/%s/%s" % (owner, repo)
+        requested_name = repo
+        source = "github"
+    elif mode == "zip":
+        with open(sys.argv[2], "rb") as reader:
+            data = reader.read()
+        requested_name = sys.argv[3]
+        used_branch = None
+        reference = requested_name
+        source = "zip"
+    else:
+        fail("Unknown install mode.")
+    target = os.path.join(root, safe_name(requested_name))
+    target, name = extract(data, target, requested_name, source, reference, used_branch)
+    install_requirements(target)
+    print(json.dumps({"name": name, "source": source}))
+
+main()
+`;
+
+function pluginMessage(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === "ERR_ACCESS_DENIED") return "ComfyUI directory is unavailable. Check Settings.";
+  const withMessage = error as { message?: unknown } | null;
+  const text = typeof withMessage?.message === "string" ? withMessage.message : String(error);
+  return text.length > 1200 ? `…${text.slice(-1200)}` : text;
+}
+
+async function summarize(dir: string, depth: number): Promise<{ size: number; files: number; mtimeMs: number }> {
+  let size = 0;
+  let files = 0;
+  let mtimeMs = (await fs.stat(dir)).mtimeMs;
+  if (depth > 8) return { size, files, mtimeMs };
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(entry.name)) continue;
+    const path = `${dir}\\${entry.name}`;
+    const stats = await fs.lstat(path);
+    if (stats.isDirectory()) {
+      const nested = await summarize(path, depth + 1);
+      size += nested.size;
+      files += nested.files;
+      mtimeMs = Math.max(mtimeMs, nested.mtimeMs);
+    } else if (stats.isFile()) {
+      size += stats.size;
+      files += 1;
+      mtimeMs = Math.max(mtimeMs, stats.mtimeMs);
+    }
+  }
+  return { size, files, mtimeMs };
+}
+
+async function pluginSource(dir: string): Promise<PluginSource> {
+  try {
+    const metadata = JSON.parse(await fs.readFile(`${dir}\\.aircomfy-plugin.json`, "utf8")) as { source?: unknown };
+    if (metadata.source === "github" || metadata.source === "zip") return metadata.source;
+  } catch {}
+  if (await fs.exists(`${dir}\\.git\\config`).catch(() => false)) return "git";
+  return "local";
+}
+
+export async function scanPlugins() {
+  pluginsScanning.set(true);
+  pluginError.set("");
+  try {
+    const root = pluginsRoot();
+    const entries = await fs.readdir(root, { withFileTypes: true });
+    const found: Plugin[] = [];
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
+      const path = `${root}\\${entry.name}`;
+      const summary = await summarize(path, 0);
+      found.push({
+        name: entry.name,
+        path,
+        size: summary.size,
+        fileCount: summary.files,
+        mtimeMs: summary.mtimeMs,
+        source: await pluginSource(path),
+        disabled: /\.disabled$/i.test(entry.name),
+      });
+    }
+    found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    plugins.set(found);
+  } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    pluginError.set(code === "ENOENT" ? "custom_nodes 目录不存在" : pluginMessage(error));
+    plugins.set([]);
+  } finally {
+    pluginsScanning.set(false);
+  }
+}
+
+async function runInstaller(mode: "url" | "zip", value: string, bytes?: Uint8Array): Promise<string> {
+  if (!(await fs.exists(pythonPath()))) {
+    throw new Error("Embedded Python not found. Check the ComfyUI directory in Settings.");
+  }
+  await fs.mkdir(pluginsRoot(), { recursive: true });
+  const script = `${comfyDir()}\\__aircomfy_plugin_installer.py`;
+  const archive = `${comfyDir()}\\__aircomfy_plugin.zip`;
+  try {
+    await fs.writeFile(script, INSTALLER);
+    if (bytes) await fs.writeFile(archive, bytes);
+    const python = pythonPath();
+    const args = mode === "url"
+      ? ["/c", python, script, mode, value, pluginsRoot()]
+      : ["/c", python, script, mode, archive, value, pluginsRoot()];
+    const result = await run("cmd.exe", args, { cwd: comfyDir(), timeoutMs: 900000 });
+    if (result.code !== 0) throw new Error((result.stderr || result.stdout || "Install failed.").trim());
+    const lastLine = result.stdout.trim().split("\n").pop() ?? "";
+    try {
+      return (JSON.parse(lastLine) as { name?: string }).name ?? "";
+    } catch {
+      return "";
+    }
+  } finally {
+    await fs.unlink(script).catch(() => {});
+    await fs.unlink(archive).catch(() => {});
+  }
+}
+
+async function runWork<T>(label: string, work: () => Promise<T>): Promise<T | null> {
+  if (pluginWorking()) return null;
+  pluginWorkLabel.set(label);
+  pluginWorking.set(true);
+  pluginError.set("");
+  try {
+    const result = await work();
+    await scanPlugins();
+    return result;
+  } catch (error) {
+    pluginError.set(pluginMessage(error));
+    return null;
+  } finally {
+    pluginWorking.set(false);
+    pluginWorkLabel.set("");
+  }
+}
+
+export async function installPluginFromUrl(value: string): Promise<boolean> {
+  const source = normalizeGitHubRepo(value);
+  if (!source) {
+    pluginError.set("Enter owner/repo or a GitHub URL.");
+    return false;
+  }
+  return (await runWork("Installing plugin…", () => runInstaller("url", source))) !== null;
+}
+
+export async function importPluginZip(): Promise<boolean> {
+  return (await runWork("Importing plugin…", async () => {
+    const picked = await Picker.pickFiles({
+      multiple: false,
+      filters: [{ name: "ComfyUI plugin ZIP", extensions: ["zip"] }],
+      maxSize: MAX_LOCAL_ZIP_BYTES,
+    });
+    if (picked.length === 0) return "";
+    const file = picked[0];
+    if (!file.file || file.status !== "read" || !/\.zip$/i.test(file.name)) {
+      throw new Error("Choose a ZIP file.");
+    }
+    const bytes = new Uint8Array(await file.file.arrayBuffer());
+    if (bytes.byteLength > MAX_LOCAL_ZIP_BYTES) throw new Error("The ZIP file is too large.");
+    return runInstaller("zip", file.name, bytes);
+  })) !== null;
+}
+
+function checkedPluginPath(name: string): string {
+  if (!name || name.startsWith(".") || name.includes("..") || /[\\/:*?"<>|\x00-\x1f]/.test(name)) {
+    throw new Error("Invalid plugin name.");
+  }
+  return `${pluginsRoot()}\\${name}`;
+}
+
+async function removeTree(dir: string) {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const path = `${dir}\\${entry.name}`;
+    const stats = await fs.lstat(path);
+    if (stats.isDirectory()) await removeTree(path);
+    else await fs.unlink(path);
+  }
+  await fs.rmdir(dir);
+}
+
+export async function deletePlugin(name: string): Promise<boolean> {
+  return (await runWork("Deleting plugin…", async () => {
+    await removeTree(checkedPluginPath(name));
+    return true;
+  })) !== null;
+}

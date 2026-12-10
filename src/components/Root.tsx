@@ -16,17 +16,19 @@ import { Tab, Tabs, Tooltip } from "nsh/base";
 import { Application, isAvailable, Window } from "nsh/desktop";
 import { Canvas } from "../pages/Canvas";
 import { Models } from "../pages/Models";
+import { Plugins } from "../pages/Plugins";
 import { Settings } from "../pages/Settings";
 import { Workflows } from "../pages/Workflows";
 import type { KubaiName } from "../ui";
 import { IconButton, KubaiIcon } from "../ui";
 import { StatusBadge } from "./StatusBadge";
 
-export type TabId = "canvas" | "models" | "workflows" | "settings";
+export type TabId = "canvas" | "models" | "workflows" | "plugins" | "settings";
 
 const TABS: { id: TabId; label: string; icon: KubaiName }[] = [
   { id: "canvas", label: "Canvas", icon: "globe" },
   { id: "workflows", label: "Workflows", icon: "workflow" },
+  { id: "plugins", label: "Plugins", icon: "plug" },
   { id: "models", label: "Models", icon: "folder" },
   { id: "settings", label: "Settings", icon: "settings" },
 ];
@@ -76,7 +78,7 @@ function SidebarToggle(props: { testID: string }) {
   );
 }
 
-/** The collapsed sidebar: the same three sections, as icons. */
+/** The collapsed sidebar: the same sections, as icons. */
 function RailNav(props: { tab: Signal<TabId> }) {
   return (
     <View class="flex-1 flex-col items-center gap-1 p-2 pt-1">
@@ -227,6 +229,12 @@ export function Root(props: { tab: Signal<TabId> }) {
               style={{ display: props.tab() === "workflows" ? undefined : "none" }}
             >
               <Workflows active={() => props.tab() === "workflows"} />
+            </View>
+            <View
+              class="flex-1"
+              style={{ display: props.tab() === "plugins" ? undefined : "none" }}
+            >
+              <Plugins active={() => props.tab() === "plugins"} />
             </View>
             <View
               class="flex-1"

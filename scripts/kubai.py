@@ -43,6 +43,8 @@ ICONS = {
     "import": ("import", "5393FF"),
     "eye": ("eye", "5393FF"),
     "trash-inverse": ("trash", "FFFFFF"),
+    # The Plugins section.
+    "plug": ("plug", "5393FF"),
     # The Models search bar and each result's two actions.
     "search": ("search", "5393FF"),
     "external-link": ("external-link", "5393FF"),
