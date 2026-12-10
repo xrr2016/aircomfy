@@ -25,7 +25,7 @@ effect(() => {
     tooltip: `AirComfy — ${s}`,
     menu: [
       {
-        label: canStart() ? "Start ComfyUI" : "ComfyUI running",
+        label: canStop() ? "ComfyUI running" : "Start ComfyUI",
         disabled: !canStart(),
         onSelect: () => void start(),
       },

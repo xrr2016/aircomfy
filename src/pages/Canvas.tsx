@@ -7,6 +7,7 @@ import {
   canRestart,
   canStart,
   canStop,
+  comfyDir,
   lines,
   onLog,
   queueLabel,
@@ -107,7 +108,9 @@ export function Canvas() {
         {blank() && (
           <View class="absolute inset-0 items-center justify-center gap-3 bg-card">
             <KubaiIcon name="globe" size={48} />
-            <Text class="text-sm text-muted-foreground">Start the server to open the ComfyUI workspace</Text>
+            <Text class="text-sm text-muted-foreground">
+              {comfyDir() ? "Start the server to open the ComfyUI workspace" : "Choose the ComfyUI directory in Settings"}
+            </Text>
           </View>
         )}
       </View>

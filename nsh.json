@@ -18,9 +18,9 @@
   "capabilities": {
     "process": {
       "execute": [
-        "D:\\Programs\\ComfyUI_windows_portable\\python_embeded\\python.exe",
         "cmd.exe",
-        "explorer.exe"
+        "explorer.exe",
+        "powershell.exe"
       ],
       "env": [
         "CI"
@@ -28,10 +28,10 @@
     },
     "fs": {
       "write": [
-        "D:\\Programs\\ComfyUI_windows_portable"
+        "/"
       ],
       "read": [
-        "D:\\Programs\\ComfyUI_windows_portable"
+        "/"
       ]
     },
     "network": {

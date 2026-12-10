@@ -4,6 +4,7 @@ import { Button, Empty, KubaiIcon, Spinner } from "../ui";
 
 import {
   deleteWorkflow,
+  importDroppedWorkflows,
   importWorkflows,
   readWorkflow,
   scanWorkflows,
@@ -11,13 +12,31 @@ import {
   workflows,
   wfScanning,
 } from "../comfy";
-import type { WorkflowDetail, WorkflowFile } from "../comfy";
+import type { WorkflowDetail, WorkflowDrop, WorkflowFile } from "../comfy";
+
+function hasWorkflow(e: { uris: string[]; mimeTypes: string[] }): boolean {
+  return e.uris.some((uri) => /\.json(?:$|\?)/i.test(uri)) || e.mimeTypes.some((type) => /json/i.test(type));
+}
 
 export function Workflows(props: { active: () => boolean }) {
   const detail = signal<WorkflowDetail | null>(null);
+  const dropping = signal(false);
+  const importing = signal(false);
   effect(() => {
     if (props.active()) void scanWorkflows();
   });
+
+  const runImport = async (work: () => Promise<number>) => {
+    if (importing()) return;
+    importing.set(true);
+    try {
+      await work();
+    } catch (e: any) {
+      wfError.set(String(e?.message ?? e));
+    } finally {
+      importing.set(false);
+    }
+  };
 
   const view = async (f: WorkflowFile) => {
     try {
@@ -45,12 +64,33 @@ export function Workflows(props: { active: () => boolean }) {
   };
 
   return (
-    <View class="flex-1 gap-4">
+    <View
+      class="flex-1 gap-4"
+      onFileDragEnter={(e) => {
+        if (hasWorkflow(e)) dropping.set(true);
+      }}
+      onFileDragLeave={() => dropping.set(false)}
+      onFileDrop={(e) => {
+        dropping.set(false);
+        if (e.uris.length === 0 && e.files.length === 0) return;
+        void runImport(() => importDroppedWorkflows(e));
+      }}
+    >
       <View class="flex-row items-center gap-3">
-        <Button icon="import" variant="primary" onPress={() => void importWorkflows()}>
+        <Button
+          icon="import"
+          variant="primary"
+          onPress={() => void runImport(importWorkflows)}
+          disabled={importing() || wfScanning()}
+        >
           Import
         </Button>
-        <Button icon="sync" variant="secondary" onPress={() => void scanWorkflows()} disabled={wfScanning()}>
+        <Button
+          icon="sync"
+          variant="secondary"
+          onPress={() => void scanWorkflows()}
+          disabled={importing() || wfScanning()}
+        >
           Rescan
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
@@ -62,8 +102,10 @@ export function Workflows(props: { active: () => boolean }) {
           <Text class="text-sm text-destructive">{wfError()}</Text>
         </View>
       ) : null}
-      {wfScanning() && <Spinner label="Scanning workflows…" />}
-      {!wfScanning() && workflows().length === 0 && !wfError() && (
+      {(importing() || wfScanning()) && (
+        <Spinner label={importing() ? "Importing workflows…" : "Scanning workflows…"} />
+      )}
+      {!importing() && !wfScanning() && workflows().length === 0 && !wfError() && (
         <Empty icon="workflow" title="No workflows" />
       )}
       <List
@@ -107,6 +149,24 @@ export function Workflows(props: { active: () => boolean }) {
           </Scroll>
         </View>
       </Sheet>
+      {dropping() && (
+        <View
+          class="items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background/90"
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            start: 0,
+            end: 0,
+            borderStyle: "dashed",
+            pointerEvents: "none",
+            zIndex: 1,
+          }}
+        >
+          <KubaiIcon name="import" size={28} />
+          <Text class="text-sm font-medium text-foreground">Drop to import</Text>
+        </View>
+      )}
     </View>
   );
 }

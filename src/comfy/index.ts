@@ -1,5 +1,5 @@
-export { status, lines, webSrc, queueRunning, queueProgress, queueLabel, comfyDir, port, hfMirror, start, stop, restart, canStart, canStop, canRestart, log, onLog, serverUrl, applySettings, DEFAULT_COMFY_DIR, DEFAULT_PORT } from "./process";
-export { dirCheck, dirInput, portInput, loadSettings, saveSettings, saveHfMirror, checkDir, openDir } from "./settings";
+export { status, lines, webSrc, queueRunning, queueProgress, queueLabel, comfyDir, port, hfMirror, start, stop, restart, canStart, canStop, canRestart, log, onLog, serverUrl, applySettings, DEFAULT_PORT } from "./process";
+export { chooseComfyDir, dirCheck, dirInput, portInput, loadSettings, saveSettings, saveHfMirror, checkDir, openDir } from "./settings";
 export type { DirCheck } from "./settings";
 export { models, scanning, scanError, scanModels, modelsRoot } from "./models";
 export type { ModelGroup } from "./models";
@@ -13,8 +13,8 @@ export {
   weightDownloadUrl,
 } from "./modelSearch";
 export type { ModelHit, ModelSource } from "./modelSearch";
-export { workflows, wfScanning, wfError, workflowsRoot, scanWorkflows, importWorkflows, deleteWorkflow, readWorkflow } from "./workflows";
-export type { WorkflowFile, WorkflowDetail } from "./workflows";
+export { workflows, wfScanning, wfError, workflowsRoot, scanWorkflows, importWorkflows, importDroppedWorkflows, deleteWorkflow, readWorkflow } from "./workflows";
+export type { WorkflowFile, WorkflowDetail, WorkflowDrop } from "./workflows";
 export {
   deletePlugin,
   importPluginZip,

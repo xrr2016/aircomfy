@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import { fileURLToPath } from "url";
 import { Picker, signal } from "nsh";
 import { comfyDir } from "./process";
 
@@ -14,6 +15,18 @@ export const wfScanning = signal(false);
 export const wfError = signal("");
 
 export const workflowsRoot = () => `${comfyDir()}\\ComfyUI\\user\\default\\workflows`;
+
+const MAX_WORKFLOW_BYTES = 8 * 1024 * 1024;
+
+export interface WorkflowDrop {
+  uris: string[];
+  files: { file: File | null; name: string; status: string }[];
+}
+
+interface WorkflowInput {
+  name: string;
+  bytes: Uint8Array | null;
+}
 
 export async function scanWorkflows() {
   wfScanning.set(true);
@@ -54,28 +67,27 @@ async function freePath(name: string): Promise<string> {
   return `${root}\\${candidate}`;
 }
 
-/** Opens the system picker and copies the chosen workflows into ComfyUI's folder. */
-export async function importWorkflows(): Promise<number> {
-  const picked = await Picker.pickFiles({
-    multiple: true,
-    filters: [{ name: "ComfyUI workflow", extensions: ["json"] }],
-    maxSize: 8 * 1024 * 1024,
-  });
-  if (picked.length === 0) return 0;
+/** LLRT's fileURLToPath keeps a leading slash before a Windows drive letter. */
+function localPath(uri: string): string {
+  const path = fileURLToPath(uri);
+  const drive = /^\/([A-Za-z]:)\//.exec(path);
+  return drive ? `${drive[1]}\\${path.slice(drive[0].length).replace(/\//g, "\\")}` : path;
+}
+
+async function saveWorkflows(inputs: WorkflowInput[]): Promise<number> {
   wfError.set("");
   await fs.mkdir(workflowsRoot(), { recursive: true });
   let imported = 0;
   let invalid = 0;
-  for (const p of picked) {
-    const name = safeName(p.name);
-    if (!name || !p.file || p.status !== "read") {
+  for (const input of inputs) {
+    const name = safeName(input.name);
+    if (!name || !input.bytes || input.bytes.byteLength > MAX_WORKFLOW_BYTES) {
       invalid++;
       continue;
     }
     try {
-      const bytes = new Uint8Array(await p.file.arrayBuffer());
-      JSON.parse(new TextDecoder().decode(bytes));
-      await fs.writeFile(await freePath(name), bytes);
+      JSON.parse(new TextDecoder().decode(input.bytes));
+      await fs.writeFile(await freePath(name), input.bytes);
       imported++;
     } catch {
       invalid++;
@@ -84,6 +96,55 @@ export async function importWorkflows(): Promise<number> {
   await scanWorkflows();
   if (invalid > 0) wfError.set(`${invalid} 个文件不是有效的 JSON`);
   return imported;
+}
+
+/** Opens the system picker and copies the chosen workflows into ComfyUI's folder. */
+export async function importWorkflows(): Promise<number> {
+  const picked = await Picker.pickFiles({
+    multiple: true,
+    filters: [{ name: "ComfyUI workflow", extensions: ["json"] }],
+    maxSize: MAX_WORKFLOW_BYTES,
+  });
+  if (picked.length === 0) return 0;
+  const inputs: WorkflowInput[] = [];
+  for (const p of picked) {
+    if (!p.file || p.status !== "read") {
+      inputs.push({ name: p.name, bytes: null });
+      continue;
+    }
+    try {
+      inputs.push({ name: p.name, bytes: new Uint8Array(await p.file.arrayBuffer()) });
+    } catch {
+      inputs.push({ name: p.name, bytes: null });
+    }
+  }
+  return saveWorkflows(inputs);
+}
+
+/** Imports local files a user dropped on the page; desktop drops carry `file:` URIs. */
+export async function importDroppedWorkflows(e: WorkflowDrop): Promise<number> {
+  const inputs: WorkflowInput[] = [];
+  for (const uri of e.uris) {
+    try {
+      const path = localPath(uri);
+      const bytes = await fs.readFile(path);
+      inputs.push({ name: path, bytes: bytes.byteLength <= MAX_WORKFLOW_BYTES ? bytes : null });
+    } catch {
+      inputs.push({ name: uri, bytes: null });
+    }
+  }
+  for (const f of e.files) {
+    if (!f.file || f.status !== "read") {
+      inputs.push({ name: f.name, bytes: null });
+      continue;
+    }
+    try {
+      inputs.push({ name: f.name, bytes: new Uint8Array(await f.file.arrayBuffer()) });
+    } catch {
+      inputs.push({ name: f.name, bytes: null });
+    }
+  }
+  return saveWorkflows(inputs);
 }
 
 export async function deleteWorkflow(name: string) {

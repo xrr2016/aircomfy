@@ -1,12 +1,24 @@
 import { Text, View } from "nsh";
 import { Switch } from "nsh/base";
 import { Badge, Button, Card, CardTitle, Field, TextInput } from "../ui";
-import { checkDir, dirCheck, dirInput, hfMirror, openDir, portInput, saveHfMirror, saveSettings } from "../comfy";
+import {
+  checkDir,
+  chooseComfyDir,
+  dirCheck,
+  dirInput,
+  hfMirror,
+  openDir,
+  portInput,
+  saveHfMirror,
+  saveSettings,
+} from "../comfy";
 
 const CHECK_LABEL: Record<string, { text: string; tone: "neutral" | "warning" | "destructive" | "success" }> = {
   unchecked: { text: "not checked", tone: "neutral" },
   checking: { text: "checking…", tone: "neutral" },
   ok: { text: "valid ComfyUI directory", tone: "success" },
+  "missing-dir": { text: "choose a ComfyUI folder", tone: "neutral" },
+  unavailable: { text: "directory unavailable", tone: "destructive" },
   "missing-python": { text: "python_embeded\\python.exe not found", tone: "destructive" },
   "missing-main": { text: "ComfyUI\\main.py not found", tone: "warning" },
 };
@@ -22,17 +34,18 @@ export function Settings() {
         <View class="gap-3">
           <Field
             label="Install path"
-            description="The portable folder with python_embeded and ComfyUI"
+            description="Click to choose the portable ComfyUI folder"
             error={
-              dirCheck() === "missing-python" || dirCheck() === "missing-main"
-                ? "Check the path and try again"
-                : undefined
+              dirCheck() === "ok" || dirCheck() === "unchecked" || dirCheck() === "checking"
+                ? undefined
+                : "Choose a valid ComfyUI folder"
             }
           >
             <TextInput
               value={dirInput()}
-              onChange={(e) => dirInput.set(e.value)}
-              placeholder="D:\\Programs\\ComfyUI_windows_portable"
+              readonly
+              onPress={() => void chooseComfyDir()}
+              placeholder="Select ComfyUI folder"
               accessibilityLabel="ComfyUI install path"
             />
           </Field>
@@ -40,7 +53,7 @@ export function Settings() {
             <Button icon="circle-check" variant="secondary" onPress={() => void checkDir()} disabled={dirCheck() === "checking"}>
               Check
             </Button>
-            <Button icon="folder-open" variant="secondary" onPress={() => void openDir()}>
+            <Button icon="folder-open" variant="secondary" onPress={() => void openDir()} disabled={!dirInput().trim()}>
               Open folder
             </Button>
             <Button icon="save" variant="primary" onPress={() => void saveSettings()} disabled={dirCheck() !== "ok"}>

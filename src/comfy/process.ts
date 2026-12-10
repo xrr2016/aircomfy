@@ -5,7 +5,6 @@ import { connect as wsConnect } from "websocket";
 
 export type ComfyStatus = "idle" | "starting" | "ready" | "stopping" | "stopped" | "error";
 
-export const DEFAULT_COMFY_DIR = "D:\\Programs\\ComfyUI_windows_portable";
 export const DEFAULT_PORT = 8188;
 
 export const status = signal<ComfyStatus>("idle");
@@ -22,7 +21,7 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let session = 0;
 let restartRequested = false;
 
-export const comfyDir = signal(DEFAULT_COMFY_DIR);
+export const comfyDir = signal("");
 export const port = signal(DEFAULT_PORT);
 
 // Whether ComfyUI downloads models through the Hugging Face mirror.
@@ -40,10 +39,12 @@ export const launchArgs = () => [
   String(port()),
 ];
 
-export const pythonPath = () => `${comfyDir()}\\python_embeded\\python.exe`;
+export const pythonPath = () => comfyDir() ? `${comfyDir()}\\python_embeded\\python.exe` : "";
 
 // The Hugging Face mirror ComfyUI downloads models through.
 export const HF_ENDPOINT = "https://hf-mirror.com";
+
+export const launchPythonCmdArgs = () => ["/c", pythonPath(), ...launchArgs()];
 
 // nsh spawns a child with a fixed environment and no way to add variables, so
 // the child runs through cmd.exe, which sets HF_ENDPOINT for its own session
@@ -171,6 +172,11 @@ async function readQueue(conn: { read(): Promise<string | Uint8Array | null>; cl
 
 export async function start() {
   if (child) return;
+  if (!comfyDir()) {
+    log("Choose the ComfyUI directory in Settings.");
+    status.set("error");
+    return;
+  }
   webSrc.set("about:blank");
   status.set("starting");
   serverUp = false;
@@ -184,9 +190,9 @@ export async function start() {
   try {
     // NSH 0.8.1 Windows defect: the session's FIRST child process exits
     // silently with code 1 and no output. Warm up with one throwaway child.
-    const warm = await process.run(pythonPath(), ["--version"], { cwd: comfyDir(), timeoutMs: 10000 });
+    const warm = await process.run("cmd.exe", ["/c", pythonPath(), "--version"], { cwd: comfyDir(), timeoutMs: 10000 });
     console.log(`[comfy] warmup: code=${warm.code} ${JSON.stringify(warm.stdout)}`);
-    child = process.spawn(mirror ? "cmd.exe" : pythonPath(), mirror ? launchCmdArgs() : launchArgs(), {
+    child = process.spawn("cmd.exe", mirror ? launchCmdArgs() : launchPythonCmdArgs(), {
       cwd: comfyDir(),
       lines: true,
     });
@@ -244,12 +250,13 @@ export function restart() {
 }
 
 export const canStart = () =>
-  status() === "idle" || status() === "stopped" || status() === "error";
+  comfyDir().trim() !== "" &&
+  (status() === "idle" || status() === "stopped" || status() === "error");
 export const canStop = () =>
   status() === "starting" || status() === "ready" || status() === "stopping";
 export const canRestart = () => status() === "ready" || status() === "starting";
 
 export function applySettings(dir: string, portValue: number) {
-  comfyDir.set(dir);
+  comfyDir.set(dir.trim());
   port.set(portValue);
 }

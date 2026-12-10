@@ -4,8 +4,17 @@ import fs from "fs/promises";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
 const WF_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__";
+const WF_DROP_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_drop_test__";
+const WF_DROP_ROOT = `${WF_DROP_DIR}\\ComfyUI\\user\\default\\workflows`;
 const PLUGIN_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_plugins_test__";
 const PLUGIN_ROOT = `${PLUGIN_DIR}\\ComfyUI\\custom_nodes`;
+const SETTINGS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_settings_test__";
+const MODELS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_models_test__";
+const MODELS_CHECKPOINTS = `${MODELS_DIR}\\ComfyUI\\models\\checkpoints`;
+
+const comfyStorage = (dir: string) => ({
+  "settings.v1": JSON.stringify({ comfyDir: dir, port: 8188 }),
+});
 
 async function cleanTree(dir: string) {
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
@@ -25,26 +34,64 @@ test("app opens with the sections", async () => {
   expect(app.texts()).toContain("Plugins");
   expect(app.texts()).toContain("Models");
   expect(app.texts()).toContain("Settings");
+  expect(app.texts()).toContain("Choose the ComfyUI directory in Settings");
+  expect(app.texts()).not.toContain("D:\\Programs\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes");
 });
 
-test("settings show the directory check", async () => {
-  const app = await open("./App.tsx", { platform: "windows" });
-  await app.waitFor("Canvas");
-  await app.press("Settings");
-  await app.waitFor("not checked");
-  await app.press("Check");
-  await app.waitFor("valid ComfyUI directory");
+test("settings chooses the ComfyUI directory", async () => {
+  await fs.mkdir(`${SETTINGS_DIR}\\python_embeded`, { recursive: true });
+  await fs.writeFile(`${SETTINGS_DIR}\\python_embeded\\python.exe`, "");
+  await fs.mkdir(`${SETTINGS_DIR}\\ComfyUI`, { recursive: true });
+  await fs.writeFile(`${SETTINGS_DIR}\\ComfyUI\\main.py`, "");
+  const folderPickerCalls: string[][] = [];
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    modules: {
+      process: {
+        run: async (command: string, args: string[]) => {
+          if (command !== "powershell.exe") return { code: 0, stdout: "", stderr: "" };
+          folderPickerCalls.push([command, ...args]);
+          return { code: 0, stdout: SETTINGS_DIR, stderr: "" };
+        },
+      },
+    },
+  });
+  try {
+    await app.waitFor("Canvas");
+    await app.press("Settings");
+    await app.waitFor("not checked");
+    expect(app.accessibility("label:ComfyUI install path")?.value ?? "").not.toContain(
+      "D:\\Programs\\ComfyUI_windows_portable",
+    );
+    await app.press("Check");
+    await app.waitFor("choose a ComfyUI folder");
+    await app.press("label:ComfyUI install path");
+    await app.waitFor("valid ComfyUI directory");
+    expect(folderPickerCalls.length).toBe(1);
+    expect(folderPickerCalls[0]?.join(" ") ?? "").toContain("FolderBrowserDialog");
+  } finally {
+    await cleanTree(SETTINGS_DIR);
+  }
 });
 
 test("models scan lists groups", async () => {
-  const app = await open("./App.tsx", { platform: "windows" });
-  await app.waitFor("Canvas");
-  await app.press("Models");
-  await app.press("Rescan");
-  await app.wait(1500);
-  const texts = app.texts().join(" ");
-  expect(texts).toContain("files");
-  expect(texts).not.toContain("models 目录不存在");
+  await fs.mkdir(MODELS_CHECKPOINTS, { recursive: true });
+  await fs.writeFile(`${MODELS_CHECKPOINTS}\\demo.safetensors`, "");
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    storage: comfyStorage(MODELS_DIR),
+  });
+  try {
+    await app.waitFor("Canvas");
+    await app.press("Models");
+    await app.press("Rescan");
+    await app.wait(1500);
+    const texts = app.texts().join(" ");
+    expect(texts).toContain("files");
+    expect(texts).not.toContain("models 目录不存在");
+  } finally {
+    await cleanTree(MODELS_DIR);
+  }
 });
 
 test("model search lists HF results and opens or downloads a weight", async () => {
@@ -233,6 +280,36 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
   }
 });
 
+test("workflow page imports dropped JSON files", async () => {
+  await fs.mkdir(WF_DROP_ROOT, { recursive: true });
+  await fs.writeFile(`${WF_DROP_DIR}\\dropped.json`, '{"nodes":[{"type":"KSampler"}]}');
+  await fs.writeFile(`${WF_DROP_DIR}\\bad.txt`, "not json");
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    storage: comfyStorage(WF_DROP_DIR),
+  });
+  try {
+    await app.press("Workflows");
+    await app.waitFor("No workflows", { timeout: 10000 });
+    await app.dropFiles("text:No workflows", [
+      `file:///${WF_DROP_DIR.replace(/\\/g, "/")}/dropped.json`,
+    ]);
+    await app.waitFor("dropped.json", { timeout: 10000 });
+    expect(app.texts()).toContain("1 workflows");
+    expect(await fs.readFile(`${WF_DROP_ROOT}\\dropped.json`, "utf8")).toBe(
+      '{"nodes":[{"type":"KSampler"}]}',
+    );
+
+    await app.dropFiles("text:dropped.json", [
+      `file:///${WF_DROP_DIR.replace(/\\/g, "/")}/bad.txt`,
+    ]);
+    await app.waitFor("1 个文件不是有效的 JSON", { timeout: 10000 });
+    expect(app.texts()).toContain("1 workflows");
+  } finally {
+    await cleanTree(WF_DROP_DIR);
+  }
+});
+
 test("plugin page installs and deletes plugins while ComfyUI is off", async () => {
   await fs.mkdir(`${PLUGIN_DIR}\\python_embeded`, { recursive: true });
   await fs.writeFile(`${PLUGIN_DIR}\\python_embeded\\python.exe`, "");
@@ -330,7 +407,11 @@ test("plugin page rejects a non-GitHub source", async () => {
 const liveBoot = process.env.CI === "true" ? test.skip : test;
 
 liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
-  const app = await open("./App.tsx", { platform: "windows", network: "live" });
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    network: "live",
+    storage: comfyStorage("D:\\Programs\\ComfyUI_windows_portable"),
+  });
   await app.waitFor("Canvas");
   await app.press("Start");
   // Real boot on desktop hosts; measured ~13 s cold to the first 2xx.
