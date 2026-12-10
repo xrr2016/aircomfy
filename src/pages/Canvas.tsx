@@ -43,6 +43,9 @@ const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
 const DIALOG_PANELS: { id: TabId; label: string; icon: KubaiName }[] = NAV.filter(
   (t) => t.id === "workflows" || t.id === "plugins" || t.id === "models",
 );
+const SHEET_PANELS: { id: TabId; label: string; icon: KubaiName }[] = NAV.filter(
+  (t) => t.id === "settings",
+);
 
 // The web view only shows the local ComfyUI server; links it renders to other
 // hosts (a node's GitHub page, say) are cancelled natively. Route them out to
@@ -74,6 +77,7 @@ export function Canvas(props: { tab: Signal<TabId> }) {
   const showLog = signal(false);
   const dirInvalid = signal(false);
   const openPanel = signal<TabId | null>(null);
+  const showSettings = signal(false);
   const blank = () => webSrc() === "about:blank";
 
   async function pickComfyDir() {
@@ -121,6 +125,7 @@ export function Canvas(props: { tab: Signal<TabId> }) {
         <View class="flex-row items-center gap-1" accessibilityLabel="Sections">
           {NAV.map((t) => {
             const isDialog = t.id === "workflows" || t.id === "plugins" || t.id === "models";
+            const isSheet = t.id === "settings";
             return (
               <Button
                 icon={t.icon}
@@ -130,13 +135,19 @@ export function Canvas(props: { tab: Signal<TabId> }) {
                     ? openPanel() === t.id
                       ? "secondary"
                       : "ghost"
-                    : props.tab() === t.id
-                      ? "secondary"
-                      : "ghost"
+                    : isSheet
+                      ? showSettings()
+                        ? "secondary"
+                        : "ghost"
+                      : props.tab() === t.id
+                        ? "secondary"
+                        : "ghost"
                 }
                 onPress={() => {
                   if (isDialog) {
                     openPanel.set(openPanel() === t.id ? null : t.id);
+                  } else if (isSheet) {
+                    showSettings.set(!showSettings());
                   } else {
                     props.tab.set(t.id);
                   }
@@ -255,11 +266,24 @@ export function Canvas(props: { tab: Signal<TabId> }) {
         </>
       )}
 
-      {props.tab() === "settings" && (
-        <View class="flex-1 pt-1">
-          <Settings />
-        </View>
-      )}
+      <Sheet
+            side="right"
+            open={showSettings()}
+            onOpenChange={(e) => showSettings.set(e.open)}
+            accessibilityLabel="Settings"
+            popupClass="w-120 border-l border-border bg-card p-5 gap-4"
+            backdropClass="bg-black/40"
+          >
+            <View class="flex-row items-center gap-2">
+              <KubaiIcon name="settings" size={18} />
+              <Text class="text-base font-semibold text-foreground">Settings</Text>
+              <View class="flex-1" />
+              <Button size="sm" variant="ghost" onPress={() => showSettings.set(false)}>
+                Close
+              </Button>
+            </View>
+            <Settings />
+          </Sheet>
 
       {DIALOG_PANELS.map((t) => (
         <Dialog
