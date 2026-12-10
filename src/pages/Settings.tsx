@@ -7,8 +7,11 @@ import {
   dirCheck,
   dirInput,
   hfMirror,
+  normalizeProxyUrl,
   openDir,
   portInput,
+  proxyEnabled,
+  proxyInput,
   saveHfMirror,
   saveProxyAddress,
   saveProxyEnabled,
@@ -24,6 +27,13 @@ const CHECK_LABEL: Record<string, { text: string; tone: "neutral" | "warning" | 
   "missing-python": { text: "python_embeded\\python.exe not found", tone: "destructive" },
   "missing-main": { text: "ComfyUI\\main.py not found", tone: "warning" },
 };
+
+function proxyError() {
+  const value = proxyInput().trim();
+  if (normalizeProxyUrl(value) === null) return "Use http://host:port";
+  if (proxyEnabled() && !value) return "Enter a proxy address";
+  return undefined;
+}
 
 export function Settings() {
   return (
@@ -75,6 +85,33 @@ export function Settings() {
             class="w-28"
           />
         </Field>
+      </Card>
+      <Card>
+        <CardTitle title="Network proxy" />
+        <View class="gap-3">
+          <Switch
+            checked={proxyEnabled()}
+            onChange={({ checked }) => void saveProxyEnabled(checked)}
+            accessibilityLabel="Enable proxy"
+            class="flex-row items-center gap-3"
+            trackClass="w-11 rounded-full bg-muted p-0.5 transition-colors checked:bg-primary"
+            thumbClass="size-5 rounded-full bg-background shadow-sm transition-transform checked:translate-x-5"
+          >
+            <Text class="text-sm text-foreground">Enabled</Text>
+          </Switch>
+          <Field
+            label="Address"
+            description="Takes effect on the next Start or plugin install."
+            error={proxyError()}
+          >
+            <TextInput
+              value={proxyInput()}
+              onChange={(e) => void saveProxyAddress(e.value)}
+              placeholder="http://127.0.0.1:7890"
+              accessibilityLabel="Proxy address"
+            />
+          </Field>
+        </View>
       </Card>
       <Card>
         <CardTitle title="Model downloads" />

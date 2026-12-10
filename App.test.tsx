@@ -1,6 +1,8 @@
 import { expect, open, test } from "nsh/test";
 import process from "process";
 import fs from "fs/promises";
+import { cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "./src/comfy/process";
+import { normalizeProxyUrl } from "./src/comfy/settings";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
 const WF_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__";
@@ -8,6 +10,7 @@ const WF_DROP_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_drop_tes
 const WF_DROP_ROOT = `${WF_DROP_DIR}\\ComfyUI\\user\\default\\workflows`;
 const PLUGIN_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_plugins_test__";
 const PLUGIN_ROOT = `${PLUGIN_DIR}\\ComfyUI\\custom_nodes`;
+const PROXY_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_proxy_test__";
 const SETTINGS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_settings_test__";
 const CANVAS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_canvas_dir_test__";
 const MODELS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_models_test__";
@@ -100,6 +103,82 @@ test("canvas empty state picks and applies the ComfyUI directory", async () => {
   } finally {
     await cleanTree(CANVAS_DIR);
   }
+});
+
+test("proxy addresses are validated before reaching cmd.exe", () => {
+  expect(normalizeProxyUrl("127.0.0.1:7890")).toBe("http://127.0.0.1:7890");
+  expect(normalizeProxyUrl("http://127.0.0.1:7890/")).toBe("http://127.0.0.1:7890");
+  expect(normalizeProxyUrl("socks5://127.0.0.1:1080")).toBe("socks5://127.0.0.1:1080");
+  expect(normalizeProxyUrl("")).toBe("");
+  expect(normalizeProxyUrl("http://127.0.0.1:7890 & calc")).toBeNull();
+  expect(normalizeProxyUrl("127.0.0.1:99999")).toBeNull();
+  expect(cmdWithEnv(["python", "main.py"]).join(" ")).toBe("/c python main.py");
+  expect(cmdWithEnv(["python", "main.py"], { HTTP_PROXY: "http://127.0.0.1:7890" }).join(" ")).toBe(
+    "/c set HTTP_PROXY=http://127.0.0.1:7890 && python main.py",
+  );
+});
+
+test("proxy setting saves the address and rejects an unsafe one", async () => {
+  const app = await open("./App.tsx", { platform: "windows" });
+  await app.press("Settings");
+  await app.type("label:Proxy address", "127.0.0.1:7890");
+  await app.press("label:Enable proxy");
+  await app.waitUntil(() => {
+    const raw = app.storage()["proxy.v1"];
+    if (!raw) return false;
+    const state = JSON.parse(raw) as { enabled?: boolean; url?: string };
+    return state.enabled === true && state.url === "127.0.0.1:7890";
+  });
+  await app.clear("label:Proxy address");
+  await app.type("label:Proxy address", "http://127.0.0.1:7890 & calc");
+  await app.waitFor("Use http://host:port");
+});
+
+test("proxy variables reach plugin installs", async () => {
+  await fs.mkdir(`${PROXY_DIR}\\python_embeded`, { recursive: true });
+  await fs.writeFile(`${PROXY_DIR}\\python_embeded\\python.exe`, "");
+  const calls: string[][] = [];
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    storage: {
+      "settings.v1": JSON.stringify({ comfyDir: PROXY_DIR, port: 8188 }),
+      "proxy.v1": JSON.stringify({ url: "http://127.0.0.1:7890", enabled: true }),
+    },
+    modules: {
+      process: {
+        run: async (command: string, args: string[]) => {
+          calls.push([command, ...args]);
+          return { code: 1, stdout: "", stderr: "install failed" };
+        },
+      },
+    },
+  });
+  try {
+    await app.press("Plugins");
+    await app.type("label:GitHub repository", "owner/repo");
+    await app.press("Install");
+    await app.waitUntil(() => calls.length > 0, { timeout: 10000 });
+    expect(calls[0].join(" ")).toContain("set HTTP_PROXY=http://127.0.0.1:7890");
+    expect(calls[0].join(" ")).toContain("set NO_PROXY=127.0.0.1,localhost,::1");
+  } finally {
+    await cleanTree(PROXY_DIR);
+  }
+});
+
+test("launch env carries the proxy and keeps localhost off it", () => {
+  proxyUrl.set("http://127.0.0.1:7890");
+  proxyEnabled.set(true);
+  const command = cmdWithEnv(["python", "ComfyUI\\main.py"], launchEnv()).join(" ");
+  expect(command).toContain("set HF_ENDPOINT=https://hf-mirror.com");
+  expect(command).toContain("set HTTP_PROXY=http://127.0.0.1:7890");
+  expect(command).toContain("set NO_PROXY=127.0.0.1,localhost,::1");
+  expect(command).toContain("ComfyUI\\main.py");
+  hfMirror.set(false);
+  proxyEnabled.set(false);
+  expect(cmdWithEnv(["python"], launchEnv()).join(" ")).toBe("/c python");
+  hfMirror.set(true);
+  proxyEnabled.set(false);
+  proxyUrl.set("");
 });
 
 test("models scan lists groups", async () => {

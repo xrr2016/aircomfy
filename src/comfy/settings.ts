@@ -3,10 +3,11 @@ import { run } from "process";
 import type { CommandOutput } from "process";
 import { signal } from "nsh";
 import { Storage } from "nsh";
-import { comfyDir, port, hfMirror, applySettings, DEFAULT_PORT } from "./process";
+import { comfyDir, port, hfMirror, proxyEnabled, proxyUrl, applySettings, DEFAULT_PORT } from "./process";
 
 const KEY = "settings.v1";
 const MIRROR_KEY = "hfMirror.v1";
+const PROXY_KEY = "proxy.v1";
 const FOLDER_PICKER = [
   "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;",
   "Add-Type -AssemblyName System.Windows.Forms;",
@@ -28,6 +29,20 @@ export type DirCheck =
 export const dirCheck = signal<DirCheck>("unchecked");
 export const dirInput = signal("");
 export const portInput = signal(String(DEFAULT_PORT));
+export const proxyInput = signal("");
+
+const PROXY_SCHEME = /^(?:https?|socks5h?|socks4):\/\//i;
+const PROXY_ADDRESS = /^(?:https?|socks5h?|socks4):\/\/(?:[A-Za-z0-9._-]+(?::[A-Za-z0-9._-]*)@)?[A-Za-z0-9._-]+:[0-9]{1,5}$/i;
+
+/** Empty for no proxy, a normalized URL, or null for text we must never pass to cmd.exe. */
+export function normalizeProxyUrl(raw: string): string | null {
+  const value = raw.trim().replace(/\/+$/, "");
+  if (!value) return "";
+  const candidate = PROXY_SCHEME.test(value) ? value : `http://${value}`;
+  if (!PROXY_ADDRESS.test(candidate)) return null;
+  const port = Number(candidate.slice(candidate.lastIndexOf(":") + 1));
+  return port > 0 && port <= 65535 ? candidate : null;
+}
 
 export async function loadSettings() {
   const raw = await Storage.getItem(KEY);
@@ -43,6 +58,15 @@ export async function loadSettings() {
   const mirror = await Storage.getItem(MIRROR_KEY);
   if (mirror === "true") hfMirror.set(true);
   else if (mirror === "false") hfMirror.set(false);
+  const proxy = await Storage.getItem(PROXY_KEY);
+  if (proxy) {
+    try {
+      const p = JSON.parse(proxy) as { url?: string; enabled?: boolean };
+      proxyInput.set(p.url ?? "");
+      proxyUrl.set(normalizeProxyUrl(p.url ?? "") ?? "");
+      proxyEnabled.set(p.enabled === true);
+    } catch {}
+  }
 }
 
 export async function chooseComfyDir(): Promise<boolean> {
@@ -82,6 +106,26 @@ export async function saveSettings() {
 export async function saveHfMirror(checked: boolean) {
   hfMirror.set(checked);
   await Storage.setItem(MIRROR_KEY, JSON.stringify(checked));
+}
+
+/** Applies the address as it is typed; invalid text stays in the field but never reaches a child process. */
+export async function saveProxyAddress(value: string) {
+  proxyInput.set(value);
+  proxyUrl.set(normalizeProxyUrl(value) ?? "");
+  await saveProxy();
+}
+
+export async function saveProxyEnabled(enabled: boolean) {
+  proxyEnabled.set(enabled);
+  await saveProxy();
+}
+
+let proxySave = Promise.resolve();
+
+async function saveProxy() {
+  const state = JSON.stringify({ url: proxyInput().trim(), enabled: proxyEnabled() });
+  proxySave = proxySave.then(() => Storage.setItem(PROXY_KEY, state));
+  await proxySave;
 }
 
 /** Opens the configured ComfyUI directory in Explorer. */

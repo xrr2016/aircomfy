@@ -17,6 +17,7 @@ const SOURCES: readonly { value: ModelSource; label: string }[] = [
   { value: "hf-mirror", label: "HF mirror" },
   { value: "modelscope", label: "ModelScope" },
   { value: "hf", label: "HF" },
+  { value: "gitcode", label: "GitCode" },
 ];
 
 export function Models() {

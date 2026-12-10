@@ -26,6 +26,8 @@ export const port = signal(DEFAULT_PORT);
 
 // Whether ComfyUI downloads models through the Hugging Face mirror.
 export const hfMirror = signal(true);
+export const proxyEnabled = signal(false);
+export const proxyUrl = signal("");
 
 export const serverUrl = () => `http://127.0.0.1:${port()}`;
 export const serverWsUrl = () => `ws://127.0.0.1:${port()}/ws?clientId=aircomfy-launcher`;
@@ -44,19 +46,33 @@ export const pythonPath = () => comfyDir() ? `${comfyDir()}\\python_embeded\\pyt
 // The Hugging Face mirror ComfyUI downloads models through.
 export const HF_ENDPOINT = "https://hf-mirror.com";
 
-export const launchPythonCmdArgs = () => ["/c", pythonPath(), ...launchArgs()];
+/** Environment variables every child process needs for its own network calls. */
+export function childEnv(): Record<string, string> {
+  const proxy = proxyUrl().trim();
+  if (!proxyEnabled() || !proxy) return {};
+  return {
+    HTTP_PROXY: proxy,
+    HTTPS_PROXY: proxy,
+    ALL_PROXY: proxy,
+    // ComfyUI talks to itself on localhost; that must stay off the proxy.
+    NO_PROXY: "127.0.0.1,localhost,::1",
+  };
+}
 
 // nsh spawns a child with a fixed environment and no way to add variables, so
-// the child runs through cmd.exe, which sets HF_ENDPOINT for its own session
+// the child runs through cmd.exe, which sets the variables for its own session
 // before launching Python.
-export const launchCmdArgs = () => [
-  "/c",
-  "set",
-  `HF_ENDPOINT=${HF_ENDPOINT}`,
-  "&&",
-  pythonPath(),
-  ...launchArgs(),
-];
+export function cmdWithEnv(command: string[], env: Record<string, string> = childEnv()): string[] {
+  const assignments = Object.entries(env);
+  if (!assignments.length) return ["/c", ...command];
+  const args = ["/c"];
+  for (const [name, value] of assignments) args.push("set", `${name}=${value}`, "&&");
+  return [...args, ...command];
+}
+
+export function launchEnv(): Record<string, string> {
+  return { ...(hfMirror() ? { HF_ENDPOINT } : {}), ...childEnv() };
+}
 
 type LogSink = (text: string) => void;
 const logSinks = new Set<LogSink>();
@@ -181,18 +197,17 @@ export async function start() {
   status.set("starting");
   serverUp = false;
   session += 1;
-  const mirror = hfMirror();
+  const env = launchEnv();
+  const envLabel = Object.entries(env).map(([name, value]) => `${name}=${value}`).join(" ");
   log(
-    mirror
-      ? `$ .\\python_embeded\\python.exe ${launchArgs().join(" ")} (HF_ENDPOINT=${HF_ENDPOINT})`
-      : `$ .\\python_embeded\\python.exe ${launchArgs().join(" ")}`,
+    `$ .\\python_embeded\\python.exe ${launchArgs().join(" ")}${envLabel ? ` (${envLabel})` : ""}`,
   );
   try {
     // NSH 0.8.1 Windows defect: the session's FIRST child process exits
     // silently with code 1 and no output. Warm up with one throwaway child.
     const warm = await process.run("cmd.exe", ["/c", pythonPath(), "--version"], { cwd: comfyDir(), timeoutMs: 10000 });
     console.log(`[comfy] warmup: code=${warm.code} ${JSON.stringify(warm.stdout)}`);
-    child = process.spawn("cmd.exe", mirror ? launchCmdArgs() : launchPythonCmdArgs(), {
+    child = process.spawn("cmd.exe", cmdWithEnv([pythonPath(), ...launchArgs()], env), {
       cwd: comfyDir(),
       lines: true,
     });

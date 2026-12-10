@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import { Picker, signal } from "nsh";
 import { run } from "process";
-import { comfyDir, pythonPath } from "./process";
+import { cmdWithEnv, comfyDir, pythonPath } from "./process";
 
 export type PluginSource = "github" | "zip" | "git" | "local";
 
@@ -322,10 +322,10 @@ async function runInstaller(mode: "url" | "zip", value: string, bytes?: Uint8Arr
     await fs.writeFile(script, INSTALLER);
     if (bytes) await fs.writeFile(archive, bytes);
     const python = pythonPath();
-    const args = mode === "url"
-      ? ["/c", python, script, mode, value, pluginsRoot()]
-      : ["/c", python, script, mode, archive, value, pluginsRoot()];
-    const result = await run("cmd.exe", args, { cwd: comfyDir(), timeoutMs: 900000 });
+    const command = mode === "url"
+      ? [python, script, mode, value, pluginsRoot()]
+      : [python, script, mode, archive, value, pluginsRoot()];
+    const result = await run("cmd.exe", cmdWithEnv(command), { cwd: comfyDir(), timeoutMs: 900000 });
     if (result.code !== 0) throw new Error((result.stderr || result.stdout || "Install failed.").trim());
     const lastLine = result.stdout.trim().split("\n").pop() ?? "";
     try {

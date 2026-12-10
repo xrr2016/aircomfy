@@ -1,4 +1,4 @@
-export type ModelSource = "hf-mirror" | "modelscope" | "hf";
+export type ModelSource = "hf-mirror" | "modelscope" | "hf" | "gitcode";
 
 export interface ModelHit {
   id: string;
@@ -17,6 +17,15 @@ const HOST: Record<ModelSource, string> = {
   "hf-mirror": "hf-mirror.com",
   modelscope: "www.modelscope.cn",
   hf: "huggingface.co",
+  gitcode: "gitcode.com",
+};
+
+const GITCODE_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0 Safari/537.36",
+  "Accept": "application/json, text/plain, */*",
+  "Referer": "https://ai.gitcode.com/",
+  "x-platform": "web",
+  "x-app-channel": "gitcode-fe",
 };
 
 const WEIGHT_EXTENSIONS = [
@@ -70,13 +79,14 @@ function largestWeight(files: RepoFile[]): RepoFile {
 
 export const NO_WEIGHT_FILE = "No weight file in this repository";
 
-async function getJson(url: string): Promise<any> {
-  const res = await fetch(url);
+async function getJson(url: string, headers?: Record<string, string>): Promise<any> {
+  const res = await fetch(url, { headers: headers as any });
   if (!res.ok) throw new Error(`Request failed with ${res.status}`);
   return res.json();
 }
 
 export async function searchModels(source: ModelSource, query: string): Promise<ModelHit[]> {
+  if (source === "gitcode") return gitcodeSearch(query);
   if (source === "modelscope") {
     const url = `https://${HOST.modelscope}/openapi/v1/models?search=${encodeURIComponent(query)}&page_size=20&page_number=1`;
     const data = await getJson(url);
@@ -110,6 +120,27 @@ export async function searchModels(source: ModelSource, query: string): Promise<
   });
 }
 
+async function gitcodeSearch(query: string): Promise<ModelHit[]> {
+  const url =
+    `https://web-api.gitcode.com/api/v1/agg/index` +
+    `?channel_id=6598b751122c755362e9fcce&sub_channel_id&sort=all&repo_type=-1` +
+    `&m_code=recommendList&d_code=projects&page=1&per_page=20&keyword=${encodeURIComponent(query)}`;
+  const data = await getJson(url, GITCODE_HEADERS);
+  const content = (data?.content ?? []) as Record<string, unknown>[];
+  return content.flatMap((item) => {
+    const urlStr = typeof item.url === "string" ? item.url : null;
+    const id = urlStr?.replace(/^https?:\/\/gitcode\.com\//, "");
+    if (!id || !safeId(id)) return [];
+    return [{
+      id,
+      source: "gitcode" as const,
+      downloads: numberOrZero(item.download_count),
+      likes: numberOrZero(item.star_count),
+      size: null,
+    }];
+  });
+}
+
 async function huggingFaceFiles(hit: ModelHit): Promise<RepoFile[]> {
   const url = `https://${HOST[hit.source]}/api/models/${hit.id}/tree/main?recursive=true&expand=false&limit=1000`;
   const data = await getJson(url);
@@ -133,13 +164,32 @@ async function modelScopeFiles(id: string): Promise<RepoFile[]> {
   });
 }
 
+async function gitcodeFiles(id: string): Promise<RepoFile[]> {
+  const enc = encodeURIComponent(id).replace(/%2F/g, "%252F");
+  const url = `https://gitcode.com/api/v5/repos/${enc}/git/trees/main?recursive=1`;
+  const data = await getJson(url, GITCODE_HEADERS);
+  const tree = (data?.tree ?? []) as Record<string, unknown>[];
+  return tree.flatMap((entry) => {
+    const path = isSafePath(entry.path) ? entry.path : null;
+    if (!path || entry.type === "tree") return [];
+    return [{ path, size: 0 }];
+  });
+}
+
 export function modelPageUrl(hit: ModelHit): string {
+  if (hit.source === "gitcode") return `https://gitcode.com/${hit.id}`;
   return hit.source === "modelscope"
     ? `https://${HOST.modelscope}/models/${hit.id}`
     : "https://huggingface.co/" + hit.id;
 }
 
 export async function weightDownloadUrl(hit: ModelHit): Promise<string> {
+  if (hit.source === "gitcode") {
+    const files = await gitcodeFiles(hit.id);
+    const weightFile = largestWeight(files);
+    return gitcodeLfsBatch(hit.id, weightFile.path);
+  }
+
   const files = hit.source === "modelscope"
     ? await modelScopeFiles(hit.id)
     : await huggingFaceFiles(hit);
@@ -148,6 +198,29 @@ export async function weightDownloadUrl(hit: ModelHit): Promise<string> {
   return hit.source === "modelscope"
     ? `https://${HOST.modelscope}/models/${hit.id}/resolve/master/${path}`
     : `https://${HOST[hit.source]}/${hit.id}/resolve/main/${path}`;
+}
+
+async function gitcodeLfsBatch(id: string, path: string): Promise<string> {
+  const url = `https://gitcode.com/${encodeURIComponent(id).replace(/%2F/g, "%252F")}/git-lfs/objects/batch`;
+  const body = JSON.stringify({
+    operation: "download",
+    objects: [{ oid: path, size: 1 }],
+    trans: ["basic"],
+  });
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...GITCODE_HEADERS,
+      "Content-Type": "application/vnd.git-lfs+json",
+      "Accept": "application/vnd.git-lfs+json",
+    },
+    body,
+  });
+  if (!res.ok) throw new Error(`LFS batch failed with ${res.status}`);
+  const data = await res.json();
+  const download = data?.objects?.[0]?.actions?.download?.href;
+  if (typeof download !== "string" || !download) throw new Error("No LFS download link");
+  return download;
 }
 
 export function formatCount(value: number): string {
