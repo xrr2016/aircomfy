@@ -7,13 +7,16 @@ import {
   canRestart,
   canStart,
   canStop,
+  chooseComfyDir,
   comfyDir,
+  dirCheck,
   lines,
   onLog,
   queueLabel,
   queueProgress,
   queueRunning,
   restart,
+  saveSettings,
   serverUrl,
   start,
   stop,
@@ -48,7 +51,18 @@ const ROUTE_EXTERNAL = `(function () {
 export function Canvas() {
   let web: WebViewRef | null = null;
   const showLog = signal(false);
+  const dirInvalid = signal(false);
   const blank = () => webSrc() === "about:blank";
+
+  async function pickComfyDir() {
+    if (!(await chooseComfyDir())) return;
+    if (dirCheck() !== "ok") {
+      dirInvalid.set(true);
+      return;
+    }
+    dirInvalid.set(false);
+    await saveSettings();
+  }
   return (
     <View class="flex-1 flex-col gap-2">
       <View class="flex-row items-center gap-2">
@@ -109,8 +123,18 @@ export function Canvas() {
           <View class="absolute inset-0 items-center justify-center gap-3 bg-card">
             <KubaiIcon name="globe" size={48} />
             <Text class="text-sm text-muted-foreground">
-              {comfyDir() ? "Start the server to open the ComfyUI workspace" : "Choose the ComfyUI directory in Settings"}
+              {comfyDir() ? "Start the server to open the ComfyUI workspace" : "Choose the ComfyUI folder to get started"}
             </Text>
+            {!comfyDir() && (
+              <Button icon="folder-open" variant="primary" onPress={() => void pickComfyDir()}>
+                Choose ComfyUI folder
+              </Button>
+            )}
+            {!comfyDir() && dirInvalid() && (
+              <Text class="text-xs text-destructive">
+                That folder has no python_embeded\python.exe or ComfyUI\main.py
+              </Text>
+            )}
           </View>
         )}
       </View>

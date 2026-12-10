@@ -9,6 +9,7 @@ const WF_DROP_ROOT = `${WF_DROP_DIR}\\ComfyUI\\user\\default\\workflows`;
 const PLUGIN_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_plugins_test__";
 const PLUGIN_ROOT = `${PLUGIN_DIR}\\ComfyUI\\custom_nodes`;
 const SETTINGS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_settings_test__";
+const CANVAS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_canvas_dir_test__";
 const MODELS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_models_test__";
 const MODELS_CHECKPOINTS = `${MODELS_DIR}\\ComfyUI\\models\\checkpoints`;
 
@@ -34,7 +35,8 @@ test("app opens with the sections", async () => {
   expect(app.texts()).toContain("Plugins");
   expect(app.texts()).toContain("Models");
   expect(app.texts()).toContain("Settings");
-  expect(app.texts()).toContain("Choose the ComfyUI directory in Settings");
+  expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
+  expect(app.texts()).toContain("Choose ComfyUI folder");
   expect(app.texts()).not.toContain("D:\\Programs\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes");
 });
 
@@ -71,6 +73,32 @@ test("settings chooses the ComfyUI directory", async () => {
     expect(folderPickerCalls[0]?.join(" ") ?? "").toContain("FolderBrowserDialog");
   } finally {
     await cleanTree(SETTINGS_DIR);
+  }
+});
+
+test("canvas empty state picks and applies the ComfyUI directory", async () => {
+  await fs.mkdir(`${CANVAS_DIR}\\python_embeded`, { recursive: true });
+  await fs.writeFile(`${CANVAS_DIR}\\python_embeded\\python.exe`, "");
+  await fs.mkdir(`${CANVAS_DIR}\\ComfyUI`, { recursive: true });
+  await fs.writeFile(`${CANVAS_DIR}\\ComfyUI\\main.py`, "");
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    modules: {
+      process: {
+        run: async (command: string) =>
+          command === "powershell.exe"
+            ? { code: 0, stdout: CANVAS_DIR, stderr: "" }
+            : { code: 0, stdout: "", stderr: "" },
+      },
+    },
+  });
+  try {
+    await app.waitFor("Choose ComfyUI folder");
+    await app.press("Choose ComfyUI folder");
+    await app.waitFor("Start the server to open the ComfyUI workspace");
+    expect(app.texts()).not.toContain("Choose ComfyUI folder");
+  } finally {
+    await cleanTree(CANVAS_DIR);
   }
 });
 
