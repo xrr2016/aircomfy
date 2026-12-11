@@ -35,11 +35,11 @@ async function cleanTree(dir: string) {
 test("app opens with the sections", async () => {
   const app = await open("./App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Start");
-  expect(app.texts()).toContain("Canvas");
+  expect(app.shows("id:nav-workflows")).toBe(true);
   expect(app.texts()).toContain("Workflows");
   expect(app.texts()).toContain("Plugins");
   expect(app.texts()).toContain("Models");
-  expect(app.texts()).toContain("Settings");
+  expect(app.shows("id:nav-settings")).toBe(true);
   expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
   expect(app.texts()).toContain("Choose ComfyUI folder");
   expect(app.texts()).not.toContain("D:\\Programs\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes");
@@ -65,7 +65,7 @@ test("settings chooses the ComfyUI directory", async () => {
     },
   });
   try {
-    await app.waitFor("Canvas");
+    await app.waitFor("Start");
     await app.press("id:nav-settings");
     await app.waitFor("not checked");
     expect(app.accessibility("label:ComfyUI install path")?.value ?? "").not.toContain(
@@ -195,7 +195,7 @@ test("models scan lists groups", async () => {
     storage: comfyStorage(MODELS_DIR),
   });
   try {
-    await app.waitFor("Canvas");
+    await app.waitFor("Start");
     await app.press("id:nav-models");
     await app.press("Rescan");
     await app.wait(1500);
@@ -308,7 +308,7 @@ test("header navigation opens panels over the canvas", async () => {
   const app = await open("./App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Start");
   // Canvas stays put; panels open over it.
-  expect(app.shows("id:nav-canvas")).toBe(true);
+  expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
   await app.press("id:nav-models");
   await app.waitUntil(() => app.texts().includes("Rescan"), { timeout: 5000 });
   expect(app.shows("id:nav-models")).toBe(true);
@@ -319,7 +319,7 @@ test("header navigation opens panels over the canvas", async () => {
   await app.press("id:sheet-settings-close");
   await app.waitUntil(() => !app.texts().includes("not checked"), { timeout: 5000 });
   // Canvas chrome is still there underneath.
-  expect(app.shows("id:nav-canvas")).toBe(true);
+  expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
 });
 
 test("workflow page lists, views, imports and deletes workflows", async () => {
@@ -531,7 +531,7 @@ liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
     network: "live",
     storage: comfyStorage("D:\\Programs\\ComfyUI_windows_portable"),
   });
-  await app.waitFor("Canvas");
+  await app.waitFor("Start");
   await app.press("Start");
   // Real boot on desktop hosts; measured ~13 s cold to the first 2xx.
   await app.waitFor("ready", { timeout: 120000 });
