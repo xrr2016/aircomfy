@@ -1,7 +1,9 @@
 import { List, openUrl, signal, Text, View } from "nsh";
-import { Badge, Button, Card, Empty, Segmented, Spinner, TextInput } from "../ui";
+import { Badge, Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";
 import {
   hitMetadata,
+  importDroppedModels,
+  MODEL_EXT,
   modelPageUrl,
   models,
   modelsRoot,
@@ -13,7 +15,7 @@ import {
   searchModels,
   weightDownloadUrl,
 } from "../comfy";
-import type { ModelGroup, ModelHit, ModelSource } from "../comfy";
+import type { ModelDrop, ModelGroup, ModelHit, ModelSource } from "../comfy";
 
 const SOURCES: readonly { value: ModelSource; label: string }[] = [
   { value: "hf-mirror", label: "HF mirror" },
@@ -30,7 +32,30 @@ export function Models() {
   const error = signal("");
   const searched = signal(false);
   const downloading = signal<string | null>(null);
+  const dropping = signal(false);
+  const importing = signal(false);
+  const notice = signal("");
   let request = 0;
+
+  async function runDrop(e: ModelDrop) {
+    if (importing()) return;
+    importing.set(true);
+    notice.set("");
+    try {
+      const result = await importDroppedModels(e);
+      if (result.imported > 0) {
+        searched.set(false);
+        query.set("");
+        notice.set(`Added ${result.imported} file${result.imported === 1 ? "" : "s"} to ${result.folders.join(", ")}`);
+      } else {
+        notice.set("No model files were added");
+      }
+    } catch (err) {
+      notice.set(err instanceof Error ? err.message : String(err));
+    } finally {
+      importing.set(false);
+    }
+  }
 
   async function runSearch() {
     const q = query().trim();
@@ -87,7 +112,18 @@ export function Models() {
   }
 
   return (
-    <View class="flex-1 flex-col gap-3">
+    <View
+      class="flex-1 flex-col gap-3"
+      onFileDragEnter={(e) => {
+        if (e.uris.some((uri) => MODEL_EXT.test(uri))) dropping.set(true);
+      }}
+      onFileDragLeave={() => dropping.set(false)}
+      onFileDrop={(e) => {
+        dropping.set(false);
+        if (e.uris.length === 0 && e.files.length === 0) return;
+        void runDrop(e);
+      }}
+    >
       <View class="flex-row items-center gap-2">
         <Segmented
           value={source()}
@@ -112,6 +148,11 @@ export function Models() {
         </Button>
         {searched() && <Button variant="ghost" onPress={clear} class="flex-1">Clear</Button>}
       </View>
+      {(importing() || notice()) && (
+        <Text class="px-1 text-xs text-muted-foreground">
+          {importing() ? "Adding models…" : notice()}
+        </Text>
+      )}
       <If when={searched()} else={<InstalledModels />}>
         <View class="flex-1 flex-col gap-2">
           {searching() && <Spinner label="Searching…" />}
@@ -137,6 +178,24 @@ export function Models() {
           )}
         </View>
       </If>
+      {dropping() && (
+        <View
+          class="items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background/90"
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            start: 0,
+            end: 0,
+            borderStyle: "dashed",
+            pointerEvents: "none",
+            zIndex: 1,
+          }}
+        >
+          <KubaiIcon name="import" size={28} />
+          <Text class="text-sm font-medium text-foreground">Drop model files to add</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -205,7 +264,14 @@ function ModelGroupRow(props: { group: ModelGroup }) {
     <Card>
       <View class="mb-2 flex-row items-center justify-between">
         <Text class="text-sm font-semibold text-foreground">{g.name}</Text>
-        <Badge>{String(g.files.length)}</Badge>
+        <View class="flex-row items-center gap-1">
+          <Badge>{String(g.files.length)}</Badge>
+          <IconButton
+            icon="folder-open"
+            label={`Open ${g.name} folder`}
+            onPress={() => void openDir(`${modelsRoot()}\${g.name}`)}
+          />
+        </View>
       </View>
       {g.files.slice(0, 8).map((f) => (
         <Text class="text-xs text-muted-foreground">{f}</Text>

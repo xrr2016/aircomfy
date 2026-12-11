@@ -1,4 +1,6 @@
 import fs from "fs/promises";
+import { fileURLToPath } from "url";
+import { run } from "process";
 import { signal } from "nsh";
 import { comfyDir } from "./process";
 
@@ -50,4 +52,125 @@ async function listModelFiles(dir: string, depth: number): Promise<string[]> {
     }
   }
   return out;
+}
+
+export const MODEL_EXT = /\.(safetensors|ckpt|pt|pth|bin|gguf|onnx)$/i;
+
+// Filename patterns map to ComfyUI's models subfolders. Order matters: the
+// first match wins, from the most specific keyword to the broad defaults.
+const CATEGORY_RULES: readonly [RegExp, string][] = [
+  [/clip[_-]?vision/i, "clip_vision"],
+  [/control[_-]?net|control[_-]?lora/i, "controlnet"],
+  [/(^|[_.-])(upscale|esrgan|swinir|hat|real[_-]?esrgan)([_.-]|$)/i, "upscale_models"],
+  [/textual[_-]?inversion|(^|[_.-])embedding([_.-]|$)/i, "embeddings"],
+  [/(^|[_.-])(lora|loha|lokr|lycoris|lightning)([_.-]|$)/i, "loras"],
+  [/(^|[_.-])(vae|ae)([_.-]|$)/i, "vae"],
+  [/text[_-]?encoder|(^|[_.-])(t5|umt5|llava|gemma|bert|clip)/i, "text_encoders"],
+  [/diffusion[_-]?model|(^|[_.-])(unet|wan|flux|krea|sd3|sd_?xl|hunyuan|qwen|minimax|ltxv?|mochi|cogvideo|kolors|auraflow|pixart|hidream|omnigen)([_.0-9-]|$)/i, "diffusion_models"],
+];
+
+/** Picks the models subfolder a dropped file belongs in, from its name. */
+export function routeModelDir(name: string): string {
+  // A `.ckpt` is a bundled checkpoint; ComfyUI loads it from checkpoints/.
+  if (/\.ckpt$/i.test(name)) return "checkpoints";
+  for (const [pattern, dir] of CATEGORY_RULES) {
+    if (pattern.test(name)) return dir;
+  }
+  return /\.gguf$/i.test(name) ? "diffusion_models" : "checkpoints";
+}
+
+export interface ModelDrop {
+  uris: string[];
+  files: { file: File | null; name: string; status: string }[];
+}
+
+export interface ModelImportResult {
+  imported: number;
+  skipped: number;
+  folders: string[];
+}
+
+/** LLRT's fileURLToPath keeps a leading slash before a Windows drive letter. */
+function localPath(uri: string): string {
+  const path = fileURLToPath(uri);
+  const drive = /^\/([A-Za-z]:)\//.exec(path);
+  return drive ? `${drive[1]}\\${path.slice(drive[0].length).replace(/\//g, "\\")}` : path;
+}
+
+function baseName(path: string): string {
+  return path.replace(/^.*[\\/]/, "");
+}
+
+function safeModelName(base: string): string | null {
+  if (base.startsWith(".") || !MODEL_EXT.test(base) || /[\\/:*?"<>|\x00-\x1f]/.test(base)) return null;
+  return base;
+}
+
+async function freeModelPath(dir: string, name: string): Promise<string> {
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : "";
+  let candidate = name;
+  let n = 1;
+  while (await fs.exists(`${dir}\\${candidate}`)) {
+    candidate = `${stem} (${n++})${ext}`;
+  }
+  return `${dir}\\${candidate}`;
+}
+
+/** Copies a local file with the system shell: model weights far exceed nsh's read size cap. */
+async function copyModelFile(src: string, dest: string) {
+  const result = await run("cmd.exe", ["/c", "copy", "/Y", src, dest], {
+    cwd: modelsRoot(),
+    timeoutMs: 60 * 60 * 1000,
+  });
+  if (result.code !== 0) throw new Error((result.stderr || result.stdout || "Copy failed.").trim());
+}
+
+/** Copies model files a user dropped on the Models panel into their category folders. */
+export async function importDroppedModels(e: ModelDrop): Promise<ModelImportResult> {
+  let imported = 0;
+  let skipped = 0;
+  const folders = new Set<string>();
+  const place = async (name: string, write: (dest: string) => Promise<void>) => {
+    const clean = safeModelName(name);
+    if (!clean) {
+      skipped++;
+      return;
+    }
+    const category = routeModelDir(clean);
+    const dir = `${modelsRoot()}\\${category}`;
+    await fs.mkdir(dir, { recursive: true });
+    await write(await freeModelPath(dir, clean));
+    imported++;
+    folders.add(category);
+  };
+
+  for (const uri of e.uris) {
+    try {
+      const src = localPath(uri);
+      const name = baseName(src);
+      if (!MODEL_EXT.test(name)) {
+        skipped++;
+        continue;
+      }
+      await place(name, (dest) => copyModelFile(src, dest));
+    } catch {
+      skipped++;
+    }
+  }
+  for (const f of e.files) {
+    if (!f.file || f.status !== "read" || !MODEL_EXT.test(f.name)) {
+      skipped++;
+      continue;
+    }
+    try {
+      const bytes = new Uint8Array(await f.file.arrayBuffer());
+      await place(f.name, (dest) => fs.writeFile(dest, bytes));
+    } catch {
+      skipped++;
+    }
+  }
+  await scanModels();
+  return { imported, skipped, folders: [...folders] };
 }

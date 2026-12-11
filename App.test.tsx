@@ -2,6 +2,7 @@ import { expect, open, test } from "nsh/test";
 import process from "process";
 import fs from "fs/promises";
 import { cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "./src/comfy/process";
+import { routeModelDir } from "./src/comfy/models";
 import { normalizeProxyUrl } from "./src/features/settings";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
@@ -451,6 +452,50 @@ test("workflow page imports dropped JSON files", async () => {
   } finally {
     await cleanTree(WF_DROP_DIR);
   }
+});
+
+test("models panel routes dropped model files into category folders", async () => {
+  const DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_models_drop_test__";
+  const MODELS = `${DIR}\\ComfyUI\\models`;
+  const SRC = `${DIR}\\drops`;
+  await fs.mkdir(MODELS, { recursive: true });
+  await fs.mkdir(SRC, { recursive: true });
+  const files = [
+    "my-style-lora.safetensors",
+    "ae.safetensors",
+    "wan2.2_t2v_14B.safetensors",
+    "sd_xl_base_1.0.ckpt",
+  ];
+  for (const f of files) await fs.writeFile(`${SRC}\\${f}`, "weights");
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    width: 1280,
+    storage: comfyStorage(DIR),
+  });
+  try {
+    await app.press("id:nav-models");
+    await app.waitFor("Rescan", { timeout: 10000 });
+    await app.dropFiles(
+      "text:Rescan",
+      files.map((f) => `file:///${SRC.replace(/\\/g, "/")}/${f}`),
+    );
+    await app.waitFor("my-style-lora.safetensors", { timeout: 20000 });
+    expect(await fs.exists(`${MODELS}\\loras\\my-style-lora.safetensors`)).toBe(true);
+    expect(await fs.exists(`${MODELS}\\vae\\ae.safetensors`)).toBe(true);
+    expect(await fs.exists(`${MODELS}\\diffusion_models\\wan2.2_t2v_14B.safetensors`)).toBe(true);
+    expect(await fs.exists(`${MODELS}\\checkpoints\\sd_xl_base_1.0.ckpt`)).toBe(true);
+  } finally {
+    await cleanTree(DIR);
+  }
+});
+
+test("routeModelDir picks the ComfyUI folder for a model file", () => {
+  expect(routeModelDir("my-lora.safetensors")).toBe("loras");
+  expect(routeModelDir("clip_vision_h.safetensors")).toBe("clip_vision");
+  expect(routeModelDir("ae.safetensors")).toBe("vae");
+  expect(routeModelDir("wan2.2_i2v_14B.safetensors")).toBe("diffusion_models");
+  expect(routeModelDir("sd_xl_base_1.0.ckpt")).toBe("checkpoints");
+  expect(routeModelDir("t5xxl_fp8_e4m3fn.safetensors")).toBe("text_encoders");
 });
 
 test("workflow page rejects dropped files on a Chinese path", async () => {
