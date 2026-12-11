@@ -101,7 +101,6 @@ export function Models() {
           onSubmit={() => void runSearch()}
           placeholder="Model name"
           accessibilityLabel="Model name"
-          class="flex-1"
         />
         <Button
           icon="search"
@@ -111,7 +110,7 @@ export function Models() {
         >
           Search
         </Button>
-        {searched() && <Button variant="ghost" onPress={clear}>Clear</Button>}
+        {searched() && <Button variant="ghost" onPress={clear} class="flex-1">Clear</Button>}
       </View>
       <If when={searched()} else={<InstalledModels />}>
         <View class="flex-1 flex-col gap-2">

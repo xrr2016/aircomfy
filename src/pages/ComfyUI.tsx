@@ -2,7 +2,7 @@ import { effect, signal, Text, untracked, View, WebView, openUrl } from "nsh";
 import type { WebViewRef } from "nsh";
 import { Dialog, Sheet, Terminal } from "nsh/base";
 import type { TerminalRef } from "nsh/base";
-import { Button, KubaiIcon } from "../ui";
+import { Button, IconButton, KubaiIcon } from "../ui";
 import {
   canStart,
   chooseComfyDir,
@@ -158,11 +158,9 @@ export function ComfyUI() {
         <View class="flex-row items-center gap-2">
           <KubaiIcon name="settings" size={18} />
           <Text class="text-base font-semibold text-foreground">Settings</Text>
-          <View class="flex-1" />
-          <Button
-            size="sm"
-            variant="ghost"
+          <IconButton
             icon="x"
+            label="Close settings"
             onPress={() => showSettings.set(false)}
             testID="sheet-settings-close"
           />
@@ -185,11 +183,9 @@ export function ComfyUI() {
               <Text class="text-base font-semibold text-foreground">
                 {t.label}
               </Text>
-              <View class="flex-1" />
-              <Button
-                size="sm"
-                variant="ghost"
+                  <IconButton
                 icon="x"
+                label={`Close ${t.label}`}
                 onPress={() => openPanel.set(null)}
                 testID={`dialog-${t.id}-close`}
               />

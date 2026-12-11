@@ -84,7 +84,7 @@ export function Plugins(props: { active: () => boolean }) {
         >
           Open folder
         </Button>
-        <Text class="text-right text-xs text-muted-foreground">
+        <Text class="flex-1 text-right text-xs text-muted-foreground">
           {`${plugins().length} ${plugins().length === 1 ? "plugin" : "plugins"}`}
         </Text>
       </View>

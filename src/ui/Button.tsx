@@ -44,7 +44,7 @@ export function Button(props: {
   disabled?: boolean;
   accessibilityLabel?: string;
   testID?: string;
-  children: string;
+  children?: string;
   class?: string;
 }) {
   const v = VARIANT_CLASSES[props.variant ?? "secondary"];
@@ -59,7 +59,9 @@ export function Button(props: {
       {props.icon && (
         <KubaiIcon name={props.icon} size={props.size === "sm" ? 14 : 16} />
       )}
-      <Text class={`text-sm font-medium ${v.label}`}>{props.children}</Text>
+      {props.children && (
+        <Text class={`text-sm font-medium ${v.label}`}>{props.children}</Text>
+      )}
     </ButtonBase>
   );
 }

@@ -1,6 +1,6 @@
 import { effect, List, Scroll, signal, Text, View } from "nsh";
 import { AlertDialog, Sheet, TextView } from "nsh/base";
-import { Button, Empty, KubaiIcon, Spinner } from "../ui";
+import { Button, Empty, IconButton, KubaiIcon, Spinner } from "../ui";
 
 import {
   deleteWorkflow,
@@ -137,11 +137,11 @@ export function Workflows(props: { active: () => boolean }) {
         popupStyle={{ width: 560 }}
       >
         <View class="flex-1 gap-3">
-          <View class="flex-row items-center justify-between gap-3">
-            <Text class="flex-1 text-sm font-semibold text-foreground" style={{ numberOfLines: 1 }}>
+          <View class="flex-row items-center gap-3">
+            <Text class="text-sm font-semibold text-foreground" style={{ numberOfLines: 1 }}>
               {detail()?.name ?? ""}
             </Text>
-            <Button size="sm" variant="ghost" icon="x" onPress={() => detail.set(null)} testID="workflow-detail-close" />
+            <IconButton icon="x" label="Close" onPress={() => detail.set(null)} testID="workflow-detail-close" />
           </View>
           <Text class="text-xs text-muted-foreground">
             {`${formatSize(detail()?.size ?? 0)}${detail()?.nodes != null ? ` · ${detail()?.nodes} nodes` : ""}`}
