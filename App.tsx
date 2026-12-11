@@ -1,19 +1,30 @@
-import { effect, mount } from "nsh";
+import { effect, mount, untracked } from "nsh";
 import { Tray } from "nsh/desktop";
 import {
   canRestart,
   canStart,
   canStop,
+  checkUpdate,
+  createUpdateState,
   loadSettings,
   restart,
   start,
   status,
   stop,
+  UpdateContext,
 } from "./src/comfy";
 import { Canvas } from "./src/pages/Canvas";
 
+const updateState = createUpdateState();
+
 effect(() => {
   void loadSettings();
+});
+
+effect(() => {
+  // The boot check reads the state's signals; untracked keeps this effect
+  // from following them (and running the check again).
+  void untracked(() => checkUpdate(updateState));
 });
 
 effect(() => {
@@ -37,9 +48,17 @@ effect(() => {
         onSelect: () => stop(),
       },
       { type: "separator" },
+      {
+        label: "Check for updates",
+        onSelect: () => void checkUpdate(updateState),
+      },
       { label: "Quit", role: "quit" },
     ],
   });
 });
 
-mount(Canvas);
+mount(() => (
+  <UpdateContext.Provider value={updateState}>
+    <Canvas />
+  </UpdateContext.Provider>
+));

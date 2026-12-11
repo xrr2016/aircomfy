@@ -17,7 +17,6 @@ import {
   saveProxyEnabled,
   saveSettings,
 } from "../comfy";
-import { UpdateSection } from "../components/UpdateSection";
 
 const CHECK_LABEL: Record<string, { text: string; tone: "neutral" | "warning" | "destructive" | "success" }> = {
   unchecked: { text: "not checked", tone: "neutral" },
@@ -131,10 +130,6 @@ export function Settings() {
               Sets HF_ENDPOINT to hf-mirror.com when ComfyUI starts, for when Hugging Face is unreachable.
             </Text>
           </View>
-        </Card>
-        <Card>
-          <CardTitle title="App update" />
-          <UpdateSection />
         </Card>
       </View>
     </Scroll>

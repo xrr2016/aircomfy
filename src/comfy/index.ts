@@ -29,5 +29,6 @@ export {
   scanPlugins,
 } from "./plugins";
 export type { Plugin, PluginSource } from "./plugins";
-export { update, checking, downloading, progress, error as updateError, upToDate, check, install } from "./updater";
+export { UpdateContext, createUpdateState, useUpdate, check as checkUpdate, download as downloadUpdate, install as installUpdate } from "./updater";
+export type { UpdateState } from "./updater";
 export type { AppUpdate } from "nsh/updater";

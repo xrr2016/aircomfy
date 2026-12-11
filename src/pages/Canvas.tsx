@@ -26,6 +26,7 @@ import {
 import { Models } from "../components/Models";
 import { Plugins } from "../components/Plugins";
 import { Settings } from "../components/Settings";
+import { UpdateBar } from "../components/UpdateBar";
 import { Workflows } from "../components/Workflows";
 
 type TabId = "workflows" | "plugins" | "models";
@@ -208,7 +209,7 @@ export function Canvas() {
         )}
       </View>
 
-      <View class="flex items-center">
+      <View class="flex items-center gap-2">
         <Button
           icon="terminal"
           size="sm"
@@ -218,6 +219,8 @@ export function Canvas() {
           Log
         </Button>
         <Text class="text-xs text-muted-foreground">{serverUrl()}</Text>
+        <View class="flex-1" />
+        <UpdateBar />
       </View>
 
       <Sheet

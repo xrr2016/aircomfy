@@ -45,6 +45,45 @@ test("app opens with the sections", async () => {
   expect(app.texts()).not.toContain("D:\\Programs\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes");
 });
 
+test("the app checks for updates on launch and offers the install at the bottom", async () => {
+  const checks: number[] = [];
+  const downloads: number[] = [];
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    width: 1280,
+    modules: {
+      "nsh/updater": {
+        checkForUpdate: () => {
+          checks.push(1);
+          return {
+            version: "9.9.9",
+            notes: "Test release",
+            url: "https://example.com/9.9.9",
+            canInstall: true,
+            shell: false,
+          };
+        },
+        downloadUpdate: (onProgress: any) => {
+          downloads.push(1);
+          onProgress?.({ received: 50, total: 100 });
+          return Promise.resolve();
+        },
+        installAndRestart: () => Promise.resolve(),
+      },
+    },
+  });
+  await app.waitFor("Start");
+  // The launch check finds the update and downloads it without a click.
+  await app.waitUntil(() => checks.length > 0 && downloads.length > 0, { timeout: 10000 });
+  // The bottom bar turns into the install button once the download finishes.
+  await app.waitFor("id:update-install", { timeout: 10000 });
+  expect(app.texts().join(" ")).toContain("Install 9.9.9");
+  // The settings sheet no longer carries its own update card.
+  await app.press("id:nav-settings");
+  await app.waitFor("not checked");
+  expect(app.texts().join(" ")).not.toContain("App update");
+});
+
 test("settings chooses the ComfyUI directory", async () => {
   await fs.mkdir(`${SETTINGS_DIR}\\python_embeded`, { recursive: true });
   await fs.writeFile(`${SETTINGS_DIR}\\python_embeded\\python.exe`, "");
