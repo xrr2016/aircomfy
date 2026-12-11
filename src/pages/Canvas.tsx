@@ -77,16 +77,8 @@ export function Canvas() {
 
   return (
     <View class="flex-1 flex-col gap-2 p-2">
-      <View class="flex-row items-center gap-2">
-        <>
-          <Button
-            icon="power"
-            variant={canStart() ? "primary" : "secondary"}
-            onPress={start}
-            disabled={!canStart()}
-          >
-            Start
-          </Button>
+      <View class="flex">
+        <View class="w-60 flex">
           <Button
             icon="sync"
             variant="secondary"
@@ -104,14 +96,6 @@ export function Canvas() {
             Stop
           </Button>
           <Button
-            icon="terminal"
-            size="sm"
-            variant={showLog() ? "secondary" : "ghost"}
-            onPress={() => showLog.set(!showLog())}
-          >
-            Log
-          </Button>
-          <Button
             icon="sync"
             size="sm"
             variant="secondary"
@@ -120,10 +104,10 @@ export function Canvas() {
           >
             Refresh
           </Button>
-        </>
+        </View>
 
         <View
-          class="flex-row items-center gap-1 flex-1"
+          class="flex justify-center gap-1 flex-1"
           accessibilityLabel="Sections"
         >
           {NAV.map((t) => (
@@ -140,13 +124,15 @@ export function Canvas() {
           ))}
         </View>
 
-        <IconButton
-          icon="settings"
-          label="Settings"
-          selected={showSettings()}
-          onPress={() => showSettings.set(!showSettings())}
-          testID="nav-settings"
-        />
+        <View class="w-40">
+          <IconButton
+            icon="settings"
+            label="Settings"
+            selected={showSettings()}
+            onPress={() => showSettings.set(!showSettings())}
+            testID="nav-settings"
+          />
+        </View>
       </View>
 
       {queueRunning() && (
@@ -191,7 +177,14 @@ export function Canvas() {
         />
         {blank() && (
           <View class="absolute inset-0 items-center justify-center gap-3 bg-card">
-            <KubaiIcon name="globe" size={48} />
+            <Button
+              icon="power"
+              variant={canStart() ? "primary" : "secondary"}
+              onPress={start}
+              disabled={!canStart()}
+            >
+              Start
+            </Button>
             <Text class="text-sm text-muted-foreground">
               {comfyDir()
                 ? "Start the server to open the ComfyUI workspace"
@@ -215,7 +208,15 @@ export function Canvas() {
         )}
       </View>
 
-      <View>
+      <View class="flex items-center">
+        <Button
+          icon="terminal"
+          size="sm"
+          variant={showLog() ? "secondary" : "ghost"}
+          onPress={() => showLog.set(!showLog())}
+        >
+          Log
+        </Button>
         <Text class="text-xs text-muted-foreground">{serverUrl()}</Text>
       </View>
 
