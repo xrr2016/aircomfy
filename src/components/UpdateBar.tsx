@@ -1,13 +1,14 @@
-import { Text, View, openUrl } from "nsh";
+import { appInfo, Text, View, openUrl } from "nsh";
 import { Button } from "../ui";
 import { checkUpdate, downloadUpdate, installUpdate, useUpdate } from "../comfy";
 
 export function UpdateBar() {
   const state = useUpdate();
   const update = state.update;
+  const version = appInfo().version;
 
   return (
-    <View class="flex-row items-center gap-2">
+    <View class="flex-row items-center gap-3">
       {state.downloading() && (
         <View class="flex-row items-center gap-2" testID="update-downloading">
           <Text class="text-xs text-muted-foreground">
@@ -87,6 +88,11 @@ export function UpdateBar() {
             </Button>
           )}
         </View>
+      )}
+      {version && (
+        <Text class="text-xs text-muted-foreground" testID="app-version">
+          {`v${version}`}
+        </Text>
       )}
     </View>
   );

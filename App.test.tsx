@@ -2,7 +2,7 @@ import { expect, open, test } from "nsh/test";
 import process from "process";
 import fs from "fs/promises";
 import { cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "./src/comfy/process";
-import { normalizeProxyUrl } from "./src/comfy/settings";
+import { normalizeProxyUrl } from "./src/features/settings";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
 const WF_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__";
@@ -73,6 +73,9 @@ test("the app checks for updates on launch and offers the install at the bottom"
     },
   });
   await app.waitFor("Start");
+  // The bottom bar names the running version by default.
+  await app.waitFor("id:app-version");
+  expect(app.texts().some((t) => /^v\d+\.\d+\.\d+$/.test(t))).toBe(true);
   // The launch check finds the update and downloads it without a click.
   await app.waitUntil(() => checks.length > 0 && downloads.length > 0, { timeout: 10000 });
   // The bottom bar turns into the install button once the download finishes.

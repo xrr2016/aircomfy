@@ -3,7 +3,7 @@ import { run } from "process";
 import type { CommandOutput } from "process";
 import { signal } from "nsh";
 import { Storage } from "nsh";
-import { comfyDir, port, hfMirror, proxyEnabled, proxyUrl, applySettings, DEFAULT_PORT } from "./process";
+import { comfyDir, port, hfMirror, proxyEnabled, proxyUrl, applySettings, DEFAULT_PORT } from "../comfy/process";
 
 const KEY = "settings.v1";
 const MIRROR_KEY = "hfMirror.v1";
