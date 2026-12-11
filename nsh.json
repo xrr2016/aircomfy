@@ -1,7 +1,7 @@
 {
   "name": "AirComfy",
   "id": "cn.coldstoneboy.aircomfy",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "build": 1,
   "icon": "icon.png",
   "updater": { "github": "xrr2016/aircomfy" },
