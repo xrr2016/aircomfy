@@ -72,7 +72,7 @@ const ROUTE_EXTERNAL = `(function () {
   }, true);
 })();`;
 
-export function Canvas(props: { tab: Signal<TabId> }) {
+export function Canvas() {
   let web: WebViewRef | null = null;
   const showLog = signal(false);
   const dirInvalid = signal(false);
@@ -91,7 +91,7 @@ export function Canvas(props: { tab: Signal<TabId> }) {
   }
 
   return (
-    <View class="flex h-100vh p-2 gap-2">
+    <View class="flex-1 flex-col gap-2 p-2">
       <View class="flex-row items-center gap-2">
         <Button
           icon="power"
@@ -138,17 +138,16 @@ export function Canvas(props: { tab: Signal<TabId> }) {
                       ? showSettings()
                         ? "secondary"
                         : "ghost"
-                      : props.tab() === t.id
-                        ? "secondary"
-                        : "ghost"
+                      : "ghost"
                 }
                 onPress={() => {
-                  if (isDialog) {
+                  if (t.id === "canvas") {
+                    openPanel.set(null);
+                    showSettings.set(false);
+                  } else if (isDialog) {
                     openPanel.set(openPanel() === t.id ? null : t.id);
                   } else if (isSheet) {
                     showSettings.set(!showSettings());
-                  } else {
-                    props.tab.set(t.id);
                   }
                 }}
                 accessibilityLabel={t.label}
@@ -276,6 +275,7 @@ export function Canvas(props: { tab: Signal<TabId> }) {
             size="sm"
             variant="ghost"
             onPress={() => showSettings.set(false)}
+            testID="sheet-settings-close"
           >
             Close
           </Button>
@@ -283,50 +283,41 @@ export function Canvas(props: { tab: Signal<TabId> }) {
         <Settings />
       </Sheet>
 
-      {DIALOG_PANELS.map(
-        (t) =>
-          openPanel() === t.id && (
-            <Dialog
-              open={true}
-              animation="none"
-              closeOnEscape={false}
-              closeOnBackdropPress={false}
-              accessibilityLabel={t.label}
-              backdropClass="bg-black/40"
-              class="m-auto w-152 max-w-[92%] max-h-[88%] flex-col gap-3 rounded-2xl border border-border bg-card p-5"
-              style={{ height: 600 }}
-            >
-              <View class="flex-row items-center gap-2">
-                <KubaiIcon name={t.icon} size={18} />
-                <Text class="text-base font-semibold text-foreground">
-                  {t.label}
-                </Text>
-                <View class="flex-1" />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => {
-                    console.log("[dialog] closing", t.id);
-                    setTimeout(() => {
-                      openPanel.set(null);
-                      console.log("[dialog] set null done");
-                    }, 0);
-                  }}
-                  testID={`dialog-${t.id}-close`}
-                >
-                  Close
-                </Button>
-              </View>
-              {t.id === "workflows" && (
-                <Workflows active={() => openPanel() === "workflows"} />
-              )}
-              {t.id === "plugins" && (
-                <Plugins active={() => openPanel() === "plugins"} />
-              )}
-              {t.id === "models" && <Models />}
-            </Dialog>
-          ),
-      )}
+      {DIALOG_PANELS.map((t) => (
+        <Dialog
+          open={openPanel() === t.id}
+          animation="fade"
+          accessibilityLabel={t.label}
+          backdropClass="bg-black/40"
+          class="m-auto w-152 max-w-[92%] max-h-[88%] flex-col gap-3 rounded-2xl border border-border bg-card p-5"
+          style={{ height: "80%" }}
+        >
+          {openPanel() === t.id && (
+            <View class="flex-row items-center gap-2">
+              <KubaiIcon name={t.icon} size={18} />
+              <Text class="text-base font-semibold text-foreground">
+                {t.label}
+              </Text>
+              <View class="flex-1" />
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => openPanel.set(null)}
+                testID={`dialog-${t.id}-close`}
+              >
+                Close
+              </Button>
+            </View>
+          )}
+          {openPanel() === t.id && t.id === "workflows" && (
+            <Workflows active={() => openPanel() === "workflows"} />
+          )}
+          {openPanel() === t.id && t.id === "plugins" && (
+            <Plugins active={() => openPanel() === "plugins"} />
+          )}
+          {openPanel() === t.id && t.id === "models" && <Models />}
+        </Dialog>
+      ))}
     </View>
   );
 }

@@ -45,4 +45,4 @@ effect(() => {
   });
 });
 
-mount(() => <Canvas />);
+mount(Canvas);

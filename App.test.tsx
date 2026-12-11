@@ -304,16 +304,22 @@ test("model search reports a repository without a weight file and clears", async
   await app.waitFor("Rescan");
 });
 
-test("header navigation switches sections and back to the canvas", async () => {
+test("header navigation opens panels over the canvas", async () => {
   const app = await open("./App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Start");
+  // Canvas stays put; panels open over it.
+  expect(app.shows("id:nav-canvas")).toBe(true);
   await app.press("id:nav-models");
   await app.waitUntil(() => app.texts().includes("Rescan"), { timeout: 5000 });
   expect(app.shows("id:nav-models")).toBe(true);
+  await app.press("id:dialog-models-close");
+  await app.waitUntil(() => !app.texts().includes("Rescan"), { timeout: 5000 });
   await app.press("id:nav-settings");
   await app.waitUntil(() => app.texts().includes("not checked"), { timeout: 5000 });
-  await app.press("id:nav-canvas");
-  await app.waitUntil(() => app.texts().includes("Choose the ComfyUI folder to get started"), { timeout: 5000 });
+  await app.press("id:sheet-settings-close");
+  await app.waitUntil(() => !app.texts().includes("not checked"), { timeout: 5000 });
+  // Canvas chrome is still there underneath.
+  expect(app.shows("id:nav-canvas")).toBe(true);
 });
 
 test("workflow page lists, views, imports and deletes workflows", async () => {
@@ -457,11 +463,6 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     await app.press("id:nav-plugins");
     await app.waitFor("demo-plugin", { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("1 plugin");
-    await app.press("id:dialog-plugins-close");
-    await app.waitUntil(() => !app.texts().includes("Import ZIP"), { timeout: 5000 });
-    await app.press("id:nav-canvas");
-    expect(app.enabled("Start")).toBe(true);
-    await app.press("id:nav-plugins");
 
     // Return installs a GitHub repository without starting the server.
     await app.type("label:GitHub repository", "https://github.com/owner/new-plugin/tree/main");
@@ -496,9 +497,6 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     await app.press("id:delete-demo-plugin");
     await app.waitUntil(() => !app.texts().includes("demo-plugin"), { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("2 plugins");
-    await app.press("id:nav-canvas");
-    expect(app.enabled("Start")).toBe(true);
-    await app.press("id:nav-plugins");
   } finally {
     await cleanTree(PLUGIN_DIR);
   }
@@ -521,8 +519,6 @@ test("plugin page rejects a non-GitHub source", async () => {
   await app.type("label:GitHub repository", "https://example.com/owner/repo");
   await app.press("Install");
   await app.waitFor("Enter owner/repo or a GitHub URL.");
-  await app.press("id:nav-canvas");
-  expect(app.enabled("Start")).toBe(true);
 });
 
 // CI 没有本机 ComfyUI 可启动，真实启动测试只在本地跑
