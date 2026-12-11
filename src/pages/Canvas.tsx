@@ -151,7 +151,7 @@ export function Canvas() {
         </View>
       )}
 
-      <View class="flex-1 overflow-hidden rounded-xl border border-border bg-card">
+      <View class="flex-1 overflow-hidden bg-card">
         <WebView
           ref={(r) => {
             web = r;
@@ -221,7 +221,7 @@ export function Canvas() {
       </View>
 
       <Sheet
-        side="right"
+        side="left"
         open={showLog()}
         onOpenChange={(e) => showLog.set(e.open)}
         accessibilityLabel="Log"
