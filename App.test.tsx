@@ -144,7 +144,7 @@ test("canvas empty state picks and applies the ComfyUI directory", async () => {
   try {
     await app.waitFor("Choose ComfyUI folder");
     await app.press("Choose ComfyUI folder");
-    await app.waitFor("Start the server to open the ComfyUI workspace");
+    await app.waitFor(CANVAS_DIR);
     expect(app.texts()).not.toContain("Choose ComfyUI folder");
   } finally {
     await cleanTree(CANVAS_DIR);

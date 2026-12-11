@@ -175,7 +175,7 @@ export function Canvas() {
             }
           }}
           onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
-        />
+        ></WebView>
         {blank() && (
           <View class="absolute inset-0 items-center justify-center gap-3 bg-card">
             <Button
@@ -187,9 +187,7 @@ export function Canvas() {
               Start
             </Button>
             <Text class="text-sm text-muted-foreground">
-              {comfyDir()
-                ? "Start the server to open the ComfyUI workspace"
-                : "Choose the ComfyUI folder to get started"}
+              {comfyDir() || "Choose the ComfyUI folder to get started"}
             </Text>
             {!comfyDir() && (
               <Button

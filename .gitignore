@@ -1,3 +1,4 @@
 .nsh/
 target/
 .qoder-credits/
+node_modules/
