@@ -19,6 +19,7 @@ export async function check() {
   error.set("");
   try {
     const found = await checkForUpdate();
+    console.log(found);
     update.set(found);
     upToDate.set(!found);
   } catch (e: any) {

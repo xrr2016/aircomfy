@@ -4,7 +4,6 @@ import {
   canRestart,
   canStart,
   canStop,
-  check,
   loadSettings,
   restart,
   start,
@@ -17,25 +16,23 @@ effect(() => {
   void loadSettings();
 });
 
-void check();
-
 effect(() => {
   const s = status();
   Tray.set({
     tooltip: `AirComfy — ${s}`,
     menu: [
       {
-        label: canStop() ? "ComfyUI running" : "Start ComfyUI",
+        label: canStop() ? "Running" : "Start",
         disabled: !canStart(),
         onSelect: () => void start(),
       },
       {
-        label: "Restart ComfyUI",
+        label: "Restart",
         disabled: !canRestart(),
         onSelect: () => restart(),
       },
       {
-        label: "Stop ComfyUI",
+        label: "Stop",
         disabled: !canStop(),
         onSelect: () => stop(),
       },

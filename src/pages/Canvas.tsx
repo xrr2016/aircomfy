@@ -1,5 +1,5 @@
 import { effect, signal, Text, untracked, View, WebView, openUrl } from "nsh";
-import type { Signal, WebViewRef } from "nsh";
+import type { WebViewRef } from "nsh";
 import { Dialog, Sheet, Terminal } from "nsh/base";
 import type { TerminalRef } from "nsh/base";
 import { Badge, Button, KubaiIcon } from "../ui";
@@ -31,7 +31,6 @@ import { Workflows } from "./Workflows";
 export type TabId = "canvas" | "models" | "workflows" | "plugins" | "settings";
 
 const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
-  { id: "canvas", label: "Canvas", icon: "globe" },
   { id: "workflows", label: "Workflows", icon: "workflow" },
   { id: "plugins", label: "Plugins", icon: "plug" },
   { id: "models", label: "Models", icon: "folder" },
@@ -44,13 +43,7 @@ const DIALOG_PANELS: { id: TabId; label: string; icon: KubaiName }[] =
   NAV.filter(
     (t) => t.id === "workflows" || t.id === "plugins" || t.id === "models",
   );
-const SHEET_PANELS: { id: TabId; label: string; icon: KubaiName }[] =
-  NAV.filter((t) => t.id === "settings");
 
-// The web view only shows the local ComfyUI server; links it renders to other
-// hosts (a node's GitHub page, say) are cancelled natively. Route them out to
-// the system browser instead: hook clicks and window.open, post the URL to the
-// app, and openUrl() hands it to the browser.
 const ROUTE_EXTERNAL = `(function () {
   function post(url) {
     try { window.nsh.postMessage(JSON.stringify({ type: "open-external", url: url })); } catch (e) {}
@@ -117,6 +110,23 @@ export function Canvas() {
         >
           Stop
         </Button>
+        <Button
+          icon="terminal"
+          size="sm"
+          variant={showLog() ? "secondary" : "ghost"}
+          onPress={() => showLog.set(!showLog())}
+        >
+          Log
+        </Button>
+        <Button
+          icon="sync"
+          size="sm"
+          variant="secondary"
+          onPress={() => web?.reload()}
+          disabled={blank()}
+        >
+          Refresh
+        </Button>
 
         <View class="flex-1" />
 
@@ -161,23 +171,6 @@ export function Canvas() {
         <View class="flex-1" />
 
         <>
-          <Button
-            icon="terminal"
-            size="sm"
-            variant={showLog() ? "secondary" : "ghost"}
-            onPress={() => showLog.set(!showLog())}
-          >
-            Log
-          </Button>
-          <Button
-            icon="sync"
-            size="sm"
-            variant="secondary"
-            onPress={() => web?.reload()}
-            disabled={blank()}
-          >
-            Refresh
-          </Button>
           <Text class="text-xs text-muted-foreground">{serverUrl()}</Text>
         </>
       </View>
@@ -289,7 +282,7 @@ export function Canvas() {
           animation="fade"
           accessibilityLabel={t.label}
           backdropClass="bg-black/40"
-          class="m-auto w-152 max-w-[92%] max-h-[88%] flex-col gap-3 rounded-2xl border border-border bg-card p-5"
+          class="m-auto w-250 max-w-[92%] max-h-[88%] flex-col gap-3 rounded-2xl border border-border bg-card p-5"
           style={{ height: "80%" }}
         >
           {openPanel() === t.id && (
