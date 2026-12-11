@@ -141,9 +141,7 @@ export function Workflows(props: { active: () => boolean }) {
             <Text class="flex-1 text-sm font-semibold text-foreground" style={{ numberOfLines: 1 }}>
               {detail()?.name ?? ""}
             </Text>
-            <Button size="sm" variant="ghost" onPress={() => detail.set(null)} testID="workflow-detail-close">
-              Close
-            </Button>
+            <Button size="sm" variant="ghost" icon="x" onPress={() => detail.set(null)} testID="workflow-detail-close" />
           </View>
           <Text class="text-xs text-muted-foreground">
             {`${formatSize(detail()?.size ?? 0)}${detail()?.nodes != null ? ` · ${detail()?.nodes} nodes` : ""}`}

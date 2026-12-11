@@ -12,6 +12,7 @@ import {
   onLog,
   saveSettings,
   start,
+  status,
   webSrc,
 } from "../comfy";
 import { ComfyControls } from "../components/ComfyControls";
@@ -51,6 +52,7 @@ export function ComfyUI() {
   const openPanel = signal<TabId | null>(null);
   const showSettings = signal(false);
   const blank = () => webSrc() === "about:blank";
+  const booting = () => blank() && (status() === "starting" || status() === "error");
 
   async function pickComfyDir() {
     if (!(await chooseComfyDir())) return;
@@ -122,6 +124,11 @@ export function ComfyUI() {
                 That folder has no python_embeded\python.exe or ComfyUI\main.py
               </Text>
             )}
+            {booting() && (
+              <View class="h-48 w-170">
+                <LogView />
+              </View>
+            )}
           </View>
         )}
       </View>
@@ -154,11 +161,10 @@ export function ComfyUI() {
           <Button
             size="sm"
             variant="ghost"
+            icon="x"
             onPress={() => showSettings.set(false)}
             testID="sheet-settings-close"
-          >
-            Close
-          </Button>
+          />
         </View>
         <Settings />
       </Sheet>
@@ -182,11 +188,10 @@ export function ComfyUI() {
               <Button
                 size="sm"
                 variant="ghost"
+                icon="x"
                 onPress={() => openPanel.set(null)}
                 testID={`dialog-${t.id}-close`}
-              >
-                Close
-              </Button>
+              />
             </View>
           )}
           {openPanel() === t.id && t.id === "workflows" && (

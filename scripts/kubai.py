@@ -49,6 +49,8 @@ ICONS = {
     "search": ("search", "5393FF"),
     "external-link": ("external-link", "5393FF"),
     "download": ("download", "5393FF"),
+    # The dialogs' and sheets' close buttons.
+    "x": ("x", "5393FF"),
 }
 
 API = "https://icons.kubai.design/api/icon/{name}.svg?color={color}&size=96"
