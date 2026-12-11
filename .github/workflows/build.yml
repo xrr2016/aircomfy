@@ -18,6 +18,8 @@ jobs:
 
       - name: Setup NSH
         uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.9.0
 
       - name: Install Windows linker
         shell: pwsh
@@ -25,7 +27,10 @@ jobs:
 
       - name: Package Windows
         shell: pwsh
-        run: nsh package --target windows
+        run: |
+          $nshDir = Split-Path (Split-Path (Get-Command nsh).Source)
+          $env:NSH_RUNTIME = Join-Path $nshDir 'runtime'
+          nsh package --target windows
 
       - name: Finalize artifacts
         shell: pwsh
