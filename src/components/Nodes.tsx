@@ -2,44 +2,44 @@ import { effect, List, signal, Text, View } from "nsh";
 import { AlertDialog } from "nsh/base";
 import { Button, Empty, KubaiIcon, Spinner, TextInput } from "../ui";
 import {
-  deletePlugin,
+  deleteNode,
   formatBytes,
-  importPluginZip,
-  installPluginFromUrl,
+  importNodeZip,
+  installNodeFromUrl,
   openDir,
-  pluginError,
-  pluginWorkLabel,
-  pluginWorking,
-  plugins,
-  pluginsRoot,
-  pluginsScanning,
-  scanPlugins,
+  nodeError,
+  nodeWorkLabel,
+  nodeWorking,
+  nodes,
+  nodesRoot,
+  nodesScanning,
+  scanNodes,
 } from "../comfy";
-import type { Plugin, PluginSource } from "../comfy";
+import type { Node, NodeSource } from "../comfy";
 
-export function Plugins(props: { active: () => boolean }) {
+export function Nodes(props: { active: () => boolean }) {
   const repo = signal("");
   effect(() => {
-    if (props.active()) void scanPlugins();
+    if (props.active()) void scanNodes();
   });
 
   const install = async () => {
     const value = repo().trim();
-    if (!value || pluginWorking()) return;
-    if (await installPluginFromUrl(value)) repo.set("");
+    if (!value || nodeWorking()) return;
+    if (await installNodeFromUrl(value)) repo.set("");
   };
 
-  const remove = async (plugin: Plugin) => {
+  const remove = async (node: Node) => {
     const result = await AlertDialog.show({
-      title: `Delete ${plugin.name}?`,
-      description: "Removes the plugin folder from custom_nodes. Python dependencies stay installed.",
+      title: `Delete ${node.name}?`,
+      description: "Removes the node folder from custom_nodes. Python dependencies stay installed.",
       actions: [
         { label: "Cancel", id: "cancel", role: "cancel" },
         { label: "Delete", id: "delete", role: "destructive" },
       ],
     });
     if (result.action !== "delete") return;
-    await deletePlugin(plugin.name);
+    await deleteNode(node.name);
   };
 
   return (
@@ -48,8 +48,8 @@ export function Plugins(props: { active: () => boolean }) {
         <Button
           icon="import"
           variant="secondary"
-          onPress={() => void importPluginZip()}
-          disabled={pluginWorking()}
+          onPress={() => void importNodeZip()}
+          disabled={nodeWorking()}
         >
           Import ZIP
         </Button>
@@ -65,84 +65,84 @@ export function Plugins(props: { active: () => boolean }) {
           icon="download"
           variant="primary"
           onPress={() => void install()}
-          disabled={!repo().trim() || pluginWorking()}
+          disabled={!repo().trim() || nodeWorking()}
         >
           Install
         </Button>
         <Button
           icon="sync"
           variant="secondary"
-          onPress={() => void scanPlugins()}
-          disabled={pluginsScanning() || pluginWorking()}
+          onPress={() => void scanNodes()}
+          disabled={nodesScanning() || nodeWorking()}
         >
           Rescan
         </Button>
         <Button
           icon="folder-open"
           variant="ghost"
-          onPress={() => void openDir(pluginsRoot())}
+          onPress={() => void openDir(nodesRoot())}
         >
           Open folder
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
-          {`${plugins().length} ${plugins().length === 1 ? "plugin" : "plugins"}`}
+          {`${nodes().length} ${nodes().length === 1 ? "node" : "nodes"}`}
         </Text>
       </View>
-      {pluginError() ? (
+      {nodeError() ? (
         <View class="rounded-(--radius) border border-destructive/40 bg-destructive/10 p-3">
-          <Text class="text-sm text-destructive">{pluginError()}</Text>
+          <Text class="text-sm text-destructive">{nodeError()}</Text>
         </View>
       ) : null}
-      {pluginWorking() && <Spinner label={pluginWorkLabel()} />}
-      {!pluginWorking() && pluginsScanning() && <Spinner label="Scanning plugins…" />}
-      {!pluginWorking() && !pluginsScanning() && plugins().length === 0 && !pluginError() && (
-        <Empty icon="plug" title="No plugins" />
+      {nodeWorking() && <Spinner label={nodeWorkLabel()} />}
+      {!nodeWorking() && nodesScanning() && <Spinner label="Scanning nodes…" />}
+      {!nodeWorking() && !nodesScanning() && nodes().length === 0 && !nodeError() && (
+        <Empty icon="plug" title="No nodes" />
       )}
       <List
         class="flex-1"
-        each={plugins()}
-        keyExtractor={(plugin) => plugin.name}
+        each={nodes()}
+        keyExtractor={(node) => node.name}
         estimatedItemSize={64}
         contentClass="gap-3"
-        children={(plugin) => (
-          <PluginRow plugin={plugin} busy={() => pluginWorking()} onDelete={(item) => void remove(item)} />
+        children={(node) => (
+          <NodeRow node={node} busy={() => nodeWorking()} onDelete={(item) => void remove(item)} />
         )}
       />
     </View>
   );
 }
 
-function sourceLabel(source: PluginSource) {
+function sourceLabel(source: NodeSource) {
   if (source === "github") return "GitHub";
   if (source === "zip") return "ZIP";
   if (source === "git") return "Git";
   return "Local";
 }
 
-function PluginRow(props: {
-  plugin: () => Plugin;
+function NodeRow(props: {
+  node: () => Node;
   busy: () => boolean;
-  onDelete: (plugin: Plugin) => void;
+  onDelete: (node: Node) => void;
 }) {
   return (
     <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
       <KubaiIcon name="plug" size={18} />
       <View class="flex-1 gap-0.5">
         <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
-          {props.plugin().name}
+          {props.node().name}
         </Text>
         <Text class="text-xs text-muted-foreground">
-          {`${sourceLabel(props.plugin().source)} · ${props.plugin().fileCount} files · ${formatBytes(props.plugin().size)}${props.plugin().disabled ? " · disabled" : ""}`}
+          {`${sourceLabel(props.node().source)} · ${props.node().fileCount} files · ${formatBytes(props.node().size)}${props.node().disabled ? " · disabled" : ""}`}
         </Text>
       </View>
       <Button
         size="sm"
         variant="danger"
         icon="trash-inverse"
-        testID={`delete-${props.plugin().name}`}
-        accessibilityLabel={`Delete ${props.plugin().name}`}
+        testID={`delete-${props.node().name}`}
+        accessibilityLabel={`Delete ${props.node().name}`}
         disabled={props.busy()}
-        onPress={() => props.onDelete(props.plugin())}
+        onPress={() => props.onDelete(props.node())}
       >
         Delete
       </Button>

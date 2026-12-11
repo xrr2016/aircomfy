@@ -16,19 +16,19 @@ export type { ModelHit, ModelSource } from "./modelSearch";
 export { workflows, wfScanning, wfError, workflowsRoot, scanWorkflows, importWorkflows, importDroppedWorkflows, deleteWorkflow, readWorkflow } from "./workflows";
 export type { WorkflowFile, WorkflowDetail, WorkflowDrop } from "./workflows";
 export {
-  deletePlugin,
-  importPluginZip,
-  installPluginFromUrl,
+  deleteNode,
+  importNodeZip,
+  installNodeFromUrl,
   normalizeGitHubRepo,
-  pluginError,
-  pluginWorkLabel,
-  pluginWorking,
-  plugins,
-  pluginsRoot,
-  pluginsScanning,
-  scanPlugins,
-} from "./plugins";
-export type { Plugin, PluginSource } from "./plugins";
+  nodeError,
+  nodeWorkLabel,
+  nodeWorking,
+  nodes,
+  nodesRoot,
+  nodesScanning,
+  scanNodes,
+} from "./nodes";
+export type { Node, NodeSource } from "./nodes";
 export { UpdateContext, createUpdateState, useUpdate, check as checkUpdate, download as downloadUpdate, install as installUpdate } from "../features/updater";
 export type { UpdateState } from "../features/updater";
 export type { AppUpdate } from "nsh/updater";

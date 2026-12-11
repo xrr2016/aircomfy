@@ -1,0 +1,111 @@
+import { signal, Text, View, WebView, openUrl } from "nsh";
+import type { WebViewRef } from "nsh";
+import { Button } from "../ui";
+import {
+  canStart,
+  chooseComfyDir,
+  comfyDir,
+  dirCheck,
+  saveSettings,
+  start,
+  status,
+  webSrc,
+} from "../comfy";
+import { LogView } from "./LogView";
+
+const ROUTE_EXTERNAL = `(function () {
+  function post(url) {
+    try { window.nsh.postMessage(JSON.stringify({ type: "open-external", url: url })); } catch (e) {}
+  }
+  window.open = function (url) {
+    if (url) post(String(url));
+    return null;
+  };
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var u;
+    try { u = new URL(a.href, location.href); } catch (err) { return; }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return;
+    if (u.origin === location.origin) return; // same-origin: let the web view navigate
+    e.preventDefault();
+    e.stopPropagation();
+    post(u.href);
+  }, true);
+})();`;
+
+export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
+  const dirInvalid = signal(false);
+  const blank = () => webSrc() === "about:blank";
+  const booting = () => blank() && (status() === "starting" || status() === "error");
+
+  async function pickComfyDir() {
+    if (!(await chooseComfyDir())) return;
+    if (dirCheck() !== "ok") {
+      dirInvalid.set(true);
+      return;
+    }
+    dirInvalid.set(false);
+    await saveSettings();
+  }
+
+  return (
+    <View class="flex-1 overflow-hidden bg-muted p-2">
+      <WebView
+        ref={props.onRef}
+        src={webSrc()}
+        class="flex-1 border rounded"
+        injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
+        onMessage={(e) => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (
+              msg?.type === "open-external" &&
+              typeof msg.url === "string" &&
+              /^https?:\/\//i.test(msg.url)
+            ) {
+              void openUrl(msg.url);
+            }
+          } catch {
+            // not our message
+          }
+        }}
+        onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
+      ></WebView>
+      {blank() && (
+        <View class="absolute inset-0 items-center justify-center gap-3 bg-muted">
+          <Button
+            icon="power"
+            variant={canStart() ? "primary" : "secondary"}
+            onPress={start}
+            disabled={!canStart()}
+          >
+            Start
+          </Button>
+          <Text class="text-sm text-muted-foreground">
+            {comfyDir() || "Choose the ComfyUI folder to get started"}
+          </Text>
+          {!comfyDir() && (
+            <Button
+              icon="folder-open"
+              variant="primary"
+              onPress={() => void pickComfyDir()}
+            >
+              Choose ComfyUI folder
+            </Button>
+          )}
+          {!comfyDir() && dirInvalid() && (
+            <Text class="text-xs text-destructive">
+              That folder has no python_embeded\python.exe or ComfyUI\main.py
+            </Text>
+          )}
+          {booting() && (
+            <View class="h-48 w-170">
+              <LogView />
+            </View>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}

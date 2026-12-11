@@ -25,7 +25,7 @@
 
 <!-- Screenshot -->
 <div align="center">
-  <img src="docs/screenshot.png" alt="AirComfy" width="820">
+  <img src="docs/screenshot.jpg" alt="AirComfy" width="820">
 </div>
 
 > [!TIP]
@@ -36,7 +36,7 @@
 - **One-click server control** — start, stop and restart the ComfyUI server from the window or the system tray, with live status and a built-in log panel.
 - **Embedded workspace** — the ComfyUI UI runs in an in-app web view, with external links opening in your default browser.
 - **Model browser & download** — search and pull weights from Hugging Face, `hf-mirror.com`, ModelScope and Gitcode, straight into your ComfyUI folders.
-- **Plugin manager** — install custom nodes from a GitHub repo (with branch), a `.zip`, or a local folder; enable and disable them on demand.
+- **Node manager** — install custom nodes from a GitHub repo (with branch), a `.zip`, or a local folder; enable and disable them on demand.
 - **Workflow library** — scan, import, preview and delete your saved workflows.
 - **Network-friendly** — optional HTTP proxy and a Hugging Face mirror toggle (`HF_ENDPOINT`) for when the original host is unreachable.
 - **Auto update** — checks GitHub Releases for new versions and installs them in place.
@@ -72,7 +72,7 @@ AirComfy is a [NSH](https://nsh.dev) app, so it builds with the `nsh` toolchain 
   nsh --version
   ```
 
-- **Inno Setup 6** *(optional)* — only needed if you want the `-setup.exe` installer; the portable `.zip` builds without it.
+- **Inno Setup 6** _(optional)_ — only needed if you want the `-setup.exe` installer; the portable `.zip` builds without it.
 
 ### 🔧 Configure and build
 
@@ -106,13 +106,13 @@ git push origin v1.11.1
 
 ## ⚙️ Settings
 
-| Setting | Description |
-| --- | --- |
-| ComfyUI directory | Path to the portable ComfyUI folder. Validated for `python_embeded\python.exe` and `ComfyUI\main.py`. |
-| Port | The port ComfyUI listens on (bound to `127.0.0.1`). |
-| Network proxy | Optional `http://host:port` proxy, applied on the next start and on plugin installs. |
-| Hugging Face mirror | Sets `HF_ENDPOINT` to `hf-mirror.com` on start, for when Hugging Face is unreachable. |
-| App update | Check GitHub Releases for a new version and install it. |
+| Setting             | Description                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| ComfyUI directory   | Path to the portable ComfyUI folder. Validated for `python_embeded\python.exe` and `ComfyUI\main.py`. |
+| Port                | The port ComfyUI listens on (bound to `127.0.0.1`).                                                   |
+| Network proxy       | Optional `http://host:port` proxy, applied on the next start and on node installs.                    |
+| Hugging Face mirror | Sets `HF_ENDPOINT` to `hf-mirror.com` on start, for when Hugging Face is unreachable.                 |
+| App update          | Check GitHub Releases for a new version and install it.                                               |
 
 ## ❓ FAQ
 
@@ -138,7 +138,7 @@ AirComfy is written in TypeScript with [NSH](https://nsh.dev), a desktop framewo
 
 - [`process.ts`](src/comfy/process.ts) — start / stop / restart the server, stream logs, track status.
 - [`models.ts`](src/comfy/models.ts) & [`modelSearch.ts`](src/comfy/modelSearch.ts) — scan local models and search remote sources.
-- [`plugins.ts`](src/comfy/plugins.ts) — install and manage custom nodes.
+- [`nodes.ts`](src/comfy/nodes.ts) — install and manage custom nodes.
 - [`workflows.ts`](src/comfy/workflows.ts) — manage the workflow library.
 - [`settings.ts`](src/comfy/settings.ts) — persist directory, port, proxy and mirror choices.
 - [`updater.ts`](src/comfy/updater.ts) — check for and install app updates.

@@ -37,7 +37,7 @@ test("app opens with the sections", async () => {
   await app.waitFor("Start");
   expect(app.shows("id:nav-workflows")).toBe(true);
   expect(app.texts()).toContain("Workflows");
-  expect(app.texts()).toContain("Plugins");
+  expect(app.texts()).toContain("Nodes");
   expect(app.texts()).toContain("Models");
   expect(app.shows("id:nav-settings")).toBe(true);
   expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
@@ -180,7 +180,7 @@ test("proxy setting saves the address and rejects an unsafe one", async () => {
   await app.waitFor("Use http://host:port");
 });
 
-test("proxy variables reach plugin installs", async () => {
+test("proxy variables reach node installs", async () => {
   await fs.mkdir(`${PROXY_DIR}\\python_embeded`, { recursive: true });
   await fs.writeFile(`${PROXY_DIR}\\python_embeded\\python.exe`, "");
   const calls: string[][] = [];
@@ -201,7 +201,7 @@ test("proxy variables reach plugin installs", async () => {
     },
   });
   try {
-    await app.press("id:nav-plugins");
+    await app.press("id:nav-nodes");
     await app.type("label:GitHub repository", "owner/repo");
     await app.press("Install");
     await app.waitUntil(() => calls.length > 0, { timeout: 10000 });
@@ -471,7 +471,7 @@ test("workflow page rejects dropped files on a Chinese path", async () => {
   }
 });
 
-test("plugin page installs and deletes plugins while ComfyUI is off", async () => {
+test("node page installs and deletes nodes while ComfyUI is off", async () => {
   await fs.mkdir(`${PLUGIN_DIR}\\python_embeded`, { recursive: true });
   await fs.writeFile(`${PLUGIN_DIR}\\python_embeded\\python.exe`, "");
   await fs.mkdir(`${PLUGIN_ROOT}\\demo-plugin`, { recursive: true });
@@ -502,15 +502,15 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     },
   });
   try {
-    await app.press("id:nav-plugins");
+    await app.press("id:nav-nodes");
     await app.waitFor("demo-plugin", { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("1 plugin");
+    expect(app.texts().join(" ")).toContain("1 node");
 
     // Return installs a GitHub repository without starting the server.
     await app.type("label:GitHub repository", "https://github.com/owner/new-plugin/tree/main");
     await app.submit("label:GitHub repository");
     await app.waitFor("new-plugin", { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("2 plugins");
+    expect(app.texts().join(" ")).toContain("2 nodes");
 
     // A picked ZIP follows the same offline install path.
     app.onPick(() => [
@@ -522,7 +522,7 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     ]);
     await app.press("Import ZIP");
     await app.waitFor("zip-plugin", { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("3 plugins");
+    expect(app.texts().join(" ")).toContain("3 nodes");
     expect(
       app.picks().some(
         (pick) => pick.kind === "files" && pick.filters.some((filter) => filter.extensions.includes("zip")),
@@ -531,20 +531,20 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     expect(installCalls.length).toBe(2);
     expect(installCalls.every((call) => call[0] === "cmd.exe")).toBe(true);
 
-    // Cancelling keeps the plugin; confirming removes it.
+    // Cancelling keeps the node; confirming removes it.
     app.onDialog(() => "Cancel");
     await app.press("id:delete-demo-plugin");
     expect(app.texts()).toContain("demo-plugin");
     app.onDialog(() => "Delete");
     await app.press("id:delete-demo-plugin");
     await app.waitUntil(() => !app.texts().includes("demo-plugin"), { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("2 plugins");
+    expect(app.texts().join(" ")).toContain("2 nodes");
   } finally {
     await cleanTree(PLUGIN_DIR);
   }
 });
 
-test("plugin page rejects a non-GitHub source", async () => {
+test("node page rejects a non-GitHub source", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
     width: 1280,
@@ -557,7 +557,7 @@ test("plugin page rejects a non-GitHub source", async () => {
       },
     },
   });
-  await app.press("id:nav-plugins");
+  await app.press("id:nav-nodes");
   await app.type("label:GitHub repository", "https://example.com/owner/repo");
   await app.press("Install");
   await app.waitFor("Enter owner/repo or a GitHub URL.");

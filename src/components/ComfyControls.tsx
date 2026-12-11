@@ -4,11 +4,11 @@ import { Button, IconButton } from "../ui";
 import type { KubaiName } from "../ui";
 import { canRestart, canStop, restart, stop } from "../comfy";
 
-export type TabId = "workflows" | "plugins" | "models";
+export type TabId = "workflows" | "nodes" | "models";
 
 export const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
   { id: "workflows", label: "Workflows", icon: "workflow" },
-  { id: "plugins", label: "Plugins", icon: "plug" },
+  { id: "nodes", label: "Nodes", icon: "plug" },
   { id: "models", label: "Models", icon: "folder" },
 ];
 
@@ -25,6 +25,7 @@ export function ComfyControls(props: Props) {
       <View class="justify-self-start flex items-center">
         <Button
           icon="sync"
+          size="mini"
           variant="secondary"
           onPress={restart}
           disabled={!canRestart()}
@@ -32,6 +33,8 @@ export function ComfyControls(props: Props) {
           Restart
         </Button>
         <Button
+          size="mini"
+
           icon={canStop() ? "stop-inverse" : "stop"}
           variant={canStop() ? "danger" : "ghost"}
           onPress={stop}
@@ -41,7 +44,7 @@ export function ComfyControls(props: Props) {
         </Button>
         <Button
           icon="sync"
-          size="sm"
+          size="mini"
           variant="secondary"
           onPress={props.onRefresh}
           disabled={props.refreshDisabled}

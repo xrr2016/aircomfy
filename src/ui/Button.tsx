@@ -81,7 +81,7 @@ export function IconButton(props: {
       selected={props.selected}
       tooltip={props.tooltip}
       testID={props.testID}
-      class="size-7 shrink-0 items-center justify-center rounded-(--radius) transition-colors duration-150 hover:bg-muted active:bg-muted/70 selected:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+      class="size-4 shrink-0 items-center justify-center rounded-(--radius) transition-colors duration-150 hover:bg-muted active:bg-muted/70 selected:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
       <KubaiIcon name={props.icon} size={16} />
     </ButtonBase>
