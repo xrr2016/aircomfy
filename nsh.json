@@ -45,6 +45,8 @@
         "www.modelscope.cn",
         "github.com",
         "codeload.github.com",
+        "raw.githubusercontent.com",
+        "cdn.jsdelivr.net",
         "pypi.org",
         "files.pythonhosted.org"
       ]

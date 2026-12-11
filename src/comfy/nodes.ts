@@ -1,7 +1,8 @@
 import fs from "fs/promises";
 import { Picker, signal } from "nsh";
 import { run } from "process";
-import { cmdWithEnv, comfyDir, pythonPath } from "./process";
+import { cmdWithEnv, comfyDir, pythonPath, serverUrl, status } from "./process";
+import { workflowsRoot } from "./workflows";
 
 export type NodeSource = "github" | "zip" | "git" | "local";
 
@@ -466,5 +467,148 @@ export async function updateNode(name: string): Promise<NodeUpdateResult> {
   if (pull.code !== 0) return { state: "error", message: firstLine(pull.stderr || pull.stdout) || "Update failed." };
   await scanNodes();
   return { state: "updated", message: "Updated" };
+}
+
+export interface MissingNodesReport {
+  workflows: number;
+  missing: string[];
+  installed: string[];
+  failed: string[];
+  unknown: string[];
+}
+
+const NODE_MAP_URLS = [
+  "https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/extension-node-map.json",
+  "https://cdn.jsdelivr.net/gh/ltdrdata/ComfyUI-Manager@main/extension-node-map.json",
+];
+
+type NodeMapEntry = [string[], { title_aux?: string }] | { nodes?: string[] };
+
+async function fetchNodeMap(): Promise<Record<string, NodeMapEntry>> {
+  let last: unknown = null;
+  for (const url of NODE_MAP_URLS) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return await res.json();
+      last = res.status;
+    } catch (error) {
+      last = error;
+    }
+  }
+  throw new Error(`Could not download the node registry (${String(last).slice(0, 200)}).`);
+}
+
+/** Every node class used by the saved workflows, in both UI (`type`) and API (`class_type`) shapes. */
+async function workflowClasses(): Promise<{ files: number; classes: Set<string> }> {
+  const root = workflowsRoot();
+  const classes = new Set<string>();
+  let files = 0;
+  let entries: string[];
+  try {
+    entries = (await fs.readdir(root)).filter((name) => name.endsWith(".json"));
+  } catch {
+    return { files: 0, classes };
+  }
+  for (const name of entries) {
+    try {
+      const data = JSON.parse(await fs.readFile(`${root}\\${name}`, "utf8")) as {
+        nodes?: unknown;
+      };
+      if (Array.isArray(data.nodes)) {
+        for (const node of data.nodes) {
+          const type = (node as { type?: unknown } | null)?.type;
+          if (typeof type === "string" && type) classes.add(type);
+        }
+        files++;
+      } else if (data.nodes && typeof data.nodes === "object") {
+        for (const node of Object.values(data.nodes as Record<string, { class_type?: unknown }>)) {
+          if (typeof node?.class_type === "string" && node.class_type) classes.add(node.class_type);
+        }
+        files++;
+      }
+    } catch {}
+  }
+  return { files, classes };
+}
+
+/** Classes the running server actually offers; null when ComfyUI isn't ready. */
+async function availableClasses(): Promise<Set<string> | null> {
+  if (status() !== "ready") return null;
+  try {
+    const res = await fetch(`${serverUrl()}/object_info`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return new Set(Object.keys(data as Record<string, unknown>));
+  } catch {
+    return null;
+  }
+}
+
+function mapRepoKey(repoUrl: string): string | null {
+  const match = /github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/.exec(repoUrl);
+  return match ? `${match[1]}/${match[2]}` : null;
+}
+
+const repoFolder = (repo: string) => repo.split("/")[1].toLowerCase();
+
+/**
+ * Scans the saved workflows for node classes that aren't available, maps them
+ * to custom-node repos via ComfyUI-Manager's registry, and installs the repos.
+ * With the server running, availability comes from /object_info; without it,
+ * a class counts as missing only when its mapped repo isn't in custom_nodes.
+ */
+export async function installMissingNodes(): Promise<MissingNodesReport | null> {
+  return runWork("Installing missing nodes…", async () => {
+    const { files, classes } = await workflowClasses();
+    const report: MissingNodesReport = { workflows: files, missing: [], installed: [], failed: [], unknown: [] };
+    if (files === 0 || classes.size === 0) return report;
+
+    const [map, available] = await Promise.all([fetchNodeMap(), availableClasses()]);
+    const have = new Set(
+      (await fs.readdir(nodesRoot(), { withFileTypes: true }).catch(() => []))
+        .map((entry) => entry.name.toLowerCase()),
+    );
+
+    const repos = new Set<string>();
+    for (const cls of classes) {
+      if (available?.has(cls)) continue;
+      const mapped = classRepos(map, cls);
+      if (available) {
+        report.missing.push(cls);
+        if (mapped.length === 0) {
+          report.unknown.push(cls);
+        } else if (!have.has(repoFolder(mapped[0]))) {
+          repos.add(mapped[0]);
+        }
+      } else if (mapped.length > 0 && mapped.every((repo) => !have.has(repoFolder(repo)))) {
+        report.missing.push(cls);
+        repos.add(mapped[0]);
+      }
+    }
+
+    for (const repo of repos) {
+      try {
+        await runInstaller("url", repo);
+        report.installed.push(repo);
+      } catch {
+        report.failed.push(repo);
+      }
+    }
+    return report;
+  });
+}
+
+/** Repos in the registry that provide a class, best guess first.
+ *  Registry entries are `[class names, {title_aux}]` (older shape: `{nodes}`). */
+function classRepos(map: Record<string, NodeMapEntry>, cls: string): string[] {
+  const hits: { repo: string; size: number }[] = [];
+  for (const [repoUrl, info] of Object.entries(map)) {
+    const nodes = Array.isArray(info) ? info[0] : info?.nodes;
+    if (Array.isArray(nodes) && nodes.includes(cls)) {
+      const repo = mapRepoKey(repoUrl);
+      if (repo) hits.push({ repo, size: nodes.length });
+    }
+  }
+  return hits.sort((a, b) => b.size - a.size).map((hit) => hit.repo);
 }
 

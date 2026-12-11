@@ -6,6 +6,7 @@ import {
   deleteNode,
   formatBytes,
   importNodeZip,
+  installMissingNodes,
   installNodeFromUrl,
   openDir,
   nodeError,
@@ -37,6 +38,25 @@ export function Nodes(props: { active: () => boolean }) {
     const value = repo().trim();
     if (!value || nodeWorking()) return;
     if (await installNodeFromUrl(value)) repo.set("");
+  };
+
+  const installMissing = async () => {
+    if (busy()) return;
+    summary.set("");
+    const report = await installMissingNodes();
+    if (!report) return;
+    if (report.workflows === 0) {
+      summary.set("No workflows to check");
+    } else if (report.missing.length === 0) {
+      summary.set(`No missing nodes in ${report.workflows} workflow${report.workflows === 1 ? "" : "s"}`);
+    } else {
+      const parts = [
+        `Installed ${report.installed.length}`,
+        report.failed.length ? `${report.failed.length} failed` : "",
+        report.unknown.length ? `${report.unknown.length} unknown` : "",
+      ].filter(Boolean);
+      summary.set(`${parts.join(" · ")} · restart ComfyUI to load them`);
+    }
   };
 
   const checkOne = async (name: string) => {
@@ -147,6 +167,14 @@ export function Nodes(props: { active: () => boolean }) {
             disabled={busy() || nodes().length === 0}
           >
             {updatingAll() ? "Updating…" : "Update all"}
+          </Button>
+          <Button
+            icon="download"
+            variant="secondary"
+            onPress={() => void installMissing()}
+            disabled={busy()}
+          >
+            Install missing
           </Button>
           <Button
             icon="sync"
