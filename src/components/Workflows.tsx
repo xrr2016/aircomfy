@@ -9,6 +9,7 @@ import {
   openDir,
   readWorkflow,
   scanWorkflows,
+  useWorkflow,
   wfError,
   workflows,
   workflowsRoot,
@@ -20,10 +21,12 @@ function hasWorkflow(e: { uris: string[]; mimeTypes: string[] }): boolean {
   return e.uris.some((uri) => /\.json(?:$|\?)/i.test(uri)) || e.mimeTypes.some((type) => /json/i.test(type));
 }
 
-export function Workflows(props: { active: () => boolean }) {
+export function Workflows(props: { active: () => boolean; onClose?: () => void }) {
   const detail = signal<WorkflowDetail | null>(null);
   const dropping = signal(false);
   const importing = signal(false);
+  const using = signal<string | null>(null);
+  const notice = signal("");
   effect(() => {
     if (props.active()) void scanWorkflows();
   });
@@ -45,6 +48,23 @@ export function Workflows(props: { active: () => boolean }) {
       detail.set(await readWorkflow(f));
     } catch (e: any) {
       wfError.set(String(e?.message ?? e));
+    }
+  };
+
+  const run = async (f: WorkflowFile) => {
+    if (using()) return;
+    using.set(f.name);
+    notice.set("");
+    try {
+      const result = await useWorkflow(f);
+      if (result.ok) {
+        notice.set(`Opened ${f.name}`);
+        props.onClose?.();
+      } else {
+        notice.set(result.error ?? "Couldn't open the workflow");
+      }
+    } finally {
+      using.set(null);
     }
   };
 
@@ -106,6 +126,7 @@ export function Workflows(props: { active: () => boolean }) {
           {workflows().length} workflows
         </Text>
       </View>
+      {notice() ? <Text class="px-1 text-xs text-muted-foreground">{notice()}</Text> : null}
       {wfError() ? (
         <View class="rounded-(--radius) border border-destructive/40 bg-destructive/10 p-3">
           <Text class="text-sm text-destructive">{wfError()}</Text>
@@ -123,7 +144,13 @@ export function Workflows(props: { active: () => boolean }) {
         keyExtractor={(f) => f.name}
         contentClass="gap-3"
         children={(f) => (
-          <WorkflowRow file={f} onView={(w) => void view(w)} onDelete={(w) => void remove(w)} />
+          <WorkflowRow
+            file={f}
+            busy={() => using() !== null}
+            onUse={(w) => void run(w)}
+            onView={(w) => void view(w)}
+            onDelete={(w) => void remove(w)}
+          />
         )}
       />
       <Sheet
@@ -186,6 +213,8 @@ function formatSize(n: number) {
 
 function WorkflowRow(props: {
   file: () => WorkflowFile;
+  busy: () => boolean;
+  onUse: (f: WorkflowFile) => void;
   onView: (f: WorkflowFile) => void;
   onDelete: (f: WorkflowFile) => void;
 }) {
@@ -200,6 +229,15 @@ function WorkflowRow(props: {
           {`${formatSize(props.file().size)} · ${new Date(props.file().mtimeMs).toISOString().slice(0, 10)}`}
         </Text>
       </View>
+      <Button
+        size="sm"
+        variant="primary"
+        icon="workflow"
+        disabled={props.busy()}
+        onPress={() => props.onUse(props.file())}
+      >
+        Use
+      </Button>
       <Button size="sm" variant="secondary" icon="eye" onPress={() => props.onView(props.file())}>
         View
       </Button>

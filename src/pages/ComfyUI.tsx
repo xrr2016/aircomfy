@@ -2,7 +2,7 @@ import { signal, Text, View } from "nsh";
 import type { WebViewRef } from "nsh";
 import { Dialog, Sheet } from "nsh/base";
 import { IconButton, KubaiIcon } from "../ui";
-import { webSrc } from "../comfy";
+import { webSrc, setWebView } from "../comfy";
 import { ComfyControls } from "../components/ComfyControls";
 import type { TabId } from "../components/ComfyControls";
 import { NAV } from "../components/ComfyControls";
@@ -33,6 +33,7 @@ export function ComfyUI() {
       <Canvas
         onRef={(r) => {
           web = r;
+          setWebView(r);
         }}
       />
 
@@ -94,7 +95,10 @@ export function ComfyUI() {
             </View>
           )}
           {openPanel() === t.id && t.id === "workflows" && (
-            <Workflows active={() => openPanel() === "workflows"} />
+            <Workflows
+              active={() => openPanel() === "workflows"}
+              onClose={() => openPanel.set(null)}
+            />
           )}
           {openPanel() === t.id && t.id === "nodes" && (
             <Nodes active={() => openPanel() === "nodes"} />

@@ -3,6 +3,7 @@ import process from "process";
 import fs from "fs/promises";
 import { cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "./src/comfy/process";
 import { routeModelDir } from "./src/comfy/models";
+import { useWorkflow } from "./src/comfy/workflows";
 import { normalizeProxyUrl } from "./src/features/settings";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
@@ -245,6 +246,7 @@ test("models scan lists groups", async () => {
     const texts = app.texts().join(" ");
     expect(texts).toContain("files");
     expect(texts).not.toContain("models 目录不存在");
+    expect(app.shows("label:Open checkpoints folder")).toBe(true);
   } finally {
     await cleanTree(MODELS_DIR);
   }
@@ -378,6 +380,7 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
     await app.press("id:nav-workflows");
     await app.waitFor("demo.json", { timeout: 10000 });
     expect(app.texts()).toContain("1 workflows");
+    expect(app.shows("text:Use")).toBe(true);
 
     // View opens the panel with the workflow's size and node count.
     await app.press("View >> nth=0");
@@ -496,6 +499,20 @@ test("routeModelDir picks the ComfyUI folder for a model file", () => {
   expect(routeModelDir("wan2.2_i2v_14B.safetensors")).toBe("diffusion_models");
   expect(routeModelDir("sd_xl_base_1.0.ckpt")).toBe("checkpoints");
   expect(routeModelDir("t5xxl_fp8_e4m3fn.safetensors")).toBe("text_encoders");
+});
+
+test("useWorkflow rejects a file that is not a workflow", async () => {
+  const DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_use_wf_test__";
+  await fs.mkdir(DIR, { recursive: true });
+  const path = `${DIR}\\bad.json`;
+  await fs.writeFile(path, "not json");
+  try {
+    const result = await useWorkflow({ name: "bad.json", size: 8, mtimeMs: 0, path });
+    expect(result.ok).toBe(false);
+    expect(result.error ?? "").toContain("valid workflow");
+  } finally {
+    await cleanTree(DIR);
+  }
 });
 
 test("workflow page rejects dropped files on a Chinese path", async () => {

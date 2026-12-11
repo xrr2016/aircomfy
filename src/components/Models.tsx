@@ -269,7 +269,7 @@ function ModelGroupRow(props: { group: ModelGroup }) {
           <IconButton
             icon="folder-open"
             label={`Open ${g.name} folder`}
-            onPress={() => void openDir(`${modelsRoot()}\${g.name}`)}
+            onPress={() => void openDir(`${modelsRoot()}\\${g.name}`)}
           />
         </View>
       </View>

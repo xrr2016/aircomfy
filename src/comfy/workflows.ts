@@ -1,7 +1,8 @@
 import fs from "fs/promises";
 import { fileURLToPath } from "url";
-import { Picker, signal } from "nsh";
-import { comfyDir } from "./process";
+import { Picker, signal, WebView } from "nsh";
+import { comfyDir, start, status } from "./process";
+import { getWebView } from "./webview";
 
 export interface WorkflowFile {
   name: string;
@@ -158,6 +159,98 @@ export async function importDroppedWorkflows(e: WorkflowDrop): Promise<number> {
 export async function deleteWorkflow(name: string) {
   await fs.unlink(`${workflowsRoot()}\\${name}`);
   await scanWorkflows();
+}
+
+export interface UseWorkflowResult {
+  ok: boolean;
+  error?: string;
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function waitForReady(timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (status() === "ready") return true;
+    if (status() === "error") return false;
+    await sleep(250);
+  }
+  return status() === "ready";
+}
+
+/** The in-page call ComfyUI's frontend exposes to load a workflow onto its canvas. */
+function loadScript(jsonText: string): string {
+  return `(async () => {
+  const app = window.app || (window.comfyAPI && window.comfyAPI.app && window.comfyAPI.app.app);
+  if (!app || typeof app.loadGraphData !== "function") return { ok: false };
+  try {
+    await app.loadGraphData(${jsonText});
+    if (typeof app.fitView === "function") app.fitView();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+})()`;
+}
+
+/** Loads a saved workflow onto the ComfyUI canvas, starting ComfyUI first when it is off. */
+export async function useWorkflow(file: WorkflowFile): Promise<UseWorkflowResult> {
+  let data: unknown;
+  try {
+    data = JSON.parse(await fs.readFile(file.path, "utf8"));
+  } catch {
+    return { ok: false, error: "That file isn't a valid workflow." };
+  }
+
+  if (status() !== "ready") {
+    if (!comfyDir().trim()) {
+      return { ok: false, error: "Choose the ComfyUI folder in Settings first." };
+    }
+    start();
+    if (!(await waitForReady(180000))) {
+      return { ok: false, error: "ComfyUI didn't become ready. Check the log." };
+    }
+  }
+
+  const web = getWebView();
+  if (!web) return { ok: false, error: "ComfyUI's canvas isn't ready." };
+
+  const jsonText = JSON.stringify(data)
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+
+  const canEvaluate = await WebView.evaluateAvailable().catch(() => false);
+  if (canEvaluate) {
+    const deadline = Date.now() + 120000;
+    while (Date.now() < deadline) {
+      try {
+        const { value } = await web.evaluate(loadScript(jsonText), { timeout: 20000 });
+        const result = value as { ok?: boolean; error?: string } | null;
+        if (result?.ok) return { ok: true };
+        if (result?.error) return { ok: false, error: result.error };
+      } catch {
+        // page still loading or app not ready yet
+      }
+      await sleep(500);
+    }
+    return { ok: false, error: "ComfyUI's canvas didn't accept the workflow." };
+  }
+
+  // No `evaluate` on this platform: inject a self-retrying loader instead.
+  web.injectJavaScript(`(function () {
+  const data = ${jsonText};
+  let tries = 0;
+  const timer = setInterval(function () {
+    const app = window.app || (window.comfyAPI && window.comfyAPI.app && window.comfyAPI.app.app);
+    if (app && typeof app.loadGraphData === "function") {
+      clearInterval(timer);
+      try { app.loadGraphData(data); } catch (e) {}
+    } else if (++tries > 240) {
+      clearInterval(timer);
+    }
+  }, 250);
+})();`);
+  return { ok: true };
 }
 
 export interface WorkflowDetail {
