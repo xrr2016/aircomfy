@@ -61,6 +61,7 @@ mount(() => (
   <Window
     id="main"
     title="AirComfy"
+    minSize={{ width: 1024, height: 640 }}
     defaultSize={{ width: 1280, height: 800 }}
   >
     <UpdateContext.Provider value={updateState}>

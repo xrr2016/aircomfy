@@ -63,7 +63,7 @@ export function ComfyUI() {
   }
 
   return (
-    <View class="flex-1 flex-col gap-2 p-2">
+    <View class="flex-1 flex-col p-2">
       <ComfyControls
         openPanel={openPanel}
         showSettings={showSettings}
@@ -71,7 +71,7 @@ export function ComfyUI() {
         refreshDisabled={blank()}
       />
 
-      <View class="flex-1 overflow-hidden bg-card">
+      <View class="flex-1 overflow-hidden bg-muted">
         <WebView
           ref={(r) => {
             web = r;
@@ -96,7 +96,7 @@ export function ComfyUI() {
           onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
         ></WebView>
         {blank() && (
-          <View class="absolute inset-0 items-center justify-center gap-3 bg-card">
+          <View class="absolute inset-0 items-center justify-center gap-3 bg-muted">
             <Button
               icon="power"
               variant={canStart() ? "primary" : "secondary"}

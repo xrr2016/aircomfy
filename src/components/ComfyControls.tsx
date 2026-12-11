@@ -21,8 +21,8 @@ type Props = {
 
 export function ComfyControls(props: Props) {
   return (
-    <View class="relative flex items-center">
-      <View class="flex items-center">
+    <View class="grid grid-cols-3 items-center">
+      <View class="justify-self-start flex items-center">
         <Button
           icon="sync"
           variant="secondary"
@@ -51,7 +51,7 @@ export function ComfyControls(props: Props) {
       </View>
 
       <View
-        class="absolute left-1/2 -translate-x-1/2 flex justify-center gap-1"
+        class="justify-self-center flex justify-center gap-1"
         accessibilityLabel="Sections"
       >
         {NAV.map((t) => (
@@ -70,7 +70,7 @@ export function ComfyControls(props: Props) {
         ))}
       </View>
 
-      <View class="absolute right-0">
+      <View class="justify-self-end">
         <IconButton
           icon="settings"
           label="Settings"
