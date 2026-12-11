@@ -84,10 +84,8 @@ nsh package --target windows
 
 Artifacts are written to `.nsh/out/`:
 
-- `AirComfy.zip` — portable package.
-- `AirComfy-setup.exe` — installer (when Inno Setup is present).
-
-The helper script `scripts/package-windows.sh` packages the app and renames the artifacts with the version from `nsh.json`.
+- `AirComfy-<version>-windows-x86_64.zip` — portable package.
+- `AirComfy-<version>-setup.exe` — installer (when Inno Setup is present).
 
 ### 🧪 Tests
 
