@@ -18,8 +18,10 @@ jobs:
 
       - name: Setup NSH
         uses: native-shell/setup-nsh@v1
-        with:
-          components: windows-linker
+
+      - name: Install Windows linker
+        shell: pwsh
+        run: nsh component add windows-linker
 
       - name: Package Windows
         shell: pwsh
