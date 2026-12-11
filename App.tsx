@@ -1,4 +1,4 @@
-import { effect, mount, untracked } from "nsh";
+import { effect, mount, untracked, View } from "nsh";
 import { Tray, Window } from "nsh/desktop";
 import {
   canRestart,
@@ -14,6 +14,7 @@ import {
   UpdateContext,
 } from "./src/comfy";
 import { ComfyUI } from "./src/pages/ComfyUI";
+import { TitleBar } from "./src/components/TitleBar";
 
 const updateState = createUpdateState();
 
@@ -63,10 +64,14 @@ mount(() => (
     title="AirComfy"
     minSize={{ width: 960, height: 720 }}
     defaultSize={{ width: 960, height: 720 }}
+    titleBar={{ style: "hidden", height: 40, controlsOffset: { x: 8, y: 4 } }}
     restoreBounds
   >
-    <UpdateContext.Provider value={updateState}>
-      <ComfyUI />
-    </UpdateContext.Provider>
+    <View class="flex-1 flex-col">
+      <TitleBar />
+      <UpdateContext.Provider value={updateState}>
+        <ComfyUI />
+      </UpdateContext.Provider>
+    </View>
   </Window>
 ));
