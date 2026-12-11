@@ -407,3 +407,64 @@ export async function deleteNode(name: string): Promise<boolean> {
     return true;
   })) !== null;
 }
+
+export type NodeUpdateState = "up-to-date" | "update-available" | "updated" | "not-git" | "error";
+
+export interface NodeUpdateResult {
+  state: NodeUpdateState;
+  message?: string;
+}
+
+function firstLine(text: string): string {
+  return text.trim().split("\n")[0].trim().slice(0, 400);
+}
+
+async function git(dir: string, args: string[], timeoutMs = 120000) {
+  return run("cmd.exe", cmdWithEnv(["git", "-C", dir, ...args], { GIT_TERMINAL_PROMPT: "0" }), {
+    cwd: dir,
+    timeoutMs,
+  });
+}
+
+/** How many commits the local checkout is behind its upstream (`HEAD..@{u}`). */
+async function commitsBehind(dir: string): Promise<number | null> {
+  const behind = await git(dir, ["rev-list", "--count", "HEAD..@{u}"]);
+  if (behind.code !== 0) return null;
+  const count = Number.parseInt(behind.stdout.trim(), 10);
+  return Number.isFinite(count) ? count : null;
+}
+
+/** Fetches a node's git remote and reports whether an update is available. */
+export async function checkNodeUpdate(name: string): Promise<NodeUpdateResult> {
+  let dir: string;
+  try {
+    dir = checkedNodePath(name);
+  } catch {
+    return { state: "error", message: "Invalid node name." };
+  }
+  if (!(await fs.exists(`${dir}\\.git`))) {
+    return { state: "not-git", message: "Not a git checkout; reinstall to update." };
+  }
+  const fetch = await git(dir, ["fetch", "--quiet", "--prune"]);
+  if (fetch.code !== 0) return { state: "error", message: firstLine(fetch.stderr || fetch.stdout) || "Fetch failed." };
+  const behind = await commitsBehind(dir);
+  if (behind === null) return { state: "error", message: "No upstream branch to compare." };
+  return behind > 0 ? { state: "update-available", message: `${behind} new commit${behind === 1 ? "" : "s"}` } : { state: "up-to-date" };
+}
+
+/** Pulls the node's upstream when it is behind; a fast-forward only, never clobbers local edits. */
+export async function updateNode(name: string): Promise<NodeUpdateResult> {
+  const check = await checkNodeUpdate(name);
+  if (check.state !== "update-available") return check;
+  let dir: string;
+  try {
+    dir = checkedNodePath(name);
+  } catch {
+    return { state: "error", message: "Invalid node name." };
+  }
+  const pull = await git(dir, ["merge", "--ff-only", "@{u}"], 300000);
+  if (pull.code !== 0) return { state: "error", message: firstLine(pull.stderr || pull.stdout) || "Update failed." };
+  await scanNodes();
+  return { state: "updated", message: "Updated" };
+}
+

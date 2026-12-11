@@ -28,8 +28,10 @@ export {
   nodesRoot,
   nodesScanning,
   scanNodes,
+  checkNodeUpdate,
+  updateNode,
 } from "./nodes";
-export type { Node, NodeSource } from "./nodes";
+export type { Node, NodeSource, NodeUpdateResult, NodeUpdateState } from "./nodes";
 export { UpdateContext, createUpdateState, useUpdate, check as checkUpdate, download as downloadUpdate, install as installUpdate } from "../features/updater";
 export type { UpdateState } from "../features/updater";
 export type { AppUpdate } from "nsh/updater";

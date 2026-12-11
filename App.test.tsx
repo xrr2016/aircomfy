@@ -1,9 +1,10 @@
 import { expect, open, test } from "nsh/test";
 import process from "process";
 import fs from "fs/promises";
-import { cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "./src/comfy/process";
+import { applySettings, cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "./src/comfy/process";
 import { routeModelDir } from "./src/comfy/models";
 import { useWorkflow } from "./src/comfy/workflows";
+import { checkNodeUpdate, updateNode } from "./src/comfy/nodes";
 import { normalizeProxyUrl } from "./src/features/settings";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
@@ -501,6 +502,22 @@ test("routeModelDir picks the ComfyUI folder for a model file", () => {
   expect(routeModelDir("t5xxl_fp8_e4m3fn.safetensors")).toBe("text_encoders");
 });
 
+test("checkNodeUpdate flags folders that are not git checkouts", async () => {
+  const DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_node_update_test__";
+  const ROOT = `${DIR}\\ComfyUI\\custom_nodes`;
+  await fs.mkdir(`${ROOT}\\plain-node`, { recursive: true });
+  try {
+    applySettings(DIR, 8188);
+    const notGit = await checkNodeUpdate("plain-node");
+    expect(notGit.state).toBe("not-git");
+    const invalid = await checkNodeUpdate("bad/name");
+    expect(invalid.state).toBe("error");
+  } finally {
+    applySettings("", 8188);
+    await cleanTree(DIR);
+  }
+});
+
 test("useWorkflow rejects a file that is not a workflow", async () => {
   const DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_use_wf_test__";
   await fs.mkdir(DIR, { recursive: true });
@@ -567,6 +584,8 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     await app.press("id:nav-nodes");
     await app.waitFor("demo-plugin", { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("1 node");
+    expect(app.shows("text:Update all")).toBe(true);
+    expect(app.shows("text:Check")).toBe(true);
 
     // Return installs a GitHub repository without starting the server.
     await app.type("label:GitHub repository", "https://github.com/owner/new-plugin/tree/main");
