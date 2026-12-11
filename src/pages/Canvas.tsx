@@ -23,15 +23,13 @@ import {
   stop,
   webSrc,
 } from "../comfy";
-import { Models } from "./Models";
-import { Plugins } from "./Plugins";
-import { Settings } from "./Settings";
-import { Workflows } from "./Workflows";
+import { Models } from "../components/Models";
+import { Plugins } from "../components/Plugins";
+import { Settings } from "../components/Settings";
+import { Workflows } from "../components/Workflows";
 
 type TabId = "workflows" | "plugins" | "models";
 
-// Panels that open as a dialog over the canvas instead of replacing it, so the
-// user keeps the ComfyUI workspace in view while tweaking a workflow.
 const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
   { id: "workflows", label: "Workflows", icon: "workflow" },
   { id: "plugins", label: "Plugins", icon: "plug" },
@@ -298,8 +296,6 @@ export function Canvas() {
 function LogView() {
   let term: TerminalRef | undefined;
   effect(() => {
-    // Replay what's already logged (untracked: this effect must not re-run on
-    // each new line, or it would duplicate them), then stream live lines.
     for (const line of untracked(() => lines())) term?.write(line + "\r\n");
     return onLog((text) => term?.write(text));
   });
