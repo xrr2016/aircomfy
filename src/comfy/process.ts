@@ -66,7 +66,9 @@ export function cmdWithEnv(command: string[], env: Record<string, string> = chil
   const assignments = Object.entries(env);
   if (!assignments.length) return ["/c", ...command];
   const args = ["/c"];
-  for (const [name, value] of assignments) args.push("set", `${name}=${value}`, "&&");
+  // cmd.exe's `set` takes everything up to `&&` as the value, so the quoted
+  // form keeps trailing spaces (e.g. from `set X=v && ...`) out of the value.
+  for (const [name, value] of assignments) args.push("set", `"${name}=${value}"`, "&&");
   return [...args, ...command];
 }
 
