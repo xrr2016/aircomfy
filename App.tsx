@@ -63,6 +63,7 @@ mount(() => (
     title="AirComfy"
     minSize={{ width: 960, height: 720 }}
     defaultSize={{ width: 960, height: 720 }}
+    restoreBounds
   >
     <UpdateContext.Provider value={updateState}>
       <ComfyUI />

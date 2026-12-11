@@ -160,7 +160,7 @@ test("proxy addresses are validated before reaching cmd.exe", () => {
   expect(normalizeProxyUrl("127.0.0.1:99999")).toBeNull();
   expect(cmdWithEnv(["python", "main.py"]).join(" ")).toBe("/c python main.py");
   expect(cmdWithEnv(["python", "main.py"], { HTTP_PROXY: "http://127.0.0.1:7890" }).join(" ")).toBe(
-    "/c set HTTP_PROXY=http://127.0.0.1:7890 && python main.py",
+    '/c set "HTTP_PROXY=http://127.0.0.1:7890" && python main.py',
   );
 });
 
@@ -205,8 +205,8 @@ test("proxy variables reach plugin installs", async () => {
     await app.type("label:GitHub repository", "owner/repo");
     await app.press("Install");
     await app.waitUntil(() => calls.length > 0, { timeout: 10000 });
-    expect(calls[0].join(" ")).toContain("set HTTP_PROXY=http://127.0.0.1:7890");
-    expect(calls[0].join(" ")).toContain("set NO_PROXY=127.0.0.1,localhost,::1");
+    expect(calls[0].join(" ")).toContain('set "HTTP_PROXY=http://127.0.0.1:7890"');
+    expect(calls[0].join(" ")).toContain('set "NO_PROXY=127.0.0.1,localhost,::1"');
   } finally {
     await cleanTree(PROXY_DIR);
   }
@@ -216,9 +216,9 @@ test("launch env carries the proxy and keeps localhost off it", () => {
   proxyUrl.set("http://127.0.0.1:7890");
   proxyEnabled.set(true);
   const command = cmdWithEnv(["python", "ComfyUI\\main.py"], launchEnv()).join(" ");
-  expect(command).toContain("set HF_ENDPOINT=https://hf-mirror.com");
-  expect(command).toContain("set HTTP_PROXY=http://127.0.0.1:7890");
-  expect(command).toContain("set NO_PROXY=127.0.0.1,localhost,::1");
+  expect(command).toContain('set "HF_ENDPOINT=https://hf-mirror.com"');
+  expect(command).toContain('set "HTTP_PROXY=http://127.0.0.1:7890"');
+  expect(command).toContain('set "NO_PROXY=127.0.0.1,localhost,::1"');
   expect(command).toContain("ComfyUI\\main.py");
   hfMirror.set(false);
   proxyEnabled.set(false);

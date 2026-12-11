@@ -10,10 +10,10 @@ type Props = {
 
 export function StatusBar(props: Props) {
   return (
-    <View class="flex items-center gap-2">
+    <View class="flex items-center gap-2 bg-black">
       <Button
         icon="terminal"
-        size="sm"
+        size="mini"
         variant={props.showLog() ? "secondary" : "ghost"}
         onPress={() => props.showLog.set(!props.showLog())}
       >

@@ -21,7 +21,7 @@ type Props = {
 
 export function ComfyControls(props: Props) {
   return (
-    <View class="grid grid-cols-3 items-center">
+    <View class="grid grid-cols-3 items-center bg-black">
       <View class="justify-self-start flex items-center">
         <Button
           icon="sync"

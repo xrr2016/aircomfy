@@ -5,17 +5,33 @@ import { KubaiIcon } from "./icons";
 import type { KubaiName } from "./kubai";
 
 type Variant = "primary" | "secondary" | "ghost" | "outline" | "danger";
-type Size = "sm" | "md";
+type Size = "sm" | "md" | "mini";
 
 const VARIANT_CLASSES: Record<Variant, { root: string; label: string }> = {
-  primary: { root: "bg-primary hover:bg-primary/90 active:bg-primary/80", label: "text-primary-foreground" },
-  secondary: { root: "bg-secondary hover:bg-secondary/80 active:bg-secondary/70", label: "text-secondary-foreground" },
-  ghost: { root: "bg-transparent hover:bg-muted active:bg-muted/70", label: "text-foreground" },
-  outline: { root: "bg-transparent border border-border hover:bg-muted active:bg-muted/70", label: "text-foreground" },
-  danger: { root: "bg-destructive hover:bg-destructive/90 active:bg-destructive/80", label: "text-white" },
+  primary: {
+    root: "bg-primary hover:bg-primary/90 active:bg-primary/80",
+    label: "text-primary-foreground",
+  },
+  secondary: {
+    root: "bg-secondary hover:bg-secondary/80 active:bg-secondary/70",
+    label: "text-secondary-foreground",
+  },
+  ghost: {
+    root: "bg-transparent hover:bg-muted active:bg-muted/70",
+    label: "text-foreground",
+  },
+  outline: {
+    root: "bg-transparent border border-border hover:bg-muted active:bg-muted/70",
+    label: "text-foreground",
+  },
+  danger: {
+    root: "bg-destructive hover:bg-destructive/90 active:bg-destructive/80",
+    label: "text-white",
+  },
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
+  mini: "h4 gap-1 px-1",
   sm: "h-7 gap-1.5 px-2.5",
   md: "h-8 gap-2 px-3.5",
 };
@@ -40,7 +56,9 @@ export function Button(props: {
       testID={props.testID}
       class={`flex-row items-center justify-center rounded-(--radius) transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-40 disabled:hover:bg-transparent ${v.root} ${SIZE_CLASSES[props.size ?? "md"]} ${props.class ?? ""}`}
     >
-      {props.icon && <KubaiIcon name={props.icon} size={props.size === "sm" ? 14 : 16} />}
+      {props.icon && (
+        <KubaiIcon name={props.icon} size={props.size === "sm" ? 14 : 16} />
+      )}
       <Text class={`text-sm font-medium ${v.label}`}>{props.children}</Text>
     </ButtonBase>
   );
