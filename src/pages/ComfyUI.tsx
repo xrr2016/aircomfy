@@ -2,40 +2,26 @@ import { effect, signal, Text, untracked, View, WebView, openUrl } from "nsh";
 import type { WebViewRef } from "nsh";
 import { Dialog, Sheet, Terminal } from "nsh/base";
 import type { TerminalRef } from "nsh/base";
-import { Badge, Button, IconButton, KubaiIcon } from "../ui";
-import type { KubaiName } from "../ui";
+import { Button, KubaiIcon } from "../ui";
 import {
-  canRestart,
   canStart,
-  canStop,
   chooseComfyDir,
   comfyDir,
   dirCheck,
   lines,
   onLog,
-  queueLabel,
-  queueProgress,
-  queueRunning,
-  restart,
   saveSettings,
-  serverUrl,
   start,
-  stop,
   webSrc,
 } from "../comfy";
+import { ComfyControls } from "../components/ComfyControls";
+import type { TabId } from "../components/ComfyControls";
+import { NAV } from "../components/ComfyControls";
 import { Models } from "../components/Models";
+import { StatusBar } from "../components/StatusBar";
 import { Plugins } from "../components/Plugins";
 import { Settings } from "../components/Settings";
-import { UpdateBar } from "../components/UpdateBar";
 import { Workflows } from "../components/Workflows";
-
-type TabId = "workflows" | "plugins" | "models";
-
-const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
-  { id: "workflows", label: "Workflows", icon: "workflow" },
-  { id: "plugins", label: "Plugins", icon: "plug" },
-  { id: "models", label: "Models", icon: "folder" },
-];
 
 const ROUTE_EXTERNAL = `(function () {
   function post(url) {
@@ -58,7 +44,7 @@ const ROUTE_EXTERNAL = `(function () {
   }, true);
 })();`;
 
-export function Canvas() {
+export function ComfyUI() {
   let web: WebViewRef | null = null;
   const showLog = signal(false);
   const dirInvalid = signal(false);
@@ -78,79 +64,12 @@ export function Canvas() {
 
   return (
     <View class="flex-1 flex-col gap-2 p-2">
-      <View class="flex">
-        <View class="w-60 flex">
-          <Button
-            icon="sync"
-            variant="secondary"
-            onPress={restart}
-            disabled={!canRestart()}
-          >
-            Restart
-          </Button>
-          <Button
-            icon={canStop() ? "stop-inverse" : "stop"}
-            variant={canStop() ? "danger" : "ghost"}
-            onPress={stop}
-            disabled={!canStop()}
-          >
-            Stop
-          </Button>
-          <Button
-            icon="sync"
-            size="sm"
-            variant="secondary"
-            onPress={() => web?.reload()}
-            disabled={blank()}
-          >
-            Refresh
-          </Button>
-        </View>
-
-        <View
-          class="flex justify-center gap-1 flex-1"
-          accessibilityLabel="Sections"
-        >
-          {NAV.map((t) => (
-            <Button
-              icon={t.icon}
-              size="sm"
-              variant={openPanel() === t.id ? "secondary" : "ghost"}
-              onPress={() => openPanel.set(openPanel() === t.id ? null : t.id)}
-              accessibilityLabel={t.label}
-              testID={`nav-${t.id}`}
-            >
-              {t.label}
-            </Button>
-          ))}
-        </View>
-
-        <View class="w-40">
-          <IconButton
-            icon="settings"
-            label="Settings"
-            selected={showSettings()}
-            onPress={() => showSettings.set(!showSettings())}
-            testID="nav-settings"
-          />
-        </View>
-      </View>
-
-      {queueRunning() && (
-        <View class="flex-row items-center gap-2">
-          <Badge tone="warning">{queueLabel() || "running"}</Badge>
-          {queueProgress() !== null && (
-            <View class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-              <View
-                class="h-full rounded-full bg-primary transition-all duration-150"
-                style={{
-                  width: `${Math.round((queueProgress() ?? 0) * 100)}%`,
-                }}
-              />
-            </View>
-          )}
-        </View>
-      )}
+      <ComfyControls
+        openPanel={openPanel}
+        showSettings={showSettings}
+        onRefresh={() => web?.reload()}
+        refreshDisabled={blank()}
+      />
 
       <View class="flex-1 overflow-hidden bg-card">
         <WebView
@@ -207,19 +126,7 @@ export function Canvas() {
         )}
       </View>
 
-      <View class="flex items-center gap-2">
-        <Button
-          icon="terminal"
-          size="sm"
-          variant={showLog() ? "secondary" : "ghost"}
-          onPress={() => showLog.set(!showLog())}
-        >
-          Log
-        </Button>
-        <Text class="text-xs text-muted-foreground">{serverUrl()}</Text>
-        <View class="flex-1" />
-        <UpdateBar />
-      </View>
+      <StatusBar showLog={showLog} />
 
       <Sheet
         side="left"

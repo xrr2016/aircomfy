@@ -1,5 +1,5 @@
 import { effect, mount, untracked } from "nsh";
-import { Tray } from "nsh/desktop";
+import { Tray, Window } from "nsh/desktop";
 import {
   canRestart,
   canStart,
@@ -13,7 +13,7 @@ import {
   stop,
   UpdateContext,
 } from "./src/comfy";
-import { Canvas } from "./src/pages/Canvas";
+import { ComfyUI } from "./src/pages/ComfyUI";
 
 const updateState = createUpdateState();
 
@@ -58,7 +58,13 @@ effect(() => {
 });
 
 mount(() => (
-  <UpdateContext.Provider value={updateState}>
-    <Canvas />
-  </UpdateContext.Provider>
+  <Window
+    id="main"
+    title="AirComfy"
+    defaultSize={{ width: 1280, height: 800 }}
+  >
+    <UpdateContext.Provider value={updateState}>
+      <ComfyUI />
+    </UpdateContext.Provider>
+  </Window>
 ));
