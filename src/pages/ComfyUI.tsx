@@ -52,7 +52,8 @@ export function ComfyUI() {
   const openPanel = signal<TabId | null>(null);
   const showSettings = signal(false);
   const blank = () => webSrc() === "about:blank";
-  const booting = () => blank() && (status() === "starting" || status() === "error");
+  const booting = () =>
+    blank() && (status() === "starting" || status() === "error");
 
   async function pickComfyDir() {
     if (!(await chooseComfyDir())) return;
@@ -65,7 +66,7 @@ export function ComfyUI() {
   }
 
   return (
-    <View class="flex-1 flex-col p-2">
+    <View class="flex-1 flex-col">
       <ComfyControls
         openPanel={openPanel}
         showSettings={showSettings}
@@ -73,7 +74,7 @@ export function ComfyUI() {
         refreshDisabled={blank()}
       />
 
-      <View class="flex-1 overflow-hidden bg-muted">
+      <View class="flex-1 overflow-hidden bg-muted p-2">
         <WebView
           ref={(r) => {
             web = r;

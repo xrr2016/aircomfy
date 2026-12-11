@@ -10,7 +10,7 @@ type Props = {
 
 export function StatusBar(props: Props) {
   return (
-    <View class="flex items-center gap-2 bg-black">
+    <View class="flex items-center gap-2">
       <Button
         icon="terminal"
         size="mini"
