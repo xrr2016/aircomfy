@@ -31,7 +31,6 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content nsh.json -Raw | ConvertFrom-Json).version
-          Rename-Item .nsh/out/AirComfy.zip "AirComfy-$v-windows-x86_64.zip"
           if (Test-Path .nsh/out/AirComfy-setup.exe) {
             Rename-Item .nsh/out/AirComfy-setup.exe "AirComfy-$v-setup.exe"
           }
