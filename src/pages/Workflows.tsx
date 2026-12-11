@@ -141,7 +141,7 @@ export function Workflows(props: { active: () => boolean }) {
             <Text class="flex-1 text-sm font-semibold text-foreground" style={{ numberOfLines: 1 }}>
               {detail()?.name ?? ""}
             </Text>
-            <Button size="sm" variant="ghost" onPress={() => detail.set(null)}>
+            <Button size="sm" variant="ghost" onPress={() => detail.set(null)} testID="workflow-detail-close">
               Close
             </Button>
           </View>

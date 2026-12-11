@@ -66,7 +66,7 @@ test("settings chooses the ComfyUI directory", async () => {
   });
   try {
     await app.waitFor("Canvas");
-    await app.press("Settings");
+    await app.press("id:nav-settings");
     await app.waitFor("not checked");
     expect(app.accessibility("label:ComfyUI install path")?.value ?? "").not.toContain(
       "D:\\Programs\\ComfyUI_windows_portable",
@@ -124,7 +124,7 @@ test("proxy addresses are validated before reaching cmd.exe", () => {
 
 test("proxy setting saves the address and rejects an unsafe one", async () => {
   const app = await open("./App.tsx", { platform: "windows", width: 1280 });
-  await app.press("Settings");
+  await app.press("id:nav-settings");
   await app.type("label:Proxy address", "127.0.0.1:7890");
   await app.press("label:Enable proxy");
   await app.waitUntil(() => {
@@ -159,7 +159,7 @@ test("proxy variables reach plugin installs", async () => {
     },
   });
   try {
-    await app.press("Plugins");
+    await app.press("id:nav-plugins");
     await app.type("label:GitHub repository", "owner/repo");
     await app.press("Install");
     await app.waitUntil(() => calls.length > 0, { timeout: 10000 });
@@ -196,7 +196,7 @@ test("models scan lists groups", async () => {
   });
   try {
     await app.waitFor("Canvas");
-    await app.press("Models");
+    await app.press("id:nav-models");
     await app.press("Rescan");
     await app.wait(1500);
     const texts = app.texts().join(" ");
@@ -224,7 +224,7 @@ test("model search lists HF results and opens or downloads a weight", async () =
       },
     },
   });
-  await app.press("Models");
+  await app.press("id:nav-models");
   await app.type("label:Model name", "seedvr2");
   await app.press("Search");
   await app.waitFor("numz/SeedVR2_comfyUI");
@@ -266,7 +266,7 @@ test("model search switches to ModelScope and submits with Return", async () => 
       },
     },
   });
-  await app.press("Models");
+  await app.press("id:nav-models");
   await app.press("ModelScope");
   await app.type("label:Model name", "seedvr2");
   await app.submit("label:Model name");
@@ -294,7 +294,7 @@ test("model search reports a repository without a weight file and clears", async
       },
     },
   });
-  await app.press("Models");
+  await app.press("id:nav-models");
   await app.type("label:Model name", "readme-only");
   await app.press("Search");
   await app.waitFor("org/readme-only");
@@ -326,15 +326,15 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
     storage: { "settings.v1": JSON.stringify({ comfyDir: WF_DIR, port: 8188 }) },
   });
   try {
-    await app.press("Workflows");
+    await app.press("id:nav-workflows");
     await app.waitFor("demo.json", { timeout: 10000 });
     expect(app.texts()).toContain("1 workflows");
 
     // View opens the panel with the workflow's size and node count.
     await app.press("View >> nth=0");
-    await app.waitFor("Close");
+    await app.waitFor("id:workflow-detail-close");
     expect(app.texts().join(" ")).toContain("2 nodes");
-    await app.press("Close");
+    await app.press("id:workflow-detail-close");
 
     // Import copies the picked workflow into the folder.
     app.onPick(() => [
@@ -384,7 +384,7 @@ test("workflow page imports dropped JSON files", async () => {
     storage: comfyStorage(WF_DROP_DIR),
   });
   try {
-    await app.press("Workflows");
+    await app.press("id:nav-workflows");
     await app.waitFor("No workflows", { timeout: 10000 });
     await app.dropFiles("text:No workflows", [
       `file:///${WF_DROP_DIR.replace(/\\/g, "/")}/dropped.json`,
@@ -413,7 +413,7 @@ test("workflow page rejects dropped files on a Chinese path", async () => {
     storage: comfyStorage(DROP_CN_DIR),
   });
   try {
-    await app.press("Workflows");
+    await app.press("id:nav-workflows");
     await app.waitFor("No workflows", { timeout: 10000 });
     await app.dropFiles("text:No workflows", ["file:///D:/BaiduNetdiskDownload/第6节 wan2.2文生视频/Wan2.2文生视频.json"]);
     await app.waitFor("请传入没有中文路径的工作流文件", { timeout: 10000 });
@@ -454,9 +454,11 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
     },
   });
   try {
-    await app.press("Plugins");
+    await app.press("id:nav-plugins");
     await app.waitFor("demo-plugin", { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("1 plugin");
+    await app.press("id:dialog-plugins-close");
+    await app.waitUntil(() => !app.texts().includes("Import ZIP"), { timeout: 5000 });
     await app.press("id:nav-canvas");
     expect(app.enabled("Start")).toBe(true);
     await app.press("id:nav-plugins");
@@ -515,7 +517,7 @@ test("plugin page rejects a non-GitHub source", async () => {
       },
     },
   });
-  await app.press("Plugins");
+  await app.press("id:nav-plugins");
   await app.type("label:GitHub repository", "https://example.com/owner/repo");
   await app.press("Install");
   await app.waitFor("Enter owner/repo or a GitHub URL.");
