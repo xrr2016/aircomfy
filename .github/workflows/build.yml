@@ -25,30 +25,15 @@ jobs:
         shell: pwsh
         run: nsh package --target windows
 
-      - name: Version artifacts
+      - name: Finalize artifacts
         shell: pwsh
         run: |
           $v = (Get-Content nsh.json -Raw | ConvertFrom-Json).version
-          Write-Host "Files before rename:"
-          Get-ChildItem .nsh/out -File | ForEach-Object { Write-Host $_.Name }
-          $zip = Get-ChildItem ".nsh/out/AirComfy*.zip" -File | Select-Object -First 1
-          if ($zip) {
-            Rename-Item $zip.FullName "AirComfy-$v-windows-x86_64.zip"
+          Rename-Item .nsh/out/AirComfy.zip "AirComfy-$v-windows-x86_64.zip"
+          if (Test-Path .nsh/out/AirComfy-setup.exe) {
+            Rename-Item .nsh/out/AirComfy-setup.exe "AirComfy-$v-setup.exe"
           }
-          $setup = Get-ChildItem ".nsh/out/*setup*.exe" -File | Select-Object -First 1
-          if ($setup) {
-            Rename-Item $setup.FullName "AirComfy-$v-setup.exe"
-          }
-          Write-Host "Files after rename:"
-          Get-ChildItem .nsh/out -File | ForEach-Object { Write-Host $_.Name }
-
-      - name: Update manifest
-        shell: pwsh
-        run: |
-          $tag = "${{ github.ref_name }}"
-          $zip = Get-ChildItem ".nsh/out/AirComfy-*-windows-x86_64.zip" -File | Select-Object -First 1
-          if (-not $zip) { Write-Error "No zip file found"; exit 1 }
-          nsh update-manifest $zip.FullName --base-url "https://github.com/xrr2016/aircomfy/releases/download/$tag" -o .nsh/out
+          nsh update-manifest ".nsh/out/AirComfy-$v-windows-x86_64.zip" --base-url "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}" -o .nsh/out
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
