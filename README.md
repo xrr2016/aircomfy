@@ -38,6 +38,7 @@
 - **Model browser & download** — search and pull weights from Hugging Face, `hf-mirror.com`, ModelScope and Gitcode, straight into your ComfyUI folders.
 - **Node manager** — install custom nodes from a GitHub repo (with branch), a `.zip`, or a local folder; enable and disable them on demand.
 - **Workflow library** — scan, import, preview and delete your saved workflows.
+- **Prompt library** — create, edit, delete and one-click copy reusable prompts.
 - **Network-friendly** — optional HTTP proxy and a Hugging Face mirror toggle (`HF_ENDPOINT`) for when the original host is unreachable.
 - **Auto update** — checks GitHub Releases for new versions and installs them in place.
 
@@ -140,8 +141,8 @@ AirComfy is written in TypeScript with [NSH](https://nsh.dev), a desktop framewo
 - [`models.ts`](src/comfy/models.ts) & [`modelSearch.ts`](src/comfy/modelSearch.ts) — scan local models and search remote sources.
 - [`nodes.ts`](src/comfy/nodes.ts) — install and manage custom nodes.
 - [`workflows.ts`](src/comfy/workflows.ts) — manage the workflow library.
-- [`settings.ts`](src/comfy/settings.ts) — persist directory, port, proxy and mirror choices.
-- [`updater.ts`](src/comfy/updater.ts) — check for and install app updates.
+- [`settings.ts`](src/features/settings.ts) — persist directory, port, proxy and mirror choices.
+- [`updater.ts`](src/features/updater.ts) — check for and install app updates.
 
 ---
 
