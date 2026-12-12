@@ -15,6 +15,8 @@ export {
 export type { ModelHit, ModelSource } from "./modelSearch";
 export { workflows, wfScanning, wfError, workflowsRoot, scanWorkflows, importWorkflows, importDroppedWorkflows, deleteWorkflow, readWorkflow, useWorkflow } from "./workflows";
 export type { WorkflowFile, WorkflowDetail, WorkflowDrop, UseWorkflowResult } from "./workflows";
+export { outputs, outputsScanning, outputsError, outputsRoot, scanOutputs, deleteOutput, IMAGE_EXT } from "./outputs";
+export type { OutputFile } from "./outputs";
 export { setWebView } from "./webview";
 export {
   deleteNode,

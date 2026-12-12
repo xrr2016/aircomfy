@@ -52,62 +52,64 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
 
   return (
     <View class="flex-1 px-2">
-      {blank() ? (
-        <View class="flex-1 items-center justify-center gap-3 rounded-xl bg-white shadow-md">
-          <Button
-            icon="power"
-            variant={canStart() ? "primary" : "secondary"}
-            onPress={start}
-            disabled={!canStart()}
-          >
-            Start
-          </Button>
-          <Text class="text-sm text-muted-foreground">
-            {comfyDir() || "Choose the ComfyUI folder to get started"}
-          </Text>
-          {!comfyDir() && (
+      <View class="flex-1 rounded bg-white shadow-md">
+        {blank() ? (
+          <View class="flex-1 items-center justify-center gap-3">
             <Button
-              icon="folder-open"
-              variant="primary"
-              onPress={() => void pickComfyDir()}
+              icon="power"
+              variant={canStart() ? "primary" : "secondary"}
+              onPress={start}
+              disabled={!canStart()}
             >
-              Choose ComfyUI folder
+              Start
             </Button>
-          )}
-          {!comfyDir() && dirInvalid() && (
-            <Text class="text-xs text-destructive">
-              That folder has no python_embeded\python.exe or ComfyUI\main.py
+            <Text class="text-sm text-muted-foreground">
+              {comfyDir() || "Choose the ComfyUI folder to get started"}
             </Text>
-          )}
-          {booting() && (
-            <View class="h-48 w-170">
-              <LogView />
-            </View>
-          )}
-        </View>
-      ) : (
-        <WebView
-          ref={props.onRef}
-          src={webSrc()}
-          class="flex-1 rounded-xl bg-white shadow-md"
-          injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
-          onMessage={(e) => {
-            try {
-              const msg = JSON.parse(e.data);
-              if (
-                msg?.type === "open-external" &&
-                typeof msg.url === "string" &&
-                /^https?:\/\//i.test(msg.url)
-              ) {
-                void openUrl(msg.url);
+            {!comfyDir() && (
+              <Button
+                icon="folder-open"
+                variant="primary"
+                onPress={() => void pickComfyDir()}
+              >
+                Choose ComfyUI folder
+              </Button>
+            )}
+            {!comfyDir() && dirInvalid() && (
+              <Text class="text-xs text-destructive">
+                That folder has no python_embeded\python.exe or ComfyUI\main.py
+              </Text>
+            )}
+            {booting() && (
+              <View class="h-48 w-170">
+                <LogView />
+              </View>
+            )}
+          </View>
+        ) : (
+          <WebView
+            ref={props.onRef}
+            src={webSrc()}
+            class="flex-1  overflow-hidden"
+            injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
+            onMessage={(e) => {
+              try {
+                const msg = JSON.parse(e.data);
+                if (
+                  msg?.type === "open-external" &&
+                  typeof msg.url === "string" &&
+                  /^https?:\/\//i.test(msg.url)
+                ) {
+                  void openUrl(msg.url);
+                }
+              } catch {
+                // not our message
               }
-            } catch {
-              // not our message
-            }
-          }}
-          onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
-        ></WebView>
-      )}
+            }}
+            onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
+          ></WebView>
+        )}
+      </View>
     </View>
   );
 }

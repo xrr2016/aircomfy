@@ -3,13 +3,14 @@ import { Button } from "../ui";
 import type { KubaiName } from "../ui";
 import { canRestart, restart } from "../comfy";
 
-export type TabId = "workflows" | "nodes" | "models" | "prompts";
+export type TabId = "workflows" | "nodes" | "models" | "prompts" | "outputs";
 
 export const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
   { id: "workflows", label: "Workflows", icon: "workflow" },
   { id: "nodes", label: "Nodes", icon: "plug" },
   { id: "models", label: "Models", icon: "folder" },
   { id: "prompts", label: "Prompts", icon: "save" },
+  { id: "outputs", label: "Outputs", icon: "download" },
 ];
 
 type Props = {

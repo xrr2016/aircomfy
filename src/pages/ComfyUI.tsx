@@ -14,6 +14,7 @@ import { Nodes } from "../components/Nodes";
 import { Prompts } from "../components/Prompts";
 import { Settings } from "../components/Settings";
 import { Workflows } from "../components/Workflows";
+import { Outputs } from "../components/Outputs";
 
 export function ComfyUI() {
   let web: WebViewRef | null = null;
@@ -104,6 +105,7 @@ export function ComfyUI() {
           )}
           {openPanel() === t.id && t.id === "models" && <Models />}
           {openPanel() === t.id && t.id === "prompts" && <Prompts />}
+          {openPanel() === t.id && t.id === "outputs" && <Outputs />}
         </Dialog>
       ))}
     </View>
