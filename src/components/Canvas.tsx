@@ -51,9 +51,9 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
   }
 
   return (
-    <View class="flex-1 overflow-hidden p-2">
+    <View class="flex-1 px-2">
       {blank() ? (
-        <View class="flex-1 items-center justify-center gap-3 rounded-xl bg-white shadow-sm">
+        <View class="flex-1 items-center justify-center gap-3 rounded-xl bg-white shadow-md">
           <Button
             icon="power"
             variant={canStart() ? "primary" : "secondary"}
@@ -89,7 +89,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
         <WebView
           ref={props.onRef}
           src={webSrc()}
-          class="flex-1 border rounded-xl bg-white shadow-sm"
+          class="flex-1 rounded-xl bg-white shadow-md"
           injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
           onMessage={(e) => {
             try {

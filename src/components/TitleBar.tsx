@@ -44,14 +44,14 @@ type Props = {
 export function TitleBar(props: Props) {
   return (
     <TitleBarBase class="select-none px-3" style={{ height: 32 }}>
-      <View class="grid w-full grid-cols-3 items-center">
-        <View class="flex-row items-center gap-2">
+      <View class="grid w-full grid-cols-3 items-center" style={{ height: 32 }}>
+        <View class="h-full flex-row items-center gap-2">
           <AppMark />
           <Text class="text-sm font-medium text-foreground">AirComfy</Text>
         </View>
 
         <View
-          class="justify-self-center flex-row items-center gap-1"
+          class="h-full justify-self-center flex-row items-center gap-1"
           accessibilityLabel="Sections"
         >
           {NAV.map((t) => (
@@ -71,7 +71,7 @@ export function TitleBar(props: Props) {
         </View>
 
         <View
-          class="justify-self-end flex-row items-center"
+          class="h-full justify-self-end flex-row items-center"
           style={{ paddingRight: 150 }}
         >
           <ButtonBase

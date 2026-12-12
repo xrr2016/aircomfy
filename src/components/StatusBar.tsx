@@ -14,7 +14,7 @@ type Props = {
 export function StatusBar(props: Props) {
   return (
     <View class="grid grid-cols-3 items-center  px-2 h-6">
-      <View class="justify-self-start flex-row items-center gap-2">
+      <View class="h-full justify-self-start flex-row items-center gap-2">
         <Button
           icon="terminal"
           size="mini"
@@ -39,14 +39,14 @@ export function StatusBar(props: Props) {
         <Text class="text-xs text-muted-foreground">{serverUrl()}</Text>
       </View>
 
-      <View class="justify-self-center">
+      <View class="h-full justify-self-center flex-row items-center">
         <ComfyControls
           onRefresh={props.onRefresh}
           refreshDisabled={props.refreshDisabled}
         />
       </View>
 
-      <View class="justify-self-end">
+      <View class="h-full justify-self-end flex-row items-center">
         <UpdateBar />
       </View>
     </View>
