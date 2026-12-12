@@ -37,7 +37,8 @@ const ROUTE_EXTERNAL = `(function () {
 export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
   const dirInvalid = signal(false);
   const blank = () => webSrc() === "about:blank";
-  const booting = () => blank() && (status() === "starting" || status() === "error");
+  const booting = () =>
+    blank() && (status() === "starting" || status() === "error");
 
   async function pickComfyDir() {
     if (!(await chooseComfyDir())) return;
@@ -50,11 +51,11 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
   }
 
   return (
-    <View class="flex-1 overflow-hidden bg-muted p-2">
+    <View class="flex-1 overflow-hidden p-2">
       <WebView
         ref={props.onRef}
         src={webSrc()}
-        class="flex-1 border rounded"
+        class="flex-1 border rounded-xl bg-white"
         injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
         onMessage={(e) => {
           try {
@@ -73,7 +74,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
         onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
       ></WebView>
       {blank() && (
-        <View class="absolute inset-0 items-center justify-center gap-3 bg-muted">
+        <View class="absolute inset-0 items-center justify-center gap-3 rounded-xl bg-white">
           <Button
             icon="power"
             variant={canStart() ? "primary" : "secondary"}

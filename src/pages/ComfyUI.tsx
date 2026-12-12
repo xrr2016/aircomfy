@@ -3,9 +3,9 @@ import type { WebViewRef } from "nsh";
 import { Dialog, Sheet } from "nsh/base";
 import { IconButton, KubaiIcon } from "../ui";
 import { webSrc, setWebView } from "../comfy";
-import { ComfyControls } from "../components/ComfyControls";
 import type { TabId } from "../components/ComfyControls";
 import { NAV } from "../components/ComfyControls";
+import { TitleBar } from "../components/TitleBar";
 import { Canvas } from "../components/Canvas";
 import { LogView } from "../components/LogView";
 import { Models } from "../components/Models";
@@ -23,12 +23,7 @@ export function ComfyUI() {
 
   return (
     <View class="flex-1 flex-col">
-      <ComfyControls
-        openPanel={openPanel}
-        showSettings={showSettings}
-        onRefresh={() => web?.reload()}
-        refreshDisabled={blank()}
-      />
+      <TitleBar openPanel={openPanel} showSettings={showSettings} />
 
       <Canvas
         onRef={(r) => {
@@ -37,16 +32,20 @@ export function ComfyUI() {
         }}
       />
 
-      <StatusBar showLog={showLog} />
+      <StatusBar
+        showLog={showLog}
+        onRefresh={() => web?.reload()}
+        refreshDisabled={blank()}
+      />
 
       <Sheet
-        side="left"
+        side="bottom"
         open={showLog()}
         onOpenChange={(e) => showLog.set(e.open)}
-        accessibilityLabel="Log"
-        popupClass="w-106 border-l border-border bg-card p-4"
+        accessibilityLabel="Terminal"
+        popupClass="h-80 w-full flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-4"
       >
-        <Text class="mb-2 text-sm font-semibold text-foreground">Log</Text>
+        <Text class="mb-2 text-sm font-semibold text-foreground">Terminal</Text>
         <LogView />
       </Sheet>
 

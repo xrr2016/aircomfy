@@ -647,7 +647,7 @@ test("node page rejects a non-GitHub source", async () => {
 // CI 没有本机 ComfyUI 可启动，真实启动测试只在本地跑
 const liveBoot = process.env.CI === "true" ? test.skip : test;
 
-liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
+liveBoot("start boots ComfyUI to ready", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
     width: 1280,
@@ -660,10 +660,8 @@ liveBoot("start boots ComfyUI to ready, stop ends it", async () => {
   await app.waitFor("ready", { timeout: 120000 });
   // The log lives in a side drawer now; open it, and the Terminal shows the
   // server's startup output (its cells are not in texts(), so check the node).
-  await app.press("Log");
+  await app.press("Terminal");
   await app.waitUntil(() => app.accessibility("label:ComfyUI output") !== null, { timeout: 10000 });
-  await app.press("Stop");
-  // The badge shows the raw status only while running; when the server stops
-  // it reads "off" (and the WebView falls back to its blank overlay).
-  await app.waitFor("off");
+  // Stop now lives in the tray menu, not the status bar, so the harness can no
+  // longer press it; the host tears the server down when the app closes.
 }, 180000);
