@@ -48,6 +48,43 @@ test("app opens with the sections", async () => {
   expect(app.texts()).not.toContain("D:\\Programs\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes");
 });
 
+test("prompts can be created, edited, and deleted", async () => {
+  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  await app.waitFor("Start");
+  await app.press("id:nav-prompts");
+  await app.waitFor("id:prompt-new");
+
+  // Create.
+  await app.press("id:prompt-new");
+  await app.waitFor("label:Prompt title");
+  await app.type("label:Prompt title", "My prompt");
+  await app.paste("label:Prompt content", { text: "A test prompt body" });
+  expect(app.value("label:Prompt content")).toBe("A test prompt body");
+  await app.press("id:prompt-save");
+  await app.waitFor("My prompt");
+  expect(app.texts()).toContain("A test prompt body");
+
+  // Copy puts the content on the clipboard and confirms.
+  await app.press("Copy >> nth=0");
+  await app.waitFor("Copied");
+
+  // Read + update.
+  await app.press("Edit >> nth=0");
+  await app.waitFor("label:Prompt title");
+  await app.clear("label:Prompt title");
+  await app.type("label:Prompt title", "Renamed prompt");
+  await app.clear("label:Prompt content");
+  await app.paste("label:Prompt content", { text: "Updated body" });
+  await app.press("id:prompt-save");
+  await app.waitFor("Renamed prompt");
+  expect(app.texts()).toContain("Updated body");
+
+  // Delete.
+  app.onDialog(() => "Delete");
+  await app.press("Delete >> nth=0");
+  await app.waitUntil(() => !app.texts().includes("Renamed prompt"), { timeout: 10000 });
+});
+
 test("the app checks for updates on launch and offers the install at the bottom", async () => {
   const checks: number[] = [];
   const downloads: number[] = [];

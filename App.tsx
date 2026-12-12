@@ -14,11 +14,16 @@ import {
   UpdateContext,
 } from "./src/comfy";
 import { ComfyUI } from "./src/pages/ComfyUI";
+import { loadPrompts } from "./src/features/prompts";
 
 const updateState = createUpdateState();
 
 effect(() => {
   void loadSettings();
+});
+
+effect(() => {
+  void loadPrompts();
 });
 
 effect(() => {

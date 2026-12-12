@@ -11,6 +11,7 @@ import { LogView } from "../components/LogView";
 import { Models } from "../components/Models";
 import { StatusBar } from "../components/StatusBar";
 import { Nodes } from "../components/Nodes";
+import { Prompts } from "../components/Prompts";
 import { Settings } from "../components/Settings";
 import { Workflows } from "../components/Workflows";
 
@@ -102,6 +103,7 @@ export function ComfyUI() {
             <Nodes active={() => openPanel() === "nodes"} />
           )}
           {openPanel() === t.id && t.id === "models" && <Models />}
+          {openPanel() === t.id && t.id === "prompts" && <Prompts />}
         </Dialog>
       ))}
     </View>

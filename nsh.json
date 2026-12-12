@@ -65,6 +65,7 @@
     },
     "application": true,
     "picker": true,
+    "clipboard": true,
     "windows": {
       "kinds": [
         "normal"
