@@ -52,29 +52,8 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
 
   return (
     <View class="flex-1 overflow-hidden p-2">
-      <WebView
-        ref={props.onRef}
-        src={webSrc()}
-        class="flex-1 border rounded-xl bg-white"
-        injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
-        onMessage={(e) => {
-          try {
-            const msg = JSON.parse(e.data);
-            if (
-              msg?.type === "open-external" &&
-              typeof msg.url === "string" &&
-              /^https?:\/\//i.test(msg.url)
-            ) {
-              void openUrl(msg.url);
-            }
-          } catch {
-            // not our message
-          }
-        }}
-        onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
-      ></WebView>
-      {blank() && (
-        <View class="absolute inset-0 items-center justify-center gap-3 rounded-xl bg-white">
+      {blank() ? (
+        <View class="flex-1 items-center justify-center gap-3 rounded-xl bg-white shadow-sm">
           <Button
             icon="power"
             variant={canStart() ? "primary" : "secondary"}
@@ -106,6 +85,28 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
             </View>
           )}
         </View>
+      ) : (
+        <WebView
+          ref={props.onRef}
+          src={webSrc()}
+          class="flex-1 border rounded-xl bg-white shadow-sm"
+          injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
+          onMessage={(e) => {
+            try {
+              const msg = JSON.parse(e.data);
+              if (
+                msg?.type === "open-external" &&
+                typeof msg.url === "string" &&
+                /^https?:\/\//i.test(msg.url)
+              ) {
+                void openUrl(msg.url);
+              }
+            } catch {
+              // not our message
+            }
+          }}
+          onError={(e) => console.log(`[web] ${e.code ?? ""} ${e.message}`)}
+        ></WebView>
       )}
     </View>
   );

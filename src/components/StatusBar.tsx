@@ -13,16 +13,14 @@ type Props = {
 
 export function StatusBar(props: Props) {
   return (
-    <View class="grid grid-cols-3 items-center bg-muted px-2 h-6">
+    <View class="grid grid-cols-3 items-center  px-2 h-6">
       <View class="justify-self-start flex-row items-center gap-2">
         <Button
           icon="terminal"
           size="mini"
           variant={props.showLog() ? "secondary" : "ghost"}
           onPress={() => props.showLog.set(!props.showLog())}
-        >
-          Terminal
-        </Button>
+        ></Button>
         {queueRunning() && (
           <View class="flex-row items-center gap-2">
             <Badge tone="warning">{queueLabel() || "running"}</Badge>

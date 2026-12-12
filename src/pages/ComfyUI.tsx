@@ -22,7 +22,7 @@ export function ComfyUI() {
   const blank = () => webSrc() === "about:blank";
 
   return (
-    <View class="flex-1 flex-col">
+    <View class="flex-1 flex-col bg-muted">
       <TitleBar openPanel={openPanel} showSettings={showSettings} />
 
       <Canvas
@@ -45,7 +45,6 @@ export function ComfyUI() {
         accessibilityLabel="Terminal"
         popupClass="h-80 w-full flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-4"
       >
-        <Text class="mb-2 text-sm font-semibold text-foreground">Terminal</Text>
         <LogView />
       </Sheet>
 

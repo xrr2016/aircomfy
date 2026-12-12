@@ -66,10 +66,8 @@ mount(() => (
     titleBar={{ style: "hidden", height: 32, controlsOffset: { x: 8, y: 4 } }}
     restoreBounds
   >
-    <View class="flex-1 flex-col">
-      <UpdateContext.Provider value={updateState}>
-        <ComfyUI />
-      </UpdateContext.Provider>
-    </View>
+    <UpdateContext.Provider value={updateState}>
+      <ComfyUI />
+    </UpdateContext.Provider>
   </Window>
 ));

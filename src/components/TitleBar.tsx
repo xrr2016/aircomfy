@@ -43,7 +43,7 @@ type Props = {
  *  of the system window controls by the base TitleBar's padding. */
 export function TitleBar(props: Props) {
   return (
-    <TitleBarBase class="select-none bg-muted px-3" style={{ height: 32 }}>
+    <TitleBarBase class="select-none px-3" style={{ height: 32 }}>
       <View class="grid w-full grid-cols-3 items-center">
         <View class="flex-row items-center gap-2">
           <AppMark />
@@ -60,9 +60,7 @@ export function TitleBar(props: Props) {
               size="sm"
               variant={props.openPanel() === t.id ? "secondary" : "ghost"}
               onPress={() =>
-                props.openPanel.set(
-                  props.openPanel() === t.id ? null : t.id,
-                )
+                props.openPanel.set(props.openPanel() === t.id ? null : t.id)
               }
               accessibilityLabel={t.label}
               testID={`nav-${t.id}`}
