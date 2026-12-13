@@ -225,7 +225,11 @@ function SearchResultRow(props: {
 }
 
 function InstalledModels() {
-  const expanded = signal<string[]>(models().map((g) => `dir:${g.name}`));
+  // Top-level folders stay open by default, including folders a rescan adds;
+  // only what the user explicitly collapses is remembered.
+  const collapsed = signal<string[]>([]);
+  const groupIds = () => models().map((g) => `dir:${g.name}`);
+  const expandedIds = () => groupIds().filter((id) => !collapsed().includes(id));
 
   return (
     <View class="flex-1 flex-col gap-4">
@@ -252,8 +256,10 @@ function InstalledModels() {
       {models().length > 0 && (
         <Tree
           items={treeItems(models())}
-          expanded={expanded()}
-          onExpandedChange={({ expanded: next }) => expanded.set(next)}
+          expanded={expandedIds()}
+          onExpandedChange={({ expanded: next }) =>
+            collapsed.set(groupIds().filter((id) => !next.includes(id)))
+          }
           onAction={({ id }) => {
             const dir = treeFileDir(id);
             if (dir) void openDir(dir);

@@ -7,11 +7,6 @@ const KEY = "ui.theme.v1";
 
 export type ThemeOption = { id: string; label: string; theme: AppTheme | null };
 
-export const THEME_OPTIONS: ThemeOption[] = [
-  { id: "aircomfy", label: "AirComfy", theme: null },
-  ...ALL_THEMES.map((t) => ({ id: t.id, label: THEME_LABELS[t.id] ?? t.id, theme: t })),
-];
-
 const THEME_LABELS: Record<string, string> = {
   "nsh-gallery": "NSH Gallery",
   shadcn: "shadcn",
@@ -20,6 +15,11 @@ const THEME_LABELS: Record<string, string> = {
   material: "Material 3",
   winui: "Fluent 2",
 };
+
+export const THEME_OPTIONS: ThemeOption[] = [
+  { id: "aircomfy", label: "AirComfy", theme: null },
+  ...ALL_THEMES.map((t) => ({ id: t.id, label: THEME_LABELS[t.id] ?? t.id, theme: t })),
+];
 
 export const themeId = signal<string>("aircomfy");
 
