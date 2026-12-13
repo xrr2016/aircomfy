@@ -1,0 +1,648 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Material (light, pointer tier) W3C DTCG 2025.10 export.",
+  "color": {
+    "$type": "color",
+    "$description": "Material (light) palette colors.",
+    "background": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.98379,
+          0.01284,
+          321.894
+        ],
+        "hex": "#fef7ff"
+      }
+    },
+    "card": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.96728,
+          0.01181,
+          313.217
+        ],
+        "hex": "#f7f2fa"
+      }
+    },
+    "popover": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.95363,
+          0.01471,
+          312.243
+        ],
+        "hex": "#f3edf7"
+      }
+    },
+    "muted": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.91401,
+          0.01366,
+          314.754
+        ],
+        "hex": "#e6e0e9"
+      }
+    },
+    "foreground": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.22652,
+          0.00999,
+          303.714
+        ],
+        "hex": "#1d1b20"
+      }
+    },
+    "muted-foreground": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.39805,
+          0.01736,
+          303.721
+        ],
+        "hex": "#49454f"
+      }
+    },
+    "primary": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.49552,
+          0.13046,
+          293.709
+        ],
+        "hex": "#6750a4"
+      }
+    },
+    "primary-foreground": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          1,
+          0,
+          0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "secondary": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.91633,
+          0.03651,
+          303.106
+        ],
+        "hex": "#e8def8"
+      }
+    },
+    "accent": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.91633,
+          0.03651,
+          303.106
+        ],
+        "hex": "#e8def8"
+      }
+    },
+    "border": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.82875,
+          0.01776,
+          308.223
+        ],
+        "hex": "#cac4d0"
+      }
+    },
+    "line": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.82875,
+          0.01776,
+          308.223
+        ],
+        "hex": "#cac4d0"
+      }
+    },
+    "input": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.56675,
+          0.01627,
+          308.142
+        ],
+        "hex": "#79747e"
+      }
+    },
+    "ring": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.48593,
+          0.03575,
+          299.615
+        ],
+        "hex": "#625b71"
+      }
+    },
+    "info": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.49488,
+          0.19916,
+          260.601
+        ],
+        "hex": "#0b57d0"
+      }
+    },
+    "success": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.46701,
+          0.12465,
+          148.199
+        ],
+        "hex": "#146c2e"
+      }
+    },
+    "warning": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.4917,
+          0.11532,
+          59.988
+        ],
+        "hex": "#8f4e00"
+      }
+    },
+    "destructive": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.50128,
+          0.17832,
+          28.705
+        ],
+        "hex": "#b3261e"
+      }
+    },
+    "card-foreground": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.22652,
+          0.00999,
+          303.714
+        ],
+        "hex": "#1d1b20"
+      }
+    },
+    "popover-foreground": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.22652,
+          0.00999,
+          303.714
+        ],
+        "hex": "#1d1b20"
+      }
+    },
+    "secondary-foreground": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.22652,
+          0.00999,
+          303.714
+        ],
+        "hex": "#1d1b20"
+      }
+    },
+    "accent-foreground": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.22652,
+          0.00999,
+          303.714
+        ],
+        "hex": "#1d1b20"
+      }
+    },
+    "chart-1": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.49552,
+          0.13046,
+          293.709
+        ],
+        "hex": "#6750a4"
+      }
+    },
+    "chart-2": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.49488,
+          0.19916,
+          260.601
+        ],
+        "hex": "#0b57d0"
+      }
+    },
+    "chart-3": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.46701,
+          0.12465,
+          148.199
+        ],
+        "hex": "#146c2e"
+      }
+    },
+    "chart-4": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.4917,
+          0.11532,
+          59.988
+        ],
+        "hex": "#8f4e00"
+      }
+    },
+    "chart-5": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.50128,
+          0.17832,
+          28.705
+        ],
+        "hex": "#b3261e"
+      }
+    },
+    "scrim": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0,
+          0,
+          0
+        ],
+        "alpha": 0.32,
+        "hex": "#000000"
+      }
+    }
+  },
+  "typography": {
+    "$type": "typography",
+    "$description": "Pointer-tier typography roles.",
+    "caption": {
+      "$value": {
+        "fontFamily": "system-ui",
+        "fontSize": {
+          "value": 11,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "lineHeight": 1.4545,
+        "letterSpacing": {
+          "value": 0.5,
+          "unit": "px"
+        }
+      }
+    },
+    "detail": {
+      "$value": {
+        "fontFamily": "system-ui",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.3333,
+        "letterSpacing": {
+          "value": 0.4,
+          "unit": "px"
+        }
+      }
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "system-ui",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.5385,
+        "letterSpacing": {
+          "value": 0.25,
+          "unit": "px"
+        }
+      }
+    },
+    "label": {
+      "$value": {
+        "fontFamily": "system-ui",
+        "fontSize": {
+          "value": 14,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "lineHeight": 1.4286,
+        "letterSpacing": {
+          "value": 0.1,
+          "unit": "px"
+        }
+      }
+    },
+    "title": {
+      "$value": {
+        "fontFamily": "system-ui",
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "lineHeight": 1.5,
+        "letterSpacing": {
+          "value": 0.15,
+          "unit": "px"
+        }
+      }
+    },
+    "headline": {
+      "$value": {
+        "fontFamily": "system-ui",
+        "fontSize": {
+          "value": 20,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.4,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "display": {
+      "$value": {
+        "fontFamily": "system-ui",
+        "fontSize": {
+          "value": 26,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "lineHeight": 1.2308,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    }
+  },
+  "dimension": {
+    "$type": "dimension",
+    "radius": {
+      "control": {
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        }
+      },
+      "container": {
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "modal": {
+        "$value": {
+          "value": 28,
+          "unit": "px"
+        }
+      }
+    },
+    "size": {
+      "hit": {
+        "$value": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "density": {
+        "pad": {
+          "$value": {
+            "value": 16,
+            "unit": "px"
+          }
+        },
+        "gap": {
+          "$value": {
+            "value": 12,
+            "unit": "px"
+          }
+        }
+      },
+      "item": {
+        "inset": {
+          "$value": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        "pad": {
+          "$value": {
+            "value": 12,
+            "unit": "px"
+          }
+        },
+        "bleed": {
+          "$value": {
+            "value": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "control": {
+        "padding": {
+          "$value": {
+            "value": 8,
+            "unit": "px"
+          }
+        },
+        "gap": {
+          "$value": {
+            "value": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "height": {
+        "sm": {
+          "$value": {
+            "value": 24,
+            "unit": "px"
+          }
+        },
+        "md": {
+          "$value": {
+            "value": 32,
+            "unit": "px"
+          }
+        },
+        "lg": {
+          "$value": {
+            "value": 40,
+            "unit": "px"
+          }
+        }
+      }
+    },
+    "icon": {
+      "sm": {
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        }
+      }
+    },
+    "stroke": {
+      "hairline": {
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        }
+      },
+      "control": {
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        }
+      }
+    },
+    "focus": {
+      "width": {
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        }
+      },
+      "offset": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        }
+      }
+    }
+  },
+  "motion": {
+    "$type": "transition",
+    "fast": {
+      "$value": {
+        "duration": {
+          "value": 150,
+          "unit": "ms"
+        },
+        "delay": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "timingFunction": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "default": {
+      "$value": {
+        "duration": {
+          "value": 250,
+          "unit": "ms"
+        },
+        "delay": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "timingFunction": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "slow": {
+      "$value": {
+        "duration": {
+          "value": 400,
+          "unit": "ms"
+        },
+        "delay": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "timingFunction": [
+          0.05,
+          0.7,
+          0.1,
+          1
+        ]
+      }
+    },
+    "state": {
+      "$value": {
+        "duration": {
+          "value": 100,
+          "unit": "ms"
+        },
+        "delay": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "timingFunction": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

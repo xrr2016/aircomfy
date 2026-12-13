@@ -76,7 +76,7 @@
   },
   "dependencies": {
     "shadcn-nsh": {
-      "path": "C:/Users/coldstonestudio/.nsh/nshms/github.com/aningdev/shadcn-nsh"
+      "path": "vendor/shadcn-nsh"
     }
   }
 }

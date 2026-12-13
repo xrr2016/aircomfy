@@ -4,7 +4,7 @@
     {
       "name": "shadcn-nsh",
       "version": "0.19.0",
-      "path": "C:/Users/coldstonestudio/.nsh/nshms/github.com/aningdev/shadcn-nsh",
+      "path": "vendor/shadcn-nsh",
       "exports": {
         "shadcn-nsh": "packages/ui/index.ts",
         "shadcn-nsh/accordion": "packages/ui/accordion.tsx",

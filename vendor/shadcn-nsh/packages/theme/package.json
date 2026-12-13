@@ -1,0 +1,11 @@
+{
+  "name": "@shadcn-nsh/theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./themes": "./themes/index.ts",
+    "./theme.json": "./theme.json"
+  }
+}

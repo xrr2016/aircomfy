@@ -1,0 +1,337 @@
+// A radio group: the look (`RadioRing`) and the `RadioGroupItem` / `RadioGroup` that wear it.
+// Derived from NSH examples/nsh-gallery-ui (Apache-2.0, © Longbridge); modified. See NOTICE.
+
+import type { JSX, ViewStyle } from "nsh";
+import { computed, context, reduceMotion, split, View } from "nsh";
+import {
+  Radio as BaseRadioGroupItem,
+  RadioGroup as BaseRadioGroup,
+  type RadioGroupProps as BaseRadioGroupProps,
+  type RadioProps as BaseRadioGroupItemProps,
+} from "nsh/base";
+
+import { colors, control, feedback, follow, motion, terminal, TERMINAL_ROW } from "../theme";
+import {
+  choiceFaceStyle,
+  choiceHitSlop,
+  choiceInvalidFocus,
+  choiceLook,
+  choiceScales,
+  choiceSink,
+  choiceTileLook,
+  choiceWell,
+  type ChoiceSize,
+  type ChoiceVariant,
+} from "./lib/choice";
+import { disabledStyle } from "./lib/feedback";
+import { joinFieldState, useFieldControl, useLabelTarget } from "./lib/field-state";
+import { selectionHaptic } from "./lib/haptics";
+import { inkClass, joinClass, lookClasses, lookStateClass, stateProps } from "./lib/look";
+import { cssMotion } from "./lib/motion";
+import { baseChange, type ChangeDetails } from "./lib/state";
+import { AsText, partTestID, read, type Live } from "./lib/utils";
+
+/**
+ * `nsh/base`'s RadioGroup. Every base prop passes through.
+ */
+export type RadioGroupProps = BaseRadioGroupProps & {
+  /** The group's value does not pass the app's checks: every item takes the danger edge and ring.
+   * @default false
+   */
+  invalid?: boolean;
+};
+
+/**
+ * One option of a `RadioGroup`, in the look of `RadioRing` (or a choice card when `variant` is
+ * `tile`). Every base prop passes through; the style props go over the look's. A string child is
+ * the label. `nsh/base` has no `defaultChecked`: the app owns `checked` and passes it back in
+ * `onCheckedChange`. `testID` names the row; its ring is `<testID>-ring` and the ring's dot `<testID>-ring-dot`.
+ */
+export type RadioGroupItemProps = Omit<BaseRadioGroupItemProps, "children" | "onChange"> & {
+  /** The id a `Label htmlFor` or a `FieldLabel` uses to select this radio. */
+  id?: string;
+  /**
+   * Runs when the radio wants to change: a press, a form reset or a controller. `details.reason` is
+   * `"item-press"` for the label's own press, and `"none"` when only `nsh/base` reported it.
+   */
+  onCheckedChange?: (checked: boolean, details: ChangeDetails) => void;
+  /** Default `default`: a sunk ring beside the label. `tile`: the whole surface is the control.
+   * @default "default"
+   */
+  variant?: ChoiceVariant;
+  /**
+   * Its ring ahead of the label (the default). `false` draws only what the radio's props and
+   * children give it, for a row that places its own `RadioRing`.
+   */
+  indicator?: boolean;
+  /** `sm` (0.8), `default` (1) or `lg` (1.25) times the page's control size.
+   * @default "default"
+   */
+  size?: ChoiceSize;
+  /** A string is the label; anything else is drawn as given. A string label is also the
+   * radio's name for screen readers, unless `accessibilityLabel` says otherwise. */
+  children?: string | JSX.Element;
+  /** Rejected by the app, or by a wrapping `Field`: the ring and focus ring take the danger tone.
+   * @default false
+   */
+  invalid?: boolean;
+};
+
+/** A radio group's root. The app owns which option is checked; a `FieldLabel` names the set. */
+export function RadioGroup(props: RadioGroupProps) {
+  const [, rest] = split(props, ["invalid", "children", "accessibilityLabel"]);
+  const field = joinFieldState({ invalid: () => !!props.invalid });
+  // The set is a field's one control: its label's text is the set's name, and the radios inside
+  // keep their own. A label press has nothing to do here, so the registration only names it.
+  const control = useFieldControl(props, {}, () => undefined);
+  return (
+    <RadioInvalidContext.Provider value={field.invalid}>
+      <BaseRadioGroup
+        {...rest}
+        accessibilityLabel={control.label()}
+        accessibilityDescribedBy={control.describedBy()}
+      >
+        {props.children}
+      </BaseRadioGroup>
+    </RadioInvalidContext.Provider>
+  );
+}
+
+/** One option in a `RadioGroup`. The ring sits ahead of the label. */
+export function RadioGroupItem(props: RadioGroupItemProps) {
+  // One read, here in the component body: the label is the drawn row's child.
+  const kids = props.children;
+  const [, rest] = split(props, [
+    "id",
+    "variant",
+    "invalid",
+    "indicator",
+    "size",
+    "children",
+    "class",
+    "style",
+    "hoverStyle",
+    "activeStyle",
+    "focusVisibleStyle",
+    "disabledStyle",
+    "hitSlop",
+    "testID",
+  ]);
+  const tile = () => props.variant === "tile";
+  const scale = () => choiceScales[props.size ?? "default"];
+  const groupInvalid = () => !!read(RadioInvalidContext());
+  const field = joinFieldState({
+    invalid: () => !!read(props.invalid) || groupInvalid(),
+    disabled: () => !!props.disabled,
+  });
+  const invalid = field.invalid;
+  const report = (checked: boolean, details: ChangeDetails) => {
+    if (!field.disabled() && !props.checked) selectionHaptic();
+    props.onCheckedChange?.(checked, details);
+  };
+  const change: NonNullable<BaseRadioGroupItemProps["onChange"]> = (event) => {
+    report(event.checked, baseChange());
+  };
+  useLabelTarget(() => props.id, {
+    press: () => {
+      if (field.disabled() || props.checked) return;
+      report(true, { reason: "item-press" });
+    },
+  });
+  const look = choiceTileLook(() => !!props.checked, {
+    disabled: field.disabled,
+    invalid,
+  });
+  const ring = () => choiceInvalidFocus(invalid(), feedback.focusRing());
+  return (
+    <BaseRadioGroupItem
+      {...rest}
+      testID={props.testID}
+      onChange={change}
+      disabled={field.disabled()}
+      // Alone (a ring with no label, not a tile or a segment) a finger gets the theme's hit target.
+      hitSlop={
+        props.hitSlop ??
+        (kids == null && !tile() && props.indicator !== false ? choiceHitSlop(scale()) : undefined)
+      }
+      class={joinClass(
+        [
+          "group",
+          inkClass(colors.foreground),
+          tile() ? look.class : lookClasses(ring(), "focus-visible").class,
+          tile() ? null : lookClasses(disabledStyle(), "disabled").class,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        props.class,
+      )}
+      style={[tile() ? look.style : null, props.style ?? null]}
+      hoverStyle={[tile() ? look.hoverStyle : null, props.hoverStyle ?? null]}
+      activeStyle={[tile() ? look.activeStyle : null, props.activeStyle ?? null]}
+      focusVisibleStyle={[
+        tile() ? look.focusVisibleStyle : lookClasses(ring()).rest,
+        props.focusVisibleStyle ?? null,
+      ]}
+      disabledStyle={props.disabledStyle ?? null}
+    >
+      <If when={props.indicator ?? true}>
+        <RadioRing
+          on={!!props.checked}
+          scale={scale}
+          disabled={field.disabled()}
+          invalid={invalid()}
+          testID={partTestID(props.testID, "ring")}
+        />
+      </If>
+      {/* The page's ink, as a class on the row, so an app's `text-…` restyles it. */}
+      <AsText>{kids}</AsText>
+    </BaseRadioGroupItem>
+  );
+}
+
+/**
+ * A radio's ring, among the `RadioGroupItem`'s children (give the item `class="group"`, so the ring
+ * responds to row hover/press): outer diameter, dot diameter, stroke, interior well, whether the
+ * face turns over or the ring stays a ring, and its mark all come from the theme's choice recipe
+ * (`control("choice")`), read here so the ring follows `selectTheme`. `testID` names the ring,
+ * and `<testID>-dot` the dot inside it.
+ */
+export function RadioRing(props: {
+  on: boolean;
+  scale?: Live<number>;
+  disabled?: boolean;
+  invalid?: boolean;
+  /** The ring's classes, after the look's (a corner, a fill). */
+  class?: string;
+  /** Names the ring it paints; the dot inside it is `<testID>-dot`. */
+  testID?: string;
+}) {
+  const scale = () => read(props.scale) ?? 1;
+  const look = () => choiceLook();
+  const size = () => Math.round(look().box * scale());
+  const height = () => terminalRingHeight(size());
+  const border = () => look().edge.width;
+  /** A theme that leaves the box empty draws its mark as the ring itself, and keeps the edge while on. */
+  const ringOnly = () => look().radioStyle === null;
+  const wellStyle = () => {
+    const well = choiceWell({ look: look(), disabled: props.disabled });
+    // A chosen ring's face is a state class; the empty ring's `bg-none` would clear its image.
+    return props.on && well.backgroundImage === "none"
+      ? { ...well, backgroundImage: undefined }
+      : well;
+  };
+  /** The face the ring turns over to while on, where the theme states one. */
+  const face = () => (props.on ? look().radioStyle : null);
+  const on = follow(() => (props.on ? 1 : 0));
+  const ringMotion = (): ViewStyle => {
+    const glide = motion.indicatorGlide;
+    return glide.spring && !reduceMotion()
+      ? {
+          transitionProperty: "background-color, border-color, box-shadow",
+          ...cssMotion(glide.timing, glide.spring),
+        }
+      : {};
+  };
+  const ringStyle = (): ViewStyle => {
+    const well = wellStyle();
+    return {
+      width: size(),
+      height: height(),
+      borderRadius: size() / 2,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: border(),
+      ...well,
+      // The chosen face brings its own shadow; it covers the empty ring's, as the light did.
+      boxShadow: face()?.boxShadow ?? well.boxShadow,
+      ...ringMotion(),
+    };
+  };
+  /** The dot's edge and face as classes; its size classes and one of each edge stay in
+   * `radioDotClass`, its opacity and the growth stay style. */
+  const dotClass = (): string =>
+    [
+      lookClasses({
+        backgroundColor: ringOnly() ? colors.primary : colors.primaryForeground,
+      }).class,
+      lookClasses(radioDotEdge()).class,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  const dotStyle = (): ViewStyle => ({
+    opacity: on,
+    transform: [{ scale: on.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }],
+  });
+  const ringLook = computed(() => lookClasses(ringStyle()));
+  const ring = computed(() =>
+    joinClass(
+      [
+        choiceSink(),
+        ringLook().class,
+        // A ring-only theme's mark is its own edge, unless the app rejects it.
+        lookStateClass({ borderColor: colors.primary }, props.on && ringOnly() && !props.invalid),
+        // Rejected, the ring takes the danger edge; chosen, its face's edge covers it.
+        lookStateClass({ borderColor: colors.destructive }, !!props.invalid),
+        lookClasses(choiceFaceStyle(look().radioStyle), "checked").class,
+      ]
+        .filter(Boolean)
+        .join(" "),
+      props.class,
+    ),
+  );
+  return (
+    <View
+      testID={props.testID}
+      // The ring is drawn inside the item, which owns the radio's semantics: give this layer the
+      // same checked state so `checked:` classes apply, and `stateProps` keeps it out of the
+      // accessibility tree.
+      {...stateProps(() => ({ checked: props.on }), { decorative: true })}
+      class={ring()}
+      style={ringLook().rest}
+    >
+      <View
+        testID={partTestID(props.testID, "dot")}
+        class={[radioDotClass(scale()), dotClass()].filter(Boolean).join(" ")}
+        style={dotStyle()}
+      />
+    </View>
+  );
+}
+
+/**
+ * The checked dot's size classes: the dot the shared `dot` leaves inside the radio's ring
+ * (`choice.size`), at rest, and its pointer-over and pressed sizes under the radio's row (`group`),
+ * so hovering the label grows the dot as hovering the ring does. A theme whose three rings are
+ * equal (`hover` and `pressed` omitted) gets one size.
+ */
+function radioDotClass(scale = 1): string {
+  const dot = control("dot").dot(control("choice").size);
+  const size = (n: number) => Math.round(n * scale);
+  const box = (state: string, n: number) => `${state}w-[${size(n)}px] ${state}h-[${size(n)}px]`;
+  return [
+    "rounded-full",
+    box("", dot.size),
+    dot.hover === dot.size ? "" : box("group-hover:", dot.hover),
+    dot.pressed === dot.size ? "" : box("group-active:", dot.pressed),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * The checked dot's stroke: the shared `dot`'s edge, drawn inside the dot in one color all
+ * round (WinUI's glyph border), so the dot keeps its size. None where the theme sets none.
+ */
+function radioDotEdge(): ViewStyle {
+  const edge = control("dot").edge;
+  return edge === null ? {} : { borderWidth: edge.width, borderColor: edge.color };
+}
+
+const RadioInvalidContext = context<Live<boolean> | null>(null);
+
+// Terminal
+
+/** A ring is one character row tall in the terminal. Elsewhere it is the choice box. */
+function terminalRingHeight(box: number): number {
+  return terminal ? TERMINAL_ROW : box;
+}
