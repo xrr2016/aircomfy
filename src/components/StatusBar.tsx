@@ -1,6 +1,6 @@
 import { Text, View } from "nsh";
 import { Badge, Button } from "../ui";
-import { queueLabel, queueProgress, queueRunning, serverUrl } from "../comfy";
+import { queueLabel, queueProgress, queueRunning, serverUrl, status } from "../comfy";
 import { UpdateBar } from "./UpdateBar";
 import { ComfyControls } from "./ComfyControls";
 import type { Signal } from "nsh";
@@ -36,7 +36,9 @@ export function StatusBar(props: Props) {
             )}
           </View>
         )}
-        <Text class="text-xs text-muted-foreground">{serverUrl()}</Text>
+        {status() === "ready" && (
+          <Text class="text-xs text-muted-foreground">{serverUrl()}</Text>
+        )}
       </View>
 
       <View class="h-full justify-self-center flex-row items-center">

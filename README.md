@@ -19,7 +19,6 @@
   <a href="https://github.com/xrr2016/aircomfy/releases/latest"><img src="https://img.shields.io/github/v/release/xrr2016/aircomfy?style=flat&logo=github&label=release" alt="Release"></a>
   <a href="https://github.com/xrr2016/aircomfy/releases"><img src="https://img.shields.io/github/downloads/xrr2016/aircomfy/total?style=flat&logo=github&label=downloads" alt="Downloads"></a>
   <a href="https://nsh.dev"><img src="https://img.shields.io/badge/Built%20with-NSH-54AEFF?style=flat" alt="NSH"></a>
-  <a href="https://www.python.org"><img src="https://img.shields.io/badge/Python-3.x-3776AB?style=flat&logo=python&logoColor=white" alt="Python"></a>
   <a href="https://github.com/comfyanonymous/ComfyUI"><img src="https://img.shields.io/badge/ComfyUI-FF6B35?style=flat" alt="ComfyUI"></a>
 </p>
 

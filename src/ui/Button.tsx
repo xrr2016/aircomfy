@@ -31,7 +31,7 @@ const VARIANT_CLASSES: Record<Variant, { root: string; label: string }> = {
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
-  mini: "h4 gap-1 px-1",
+  mini: "h-5 gap-1 px-1.5",
   sm: "h-7 gap-1.5 px-2.5",
   md: "h-8 gap-2 px-3.5",
 };
@@ -57,10 +57,10 @@ export function Button(props: {
       class={`flex-row items-center justify-center rounded-(--radius) transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-40 disabled:hover:bg-transparent ${v.root} ${SIZE_CLASSES[props.size ?? "md"]} ${props.class ?? ""}`}
     >
       {props.icon && (
-        <KubaiIcon name={props.icon} size={props.size === "sm" ? 14 : 16} />
+        <KubaiIcon name={props.icon} size={props.size === "mini" ? 12 : props.size === "sm" ? 14 : 16} />
       )}
       {props.children && (
-        <Text class={`text-sm font-medium ${v.label}`}>{props.children}</Text>
+        <Text class={`${props.size === "mini" ? "text-xs" : "text-sm"} font-medium ${v.label}`}>{props.children}</Text>
       )}
     </ButtonBase>
   );

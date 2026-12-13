@@ -19,7 +19,6 @@
   <a href="https://github.com/xrr2016/aircomfy/releases/latest"><img src="https://img.shields.io/github/v/release/xrr2016/aircomfy?style=flat&logo=github&label=release" alt="Release"></a>
   <a href="https://github.com/xrr2016/aircomfy/releases"><img src="https://img.shields.io/github/downloads/xrr2016/aircomfy/total?style=flat&logo=github&label=downloads" alt="Downloads"></a>
   <a href="https://nsh.dev"><img src="https://img.shields.io/badge/Built%20with-NSH-54AEFF?style=flat" alt="NSH"></a>
-  <a href="https://www.python.org"><img src="https://img.shields.io/badge/Python-3.x-3776AB?style=flat&logo=python&logoColor=white" alt="Python"></a>
   <a href="https://github.com/comfyanonymous/ComfyUI"><img src="https://img.shields.io/badge/ComfyUI-FF6B35?style=flat" alt="ComfyUI"></a>
 </p>
 
@@ -107,13 +106,13 @@ git push origin v1.11.1
 
 ## ⚙️ 设置
 
-| 设置                | 说明                                                                                     |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| ComfyUI 目录        | 便携版 ComfyUI 文件夹路径，会校验其中的 `python_embeded\python.exe` 与 `ComfyUI\main.py`。 |
-| 端口                | ComfyUI 监听的端口（绑定 `127.0.0.1`）。                                                  |
-| 网络代理            | 可选的 `http://host:port` 代理，在下次启动与节点安装时生效。                               |
-| Hugging Face 镜像   | 启动时将 `HF_ENDPOINT` 设为 `hf-mirror.com`，用于 Hugging Face 不可达的场景。             |
-| 应用更新            | 检查 GitHub Releases 的新版本并安装。                                                     |
+| 设置              | 说明                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| ComfyUI 目录      | 便携版 ComfyUI 文件夹路径，会校验其中的 `python_embeded\python.exe` 与 `ComfyUI\main.py`。 |
+| 端口              | ComfyUI 监听的端口（绑定 `127.0.0.1`）。                                                   |
+| 网络代理          | 可选的 `http://host:port` 代理，在下次启动与节点安装时生效。                               |
+| Hugging Face 镜像 | 启动时将 `HF_ENDPOINT` 设为 `hf-mirror.com`，用于 Hugging Face 不可达的场景。              |
+| 应用更新          | 检查 GitHub Releases 的新版本并安装。                                                      |
 
 ## ❓ 常见问题
 

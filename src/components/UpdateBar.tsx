@@ -44,7 +44,7 @@ export function UpdateBar() {
           <Text class="text-xs text-destructive">{state.downloadError()}</Text>
           <Button
             icon="sync"
-            size="sm"
+            size="mini"
             variant="secondary"
             onPress={() => void downloadUpdate(state)}
             testID="update-retry"
@@ -58,7 +58,7 @@ export function UpdateBar() {
           <Text class="text-xs text-destructive">Check failed</Text>
           <Button
             icon="sync"
-            size="sm"
+            size="mini"
             variant="secondary"
             onPress={() => void checkUpdate(state)}
             testID="update-recheck"
