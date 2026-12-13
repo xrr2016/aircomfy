@@ -1,8 +1,9 @@
 import { List, openUrl, signal, Text, View } from "nsh";
-import { AlertDialog } from "nsh/base";
 import { Tree, type TreeItem } from "nsh/base";
-import { Badge, Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";import {
+import { Badge, Button, Card, ConfirmOverlay, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";import {
+  DEFAULT_STALE_DAYS,
   deleteDuplicateFiles,
+  deleteStaleModels,
   dupError,
   dupScanning,
   duplicates,
@@ -19,7 +20,11 @@ import { Badge, Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, 
   scanError,
   scanModels,
   scanning,
+  scanStaleModels,
   searchModels,
+  staleError,
+  staleModels,
+  staleScanning,
   weightDownloadUrl,
 } from "../comfy";
 import type { ModelDrop, ModelGroup, ModelHit, ModelSource, DuplicateGroup } from "../comfy";
@@ -43,6 +48,7 @@ export function Models() {
   const importing = signal(false);
   const notice = signal("");
   const showDuplicates = signal(false);
+  const showOld = signal(false);
   let request = 0;
 
   async function runDrop(e: ModelDrop) {
@@ -132,7 +138,7 @@ export function Models() {
         void runDrop(e);
       }}
     >
-      {!showDuplicates() && (
+      {!showDuplicates() && !showOld() && (
         <View class="flex-row items-center gap-2">
           <Segmented
             value={source()}
@@ -163,7 +169,7 @@ export function Models() {
           {importing() ? "Adding models…" : notice()}
         </Text>
       )}
-      <If when={searched()} else={showDuplicates() ? <DuplicatesPanel onBack={() => showDuplicates.set(false)} /> : <InstalledModels onDuplicates={() => showDuplicates.set(true)} />}>
+      <If when={searched()} else={showDuplicates() ? <DuplicatesPanel onBack={() => showDuplicates.set(false)} /> : showOld() ? <OldModelsPanel onBack={() => showOld.set(false)} /> : <InstalledModels onDuplicates={() => showDuplicates.set(true)} onOld={() => showOld.set(true)} />}>
         <View class="flex-1 flex-col gap-2">
           {searching() && <Spinner label="Searching…" />}
           {error() ? <Text class="px-1 text-sm text-destructive">{error()}</Text> : null}
@@ -234,7 +240,7 @@ function SearchResultRow(props: {
   );
 }
 
-function InstalledModels(props: { onDuplicates: () => void }) {
+function InstalledModels(props: { onDuplicates: () => void; onOld: () => void }) {
   // Top-level folders stay open by default, including folders a rescan adds;
   // only what the user explicitly collapses is remembered.
   const collapsed = signal<string[]>([]);
@@ -252,6 +258,9 @@ function InstalledModels(props: { onDuplicates: () => void }) {
         </Button>
         <Button icon="search" variant="secondary" onPress={props.onDuplicates}>
           Duplicates
+        </Button>
+        <Button variant="secondary" onPress={props.onOld}>
+          Old models
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
           {models().reduce((n, g) => n + g.files.length, 0)} files
@@ -353,8 +362,7 @@ function stamp(ms: number) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function DuplicatesPanel(props: { onBack: () => void }) {
-  const keeps = signal<Record<string, string>>({});
+function DuplicatesPanel(props: { onBack: () => void }) {  const keeps = signal<Record<string, string>>({});
   const working = signal(false);
   const notice = signal("");
 
@@ -363,17 +371,14 @@ function DuplicatesPanel(props: { onBack: () => void }) {
   const redundant = () => duplicates().flatMap((group) => copiesOf(group));
   const freeable = () => redundant().reduce((n, f) => n + f.size, 0);
 
-  async function remove(paths: string[], title: string) {
+  const pending = signal<{ title: string; paths: string[] } | null>(null);
+
+  function ask(paths: string[], title: string) {
     if (paths.length === 0) return;
-    const result = await AlertDialog.show({
-      title,
-      description: `Deletes ${paths.length} duplicate file${paths.length === 1 ? "" : "s"} from the models folders. This cannot be undone.`,
-      actions: [
-        { label: "Cancel", id: "cancel", role: "cancel" },
-        { label: "Delete", id: "delete", role: "destructive" },
-      ],
-    });
-    if (result.action !== "delete") return;
+    pending.set({ title, paths });
+  }
+
+  async function remove(paths: string[]) {
     working.set(true);
     notice.set("");
     try {
@@ -409,7 +414,7 @@ function DuplicatesPanel(props: { onBack: () => void }) {
             variant="danger"
             disabled={working()}
             onPress={() =>
-              void remove(
+              ask(
                 redundant().map((f) => f.path),
                 `Delete ${redundant().length} duplicate files?`,
               )
@@ -478,7 +483,7 @@ function DuplicatesPanel(props: { onBack: () => void }) {
                 icon="trash-inverse"
                 disabled={working()}
                 onPress={() =>
-                  void remove(
+                  ask(
                     copiesOf(group()).map((f) => f.path),
                     `Delete ${copiesOf(group()).length} duplicate file${copiesOf(group()).length === 1 ? "" : "s"}?`,
                   )
@@ -490,6 +495,166 @@ function DuplicatesPanel(props: { onBack: () => void }) {
           </Card>
         )}
       />
+      {pending() !== null && (
+      <ConfirmOverlay
+        title={pending()?.title ?? ""}
+        description={`Deletes ${pending()?.paths.length ?? 0} duplicate file${(pending()?.paths.length ?? 0) === 1 ? "" : "s"} from the models folders. This cannot be undone.`}
+        busy={working()}
+        onConfirm={() => {
+          const p = pending();
+          pending.set(null);
+          if (p) void remove(p.paths);
+        }}
+        onCancel={() => pending.set(null)}
+      />
+      )}
+    </View>
+  );
+}
+
+const STALE_SORTS: readonly { value: string; label: string }[] = [
+  { value: "oldest", label: "Oldest first" },
+  { value: "newest", label: "Newest first" },
+];
+
+function OldModelsPanel(props: { onBack: () => void }) {
+  const days = signal(String(DEFAULT_STALE_DAYS));
+  const sort = signal("oldest");
+  const working = signal(false);
+  const notice = signal("");
+
+  const list = () => {
+    const items = [...staleModels()];
+    return sort() === "oldest" ? items : items.reverse();
+  };
+  const total = () => staleModels().reduce((n, m) => n + m.size, 0);
+  const threshold = () => {
+    const value = Number.parseInt(days(), 10);
+    return Number.isFinite(value) && value >= 0 ? value : DEFAULT_STALE_DAYS;
+  };
+
+  const pending = signal<{ title: string; paths: string[] } | null>(null);
+
+  function ask(paths: string[], title: string) {
+    if (paths.length === 0) return;
+    pending.set({ title, paths });
+  }
+
+  async function remove(paths: string[]) {
+    working.set(true);
+    notice.set("");
+    try {
+      const deleted = await deleteStaleModels(paths);
+      notice.set(`Deleted ${deleted} old model file${deleted === 1 ? "" : "s"}`);
+      await scanModels();
+    } catch (e) {
+      notice.set(e instanceof Error ? e.message : String(e));
+    } finally {
+      working.set(false);
+    }
+  }
+
+  return (
+    <View class="flex-1 flex-col gap-3">
+      <View class="flex-row items-center gap-2">
+        <Button icon="folder-open" variant="ghost" onPress={props.onBack}>
+          Back
+        </Button>
+        <Text class="text-sm text-foreground">Not modified for</Text>
+        <TextInput
+          value={days()}
+          onChange={(e) => days.set(e.value)}
+          onSubmit={() => void scanStaleModels(threshold())}
+          class="w-16"
+          accessibilityLabel="Days"
+        />
+        <Text class="text-sm text-foreground">days</Text>
+        <Segmented
+          value={sort()}
+          onChange={(value) => sort.set(value)}
+          items={STALE_SORTS}
+          accessibilityLabel="Sort"
+        />
+        <Button
+          icon="sync"
+          variant="primary"
+          onPress={() => void scanStaleModels(threshold())}
+          disabled={staleScanning() || working()}
+        >
+          Scan old models
+        </Button>
+        <View class="flex-1" />
+        {staleModels().length > 0 && (
+          <Button
+            icon="trash-inverse"
+            variant="danger"
+            disabled={working()}
+            onPress={() =>
+              ask(
+                staleModels().map((m) => m.path),
+                `Delete ${staleModels().length} old model files?`,
+              )
+            }
+          >
+            Delete all
+          </Button>
+        )}
+      </View>
+      {notice() ? <Text class="px-1 text-xs text-muted-foreground">{notice()}</Text> : null}
+      {staleError() ? (
+        <Card class="border-destructive/40">
+          <Text class="text-sm text-destructive">{staleError()}</Text>
+        </Card>
+      ) : null}
+      {staleScanning() && <Spinner label="Checking model files…" />}
+      {!staleScanning() && staleModels().length > 0 && (
+        <Text class="px-1 text-xs text-muted-foreground">
+          {`${staleModels().length} old model${staleModels().length === 1 ? "" : "s"} · ${formatBytes(total())}`}
+        </Text>
+      )}
+      {!staleScanning() && staleModels().length === 0 && !staleError() && (
+        <Empty icon="search" title="No old models" hint={`Nothing untouched for ${threshold()} days`} />
+      )}
+      <List
+        class="flex-1"
+        each={list()}
+        keyExtractor={(model) => model.path}
+        contentClass="gap-2"
+        children={(model) => (
+          <Card class="flex-row items-center gap-3">
+            <View class="flex-1 gap-0.5">
+              <Text class="text-sm font-medium text-foreground" style={{ numberOfLines: 1 }}>
+                {model().rel}
+              </Text>
+              <Text class="text-xs text-muted-foreground">
+                {`${model().group} · ${stamp(model().mtimeMs)} · ${model().days} days ago · ${formatBytes(model().size)}`}
+              </Text>
+            </View>
+            <Button
+              size="sm"
+              variant="danger"
+              icon="trash-inverse"
+              disabled={working()}
+              onPress={() => ask([model().path], `Delete ${model().rel}?`)}
+            >
+              Delete
+            </Button>
+          </Card>
+        )}
+      />
+      {pending() !== null && (
+      <ConfirmOverlay
+        title={pending()?.title ?? ""}
+        description={`Deletes ${pending()?.paths.length ?? 0} model file${(pending()?.paths.length ?? 0) === 1 ? "" : "s"} from the models folders. This cannot be undone.`}
+        busy={working()}
+        onConfirm={() => {
+          const p = pending();
+          pending.set(null);
+          if (p) void remove(p.paths);
+        }}
+        onCancel={() => pending.set(null)}
+      />
+      )}
     </View>
   );
 }

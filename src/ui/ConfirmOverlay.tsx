@@ -1,0 +1,44 @@
+import { Text, View } from "nsh";
+import { Button } from "./Button";
+import type { JSX } from "nsh";
+
+/** An in-app confirm sheet over the panel: the native alert paints every
+ * button in the destructive color on Windows, so the app draws its own. */
+export function ConfirmOverlay(props: {
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}): JSX.Element {
+  return (
+    <View
+      class="absolute inset-0 items-center justify-center"
+      style={{ zIndex: 2 }}
+      accessibilityLabel="Confirm delete"
+    >
+      <View class="absolute inset-0 bg-black/40" />
+      <View class="w-100 flex-col gap-2 rounded-2xl border border-border bg-card p-5">
+        <Text class="text-base font-semibold text-foreground">{props.title}</Text>
+        {props.description ? (
+          <Text class="text-sm text-muted-foreground">{props.description}</Text>
+        ) : null}
+        <View class="mt-2 flex-row justify-end gap-2">
+          <Button variant="outline" onPress={props.onCancel} disabled={props.busy} testID="cancel-delete">
+            {props.cancelLabel ?? "Cancel"}
+          </Button>
+          <Button
+            variant="danger"
+            onPress={props.onConfirm}
+            disabled={props.busy}
+            testID="confirm-delete"
+          >
+            {props.confirmLabel ?? "Delete"}
+          </Button>
+        </View>
+      </View>
+    </View>
+  );
+}

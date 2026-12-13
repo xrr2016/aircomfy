@@ -1,4 +1,5 @@
 export { Button, IconButton } from "./Button";
+export { ConfirmOverlay } from "./ConfirmOverlay";
 export { Field, TextInput } from "./Input";
 export { Badge } from "./Badge";
 export { Card, CardTitle } from "./Card";

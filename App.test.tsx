@@ -83,8 +83,8 @@ test("prompts can be created, edited, and deleted", async () => {
   expect(app.texts()).toContain("负向");
 
   // Delete.
-  app.onDialog(() => "Delete");
   await app.press("label:Delete Updated body");
+  await app.press("id:confirm-delete");
   await app.waitUntil(() => !app.texts().includes("Updated body"), { timeout: 10000 });
 });
 
@@ -445,11 +445,11 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
     // Cancelling keeps the file; confirming removes it.
     const listed = () => app.texts().filter((t) => t.endsWith(".json")).length;
     const before = listed();
-    app.onDialog(() => "Cancel");
     await app.press("Delete >> nth=0");
+    await app.press("id:cancel-delete");
     expect(listed()).toBe(before);
-    app.onDialog(() => "Delete");
     await app.press("Delete >> nth=0");
+    await app.press("id:confirm-delete");
     await app.waitUntil(() => listed() === before - 1, { timeout: 10000 });
   } finally {
     for (const name of ["demo.json", "imported.json", "imported (1).json"]) {
@@ -672,11 +672,11 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     expect(app.texts().join(" ")).toContain("4 nodes");
 
     // Cancelling keeps the node; confirming removes it.
-    app.onDialog(() => "Cancel");
     await app.press("id:delete-demo-plugin");
+    await app.press("id:cancel-delete");
     expect(app.texts()).toContain("demo-plugin");
-    app.onDialog(() => "Delete");
     await app.press("id:delete-demo-plugin");
+    await app.press("id:confirm-delete");
     await app.waitUntil(() => !app.texts().includes("demo-plugin"), { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("3 nodes");
   } finally {

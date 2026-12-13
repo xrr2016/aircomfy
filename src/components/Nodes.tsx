@@ -1,6 +1,5 @@
 import { effect, List, signal, Text, View } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { Button, Empty, KubaiIcon, Spinner, TextInput } from "../ui";
+import { Button, ConfirmOverlay, Empty, KubaiIcon, Spinner, TextInput } from "../ui";
 import {
   checkNodeUpdate,
   deleteNode,
@@ -26,6 +25,8 @@ export function Nodes(props: { active: () => boolean }) {
   const checking = signal<string | null>(null);
   const updatingAll = signal(false);
   const summary = signal("");
+  const pending = signal<string | null>(null);
+  const setPending = (name: string | null) => pending.set(name);
   effect(() => {
     if (props.active()) void scanNodes();
   });
@@ -114,16 +115,7 @@ export function Nodes(props: { active: () => boolean }) {
   };
 
   const remove = async (node: Node) => {
-    const result = await AlertDialog.show({
-      title: `Delete ${node.name}?`,
-      description: "Removes the node folder from custom_nodes. Python dependencies stay installed.",
-      actions: [
-        { label: "Cancel", id: "cancel", role: "cancel" },
-        { label: "Delete", id: "delete", role: "destructive" },
-      ],
-    });
-    if (result.action !== "delete") return;
-    await deleteNode(node.name);
+    setPending(node.name);
   };
 
   return (
@@ -222,6 +214,19 @@ export function Nodes(props: { active: () => boolean }) {
           />
         )}
       />
+      {pending() !== null && (
+      <ConfirmOverlay
+        title={`Delete ${pending() ?? ""}?`}
+        description="Removes the node folder from custom_nodes. Python dependencies stay installed."
+        busy={nodeWorking()}
+        onConfirm={() => {
+          const name = pending();
+          setPending(null);
+          if (name) void deleteNode(name);
+        }}
+        onCancel={() => setPending(null)}
+      />
+      )}
     </View>
   );
 }

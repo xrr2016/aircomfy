@@ -1,6 +1,6 @@
 import { effect, List, Scroll, signal, Text, View } from "nsh";
-import { AlertDialog, Sheet, TextView } from "nsh/base";
-import { Button, Empty, IconButton, KubaiIcon, Spinner } from "../ui";
+import { Sheet, TextView } from "nsh/base";
+import { Button, ConfirmOverlay, Empty, IconButton, KubaiIcon, Spinner } from "../ui";
 
 import {
   deleteWorkflow,
@@ -27,6 +27,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   const importing = signal(false);
   const using = signal<string | null>(null);
   const notice = signal("");
+  const pending = signal<string | null>(null);
   effect(() => {
     if (props.active()) void scanWorkflows();
   });
@@ -69,20 +70,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   };
 
   const remove = async (f: WorkflowFile) => {
-    const r = await AlertDialog.show({
-      title: "Delete workflow?",
-      description: f.name,
-      actions: [
-        { label: "Cancel", id: "cancel", role: "cancel" },
-        { label: "Delete", id: "delete", role: "destructive" },
-      ],
-    });
-    if (r.action !== "delete") return;
-    try {
-      await deleteWorkflow(f.name);
-    } catch (e: any) {
-      wfError.set(String(e?.message ?? e));
-    }
+    pending.set(f.name);
   };
 
   return (
@@ -201,6 +189,18 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           <KubaiIcon name="import" size={28} />
           <Text class="text-sm font-medium text-foreground">Drop to import</Text>
         </View>
+      )}
+      {pending() !== null && (
+      <ConfirmOverlay
+        title="Delete workflow?"
+        description={pending() ?? ""}
+        onConfirm={() => {
+          const name = pending();
+          pending.set(null);
+          if (name) void deleteWorkflow(name).catch((e) => wfError.set(String(e?.message ?? e)));
+        }}
+        onCancel={() => pending.set(null)}
+      />
       )}
     </View>
   );

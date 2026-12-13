@@ -92,6 +92,20 @@ export async function walkModelFiles(): Promise<ModelFileInfo[]> {
   return out;
 }
 
+/** Deletes model files; every path must live inside the models root. */
+export async function deleteModelFiles(paths: string[]): Promise<number> {
+  const root = `${modelsRoot()}\\`;
+  let deleted = 0;
+  for (const path of paths) {
+    if (!path.startsWith(root) || !MODEL_EXT.test(path)) {
+      throw new Error(`Refusing to delete ${path}: outside the models folder.`);
+    }
+    await fs.unlink(path);
+    deleted++;
+  }
+  return deleted;
+}
+
 // Filename patterns map to ComfyUI's models subfolders. Order matters: the
 // first match wins, from the most specific keyword to the broad defaults.
 const CATEGORY_RULES: readonly [RegExp, string][] = [

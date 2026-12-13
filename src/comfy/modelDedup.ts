@@ -3,7 +3,7 @@ import { createHash } from "crypto";
 import { run } from "process";
 import { signal } from "nsh";
 import { comfyDir, pythonPath } from "./process";
-import { modelsRoot, walkModelFiles } from "./models";
+import { deleteModelFiles, modelsRoot, walkModelFiles } from "./models";
 import type { ModelFileInfo } from "./models";
 
 export interface DuplicateFile {
@@ -77,15 +77,7 @@ export async function scanDuplicates() {
 
 /** Deletes duplicate copies; every path must live inside the models root. */
 export async function deleteDuplicateFiles(paths: string[]): Promise<number> {
-  const root = `${modelsRoot()}\\`;
-  let deleted = 0;
-  for (const path of paths) {
-    if (!path.startsWith(root) || !/\.(safetensors|ckpt|pt|pth|bin|gguf|onnx)$/i.test(path)) {
-      throw new Error(`Refusing to delete ${path}: outside the models folder.`);
-    }
-    await fs.unlink(path);
-    deleted++;
-  }
+  const deleted = await deleteModelFiles(paths);
   await scanDuplicates();
   return deleted;
 }

@@ -1,10 +1,12 @@
 export { status, lines, webSrc, queueRunning, queueProgress, queueLabel, comfyDir, port, hfMirror, proxyEnabled, proxyUrl, start, stop, restart, canStart, canStop, canRestart, log, onLog, serverUrl, applySettings, DEFAULT_PORT } from "./process";
 export { chooseComfyDir, dirCheck, dirInput, portInput, proxyInput, normalizeProxyUrl, loadSettings, saveSettings, saveHfMirror, saveProxyAddress, saveProxyEnabled, checkDir, openDir } from "../features/settings";
 export type { DirCheck } from "../features/settings";
-export { models, scanning, scanError, scanModels, modelsRoot, importDroppedModels, routeModelDir, MODEL_EXT } from "./models";
+export { models, scanning, scanError, scanModels, modelsRoot, importDroppedModels, routeModelDir, MODEL_EXT, deleteModelFiles } from "./models";
 export type { ModelGroup, ModelDrop, ModelImportResult, ModelFileInfo } from "./models";
 export { duplicates, dupScanning, dupError, scanDuplicates, deleteDuplicateFiles } from "./modelDedup";
 export type { DuplicateGroup, DuplicateFile } from "./modelDedup";
+export { staleModels, staleScanning, staleError, scanStaleModels, deleteStaleModels, DEFAULT_STALE_DAYS } from "./modelStale";
+export type { StaleModel } from "./modelStale";
 export {
   NO_WEIGHT_FILE,
   formatBytes,

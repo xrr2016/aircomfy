@@ -30,10 +30,10 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
     expect(app.shows("id:output-demo.png")).toBe(false);
     expect(app.shows("id:output-demo.mp4")).toBe(true);
 
-    app.onDialog(() => "删除");
     await app.press("id:output-demo.mp4");
     await app.waitFor("id:output-detail-close", { timeout: 5000 });
     await app.press("删除");
+    await app.press("id:confirm-delete");
     await app.waitUntil(() => !app.texts().includes("demo.mp4"), { timeout: 10000 });
   } finally {
     await cleanTree(DIR);

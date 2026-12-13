@@ -67,8 +67,9 @@ test("the models panel finds duplicates and removes a copy", async () => {
     expect(app.texts().join(" ")).toContain("Keep");
     expect(app.texts().join(" ")).toContain("1 duplicate group");
 
-    app.onDialog(() => "Delete");
     await app.press("Delete 1 duplicate");
+    await app.waitFor("id:confirm-delete", { timeout: 5000 });
+    await app.press("id:confirm-delete");
     await app.waitUntil(() => app.texts().join(" ").includes("Deleted 1 duplicate file"), { timeout: 10000 });
     const left = await fs.exists(`${VAE}\\shared.safetensors`);
     const right = await fs.exists(`${CHECKPOINTS}\\shared.safetensors`);

@@ -1,6 +1,6 @@
 import { effect, Image, Scroll, signal, Text, Video, View } from "nsh";
-import { AlertDialog, Sheet } from "nsh/base";
-import { Button, Empty, IconButton, Segmented, Spinner } from "../ui";
+import { Sheet } from "nsh/base";
+import { Button, ConfirmOverlay, Empty, IconButton, Segmented, Spinner } from "../ui";
 import {
   deleteOutput,
   openDir,
@@ -77,15 +77,6 @@ export function Outputs() {
   };
 
   const remove = async (file: OutputFile) => {
-    const r = await AlertDialog.show({
-      title: "删除这条输出？",
-      description: file.name,
-      actions: [
-        { label: "取消", id: "cancel", role: "cancel" },
-        { label: "删除", id: "delete", role: "destructive" },
-      ],
-    });
-    if (r.action !== "delete") return;
     removing.set(true);
     try {
       await deleteOutput(file);
@@ -209,6 +200,7 @@ function OutputDetail(props: {
   onRemove: (f: OutputFile) => void;
   onClose: () => void;
 }) {
+  const pending = signal(false);
   return (
     <View class="flex-1 gap-3">
       <View class="flex-row items-center gap-2">
@@ -219,7 +211,7 @@ function OutputDetail(props: {
           variant="danger"
           icon="trash-inverse"
           disabled={props.removing}
-          onPress={() => props.file && props.onRemove(props.file)}
+          onPress={() => props.file && pending.set(true)}
         >
           删除
         </Button>
@@ -241,6 +233,20 @@ function OutputDetail(props: {
           ? `${props.file.subDir ? props.file.subDir + " · " : ""}${formatSize(props.file.size)} · ${new Date(props.file.mtimeMs).toLocaleString()}`
           : ""}
       </Text>
+      {pending() && (
+      <ConfirmOverlay
+        title="删除这条输出？"
+        description={props.file?.name ?? ""}
+        cancelLabel="取消"
+        confirmLabel="删除"
+        busy={props.removing}
+        onConfirm={() => {
+          pending.set(false);
+          if (props.file) props.onRemove(props.file);
+        }}
+        onCancel={() => pending.set(false)}
+      />
+      )}
     </View>
   );
 }

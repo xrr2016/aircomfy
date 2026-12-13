@@ -1,6 +1,6 @@
 import { Clipboard, List, signal, Text, View } from "nsh";
-import { AlertDialog, Sheet } from "nsh/base";
-import { Button, Empty, KubaiIcon, Segmented, TextInput } from "../ui";
+import { Sheet } from "nsh/base";
+import { Button, ConfirmOverlay, Empty, KubaiIcon, Segmented, TextInput } from "../ui";
 import { addPrompt, deletePrompt, deriveTitle, prompts, setPromptContent } from "../features/prompts";
 import type { Prompt, PromptKind } from "../features/prompts";
 
@@ -15,6 +15,7 @@ export function Prompts() {
   const kind = signal<PromptKind>("positive");
   const content = signal("");
   const error = signal("");
+  const pending = signal<Prompt | null>(null);
 
   const filtered = () => {
     const q = query().trim().toLowerCase();
@@ -40,16 +41,7 @@ export function Prompts() {
   };
 
   const remove = async (p: Prompt) => {
-    const result = await AlertDialog.show({
-      title: "Delete prompt?",
-      description: p.title,
-      actions: [
-        { label: "Cancel", id: "cancel", role: "cancel" },
-        { label: "Delete", id: "delete", role: "destructive" },
-      ],
-    });
-    if (result.action !== "delete") return;
-    await deletePrompt(p.id);
+    pending.set(p);
   };
 
   return (
@@ -126,6 +118,18 @@ export function Prompts() {
           contentClass="gap-3"
           children={(p) => <PromptRow prompt={p()} onDelete={() => void remove(p())} />}
         />
+      )}
+      {pending() !== null && (
+      <ConfirmOverlay
+        title="Delete prompt?"
+        description={pending()?.title ?? ""}
+        onConfirm={() => {
+          const p = pending();
+          pending.set(null);
+          if (p) void deletePrompt(p.id);
+        }}
+        onCancel={() => pending.set(null)}
+      />
       )}
     </View>
   );
