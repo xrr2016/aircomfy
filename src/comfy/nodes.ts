@@ -22,7 +22,7 @@ export const nodeWorking = signal(false);
 export const nodeWorkLabel = signal("");
 export const nodeError = signal("");
 
-const MAX_LOCAL_ZIP_BYTES = 8 * 1024 * 1024 - 1;
+const MAX_LOCAL_ZIP_BYTES = 128 * 1024 * 1024;
 const SKIP_DIRS = new Set([".git", "__pycache__", "node_modules", ".aircomfy-tmp"]);
 
 const SHORT_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:@[A-Za-z0-9._-]+)?$/;
@@ -376,6 +376,9 @@ export async function importNodeZip(): Promise<boolean> {
     });
     if (picked.length === 0) return "";
     const file = picked[0];
+    if (file.status === "tooLarge" || file.size > MAX_LOCAL_ZIP_BYTES) {
+      throw new Error("The ZIP file is too large.");
+    }
     if (!file.file || file.status !== "read" || !/\.zip$/i.test(file.name)) {
       throw new Error("Choose a ZIP file.");
     }
