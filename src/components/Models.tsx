@@ -1,6 +1,12 @@
 import { List, openUrl, signal, Text, View } from "nsh";
+import { AlertDialog } from "nsh/base";
 import { Tree, type TreeItem } from "nsh/base";
-import { Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";import {
+import { Badge, Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";import {
+  deleteDuplicateFiles,
+  dupError,
+  dupScanning,
+  duplicates,
+  formatBytes,
   hitMetadata,
   importDroppedModels,
   MODEL_EXT,
@@ -9,13 +15,14 @@ import { Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInp
   modelsRoot,
   NO_WEIGHT_FILE,
   openDir,
+  scanDuplicates,
   scanError,
   scanModels,
   scanning,
   searchModels,
   weightDownloadUrl,
 } from "../comfy";
-import type { ModelDrop, ModelGroup, ModelHit, ModelSource } from "../comfy";
+import type { ModelDrop, ModelGroup, ModelHit, ModelSource, DuplicateGroup } from "../comfy";
 
 const SOURCES: readonly { value: ModelSource; label: string }[] = [
   { value: "hf-mirror", label: "HF mirror" },
@@ -35,6 +42,7 @@ export function Models() {
   const dropping = signal(false);
   const importing = signal(false);
   const notice = signal("");
+  const showDuplicates = signal(false);
   let request = 0;
 
   async function runDrop(e: ModelDrop) {
@@ -124,36 +132,38 @@ export function Models() {
         void runDrop(e);
       }}
     >
-      <View class="flex-row items-center gap-2">
-        <Segmented
-          value={source()}
-          onChange={setSource}
-          items={SOURCES}
-          accessibilityLabel="Model source"
-        />
-        <TextInput
-          value={query()}
-          onChange={(e) => query.set(e.value)}
-          onSubmit={() => void runSearch()}
-          placeholder="Model name"
-          accessibilityLabel="Model name"
-        />
-        <Button
-          icon="search"
-          variant="primary"
-          onPress={() => void runSearch()}
-          disabled={!query().trim() || searching()}
-        >
-          Search
-        </Button>
-        {searched() && <Button variant="ghost" onPress={clear} class="flex-1">Clear</Button>}
-      </View>
+      {!showDuplicates() && (
+        <View class="flex-row items-center gap-2">
+          <Segmented
+            value={source()}
+            onChange={setSource}
+            items={SOURCES}
+            accessibilityLabel="Model source"
+          />
+          <TextInput
+            value={query()}
+            onChange={(e) => query.set(e.value)}
+            onSubmit={() => void runSearch()}
+            placeholder="Model name"
+            accessibilityLabel="Model name"
+          />
+          <Button
+            icon="search"
+            variant="primary"
+            onPress={() => void runSearch()}
+            disabled={!query().trim() || searching()}
+          >
+            Search
+          </Button>
+          {searched() && <Button variant="ghost" onPress={clear} class="flex-1">Clear</Button>}
+        </View>
+      )}
       {(importing() || notice()) && (
         <Text class="px-1 text-xs text-muted-foreground">
           {importing() ? "Adding models…" : notice()}
         </Text>
       )}
-      <If when={searched()} else={<InstalledModels />}>
+      <If when={searched()} else={showDuplicates() ? <DuplicatesPanel onBack={() => showDuplicates.set(false)} /> : <InstalledModels onDuplicates={() => showDuplicates.set(true)} />}>
         <View class="flex-1 flex-col gap-2">
           {searching() && <Spinner label="Searching…" />}
           {error() ? <Text class="px-1 text-sm text-destructive">{error()}</Text> : null}
@@ -224,7 +234,7 @@ function SearchResultRow(props: {
   );
 }
 
-function InstalledModels() {
+function InstalledModels(props: { onDuplicates: () => void }) {
   // Top-level folders stay open by default, including folders a rescan adds;
   // only what the user explicitly collapses is remembered.
   const collapsed = signal<string[]>([]);
@@ -239,6 +249,9 @@ function InstalledModels() {
         </Button>
         <Button icon="folder-open" variant="ghost" onPress={() => void openDir(modelsRoot())}>
           Open folder
+        </Button>
+        <Button icon="search" variant="secondary" onPress={props.onDuplicates}>
+          Duplicates
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
           {models().reduce((n, g) => n + g.files.length, 0)} files
@@ -330,6 +343,153 @@ function renderTreeRow(entry: { id: string; label: string; depth: number; folder
           onPress={() => void openDir(`${modelsRoot()}\\${entry.label}`)}
         />
       )}
+    </View>
+  );
+}
+
+function stamp(ms: number) {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function DuplicatesPanel(props: { onBack: () => void }) {
+  const keeps = signal<Record<string, string>>({});
+  const working = signal(false);
+  const notice = signal("");
+
+  const keepOf = (group: DuplicateGroup) => keeps()[group.id] ?? group.files[0].path;
+  const copiesOf = (group: DuplicateGroup) => group.files.filter((f) => f.path !== keepOf(group));
+  const redundant = () => duplicates().flatMap((group) => copiesOf(group));
+  const freeable = () => redundant().reduce((n, f) => n + f.size, 0);
+
+  async function remove(paths: string[], title: string) {
+    if (paths.length === 0) return;
+    const result = await AlertDialog.show({
+      title,
+      description: `Deletes ${paths.length} duplicate file${paths.length === 1 ? "" : "s"} from the models folders. This cannot be undone.`,
+      actions: [
+        { label: "Cancel", id: "cancel", role: "cancel" },
+        { label: "Delete", id: "delete", role: "destructive" },
+      ],
+    });
+    if (result.action !== "delete") return;
+    working.set(true);
+    notice.set("");
+    try {
+      const deleted = await deleteDuplicateFiles(paths);
+      keeps.set({});
+      notice.set(`Deleted ${deleted} duplicate file${deleted === 1 ? "" : "s"}`);
+      await scanModels();
+    } catch (e) {
+      notice.set(e instanceof Error ? e.message : String(e));
+    } finally {
+      working.set(false);
+    }
+  }
+
+  return (
+    <View class="flex-1 flex-col gap-3">
+      <View class="flex-row items-center gap-2">
+        <Button icon="folder-open" variant="ghost" onPress={props.onBack}>
+          Back
+        </Button>
+        <Button
+          icon="sync"
+          variant="primary"
+          onPress={() => void scanDuplicates()}
+          disabled={dupScanning() || working()}
+        >
+          Scan duplicates
+        </Button>
+        <View class="flex-1" />
+        {redundant().length > 0 && (
+          <Button
+            icon="trash-inverse"
+            variant="danger"
+            disabled={working()}
+            onPress={() =>
+              void remove(
+                redundant().map((f) => f.path),
+                `Delete ${redundant().length} duplicate files?`,
+              )
+            }
+          >
+            Delete all
+          </Button>
+        )}
+      </View>
+      {notice() ? <Text class="px-1 text-xs text-muted-foreground">{notice()}</Text> : null}
+      {dupError() ? (
+        <Card class="border-destructive/40">
+          <Text class="text-sm text-destructive">{dupError()}</Text>
+        </Card>
+      ) : null}
+      {dupScanning() && <Spinner label="Comparing model files…" />}
+      {!dupScanning() && duplicates().length > 0 && (
+        <Text class="px-1 text-xs text-muted-foreground">
+          {`${duplicates().length} duplicate group${duplicates().length === 1 ? "" : "s"} · ${redundant().length} redundant file${redundant().length === 1 ? "" : "s"} · ${formatBytes(freeable())} freeable`}
+        </Text>
+      )}
+      {!dupScanning() && duplicates().length === 0 && !dupError() && (
+        <Empty icon="search" title="No duplicates" hint="Scan to compare the model folders" />
+      )}
+      <List
+        class="flex-1"
+        each={duplicates()}
+        keyExtractor={(group) => group.id}
+        contentClass="gap-2"
+        children={(group) => (
+          <Card class="gap-2">
+            <View class="flex-row items-center gap-2">
+              <Badge tone="warning">
+                {`${group().files.length} copies · ${formatBytes(group().files[0].size)} each`}
+              </Badge>
+              <View class="flex-1" />
+              <Text class="text-xs text-muted-foreground">
+                {`freeable ${formatBytes((group().files.length - 1) * group().files[0].size)}`}
+              </Text>
+            </View>
+            {group().files.map((file) => (
+              <View class="flex-row items-center gap-2">
+                <Text class="min-w-0 flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
+                  {file.rel}
+                </Text>
+                <Text class="text-xs text-muted-foreground">{`${file.group} · ${stamp(file.mtimeMs)}`}</Text>
+                {keepOf(group()) === file.path ? (
+                  <Badge tone="success">Keep</Badge>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onPress={() =>
+                      keeps.update((current) => ({ ...current, [group().id]: file.path }))
+                    }
+                  >
+                    Set as keep
+                  </Button>
+                )}
+              </View>
+            ))}
+            <View class="flex-row items-center justify-end">
+              <Button
+                size="sm"
+                variant="danger"
+                icon="trash-inverse"
+                disabled={working()}
+                onPress={() =>
+                  void remove(
+                    copiesOf(group()).map((f) => f.path),
+                    `Delete ${copiesOf(group()).length} duplicate file${copiesOf(group()).length === 1 ? "" : "s"}?`,
+                  )
+                }
+              >
+                {`Delete ${copiesOf(group()).length} duplicate${copiesOf(group()).length === 1 ? "" : "s"}`}
+              </Button>
+            </View>
+          </Card>
+        )}
+      />
     </View>
   );
 }

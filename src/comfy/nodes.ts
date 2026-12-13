@@ -23,6 +23,9 @@ export const nodeWorkLabel = signal("");
 export const nodeError = signal("");
 
 const MAX_LOCAL_ZIP_BYTES = 128 * 1024 * 1024;
+// nsh's fs.writeFile rejects any single write over 8 MiB, so larger archives
+// are written as parts and joined with cmd's binary copy.
+const ZIP_WRITE_CHUNK = 7 * 1024 * 1024;
 const SKIP_DIRS = new Set([".git", "__pycache__", "node_modules", ".aircomfy-tmp"]);
 
 const SHORT_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:@[A-Za-z0-9._-]+)?$/;
@@ -312,6 +315,30 @@ export async function scanNodes() {
   }
 }
 
+async function writeArchive(path: string, bytes: Uint8Array): Promise<string[]> {
+  if (bytes.byteLength <= ZIP_WRITE_CHUNK) {
+    await fs.writeFile(path, bytes);
+    return [];
+  }
+  const parts: string[] = [];
+  for (let offset = 0, index = 0; offset < bytes.byteLength; index++, offset += ZIP_WRITE_CHUNK) {
+    const part = `${path}.part${index}`;
+    await fs.writeFile(part, bytes.subarray(offset, offset + ZIP_WRITE_CHUNK));
+    parts.push(part);
+  }
+  // cmd's `copy /b a+b dest` only recognizes the `+` join when the names are
+  // unquoted, so join by base name from the archive's own directory (the run's
+  // cwd), which also keeps a spaced ComfyUI path out of the command.
+  const base = path.split(/[\\/]/).pop()!;
+  const sources = parts.map((part) => part.split(/[\\/]/).pop()!).join("+");
+  const command = `copy /b ${sources} ${base}`;
+  const result = await run("cmd.exe", ["/c", command], { cwd: comfyDir(), timeoutMs: 120000 });
+  if (result.code !== 0) {
+    throw new Error((result.stderr || result.stdout || "Could not assemble the ZIP file.").trim());
+  }
+  return parts;
+}
+
 async function runInstaller(mode: "url" | "zip", value: string, bytes?: Uint8Array): Promise<string> {
   if (!(await fs.exists(pythonPath()))) {
     throw new Error("Embedded Python not found. Check the ComfyUI directory in Settings.");
@@ -319,9 +346,10 @@ async function runInstaller(mode: "url" | "zip", value: string, bytes?: Uint8Arr
   await fs.mkdir(nodesRoot(), { recursive: true });
   const script = `${comfyDir()}\\__aircomfy_node_installer.py`;
   const archive = `${comfyDir()}\\__aircomfy_node.zip`;
+  let parts: string[] = [];
   try {
     await fs.writeFile(script, INSTALLER);
-    if (bytes) await fs.writeFile(archive, bytes);
+    if (bytes) parts = await writeArchive(archive, bytes);
     const python = pythonPath();
     const command = mode === "url"
       ? [python, script, mode, value, nodesRoot()]
@@ -337,6 +365,7 @@ async function runInstaller(mode: "url" | "zip", value: string, bytes?: Uint8Arr
   } finally {
     await fs.unlink(script).catch(() => {});
     await fs.unlink(archive).catch(() => {});
+    for (const part of parts) await fs.unlink(part).catch(() => {});
   }
 }
 

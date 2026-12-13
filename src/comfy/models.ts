@@ -56,6 +56,42 @@ async function listModelFiles(dir: string, depth: number): Promise<string[]> {
 
 export const MODEL_EXT = /\.(safetensors|ckpt|pt|pth|bin|gguf|onnx)$/i;
 
+export interface ModelFileInfo {
+  /** Category folder under the models root, e.g. `checkpoints`. */
+  group: string;
+  /** Path relative to the category folder, backslashes as separators. */
+  rel: string;
+  path: string;
+  size: number;
+  mtimeMs: number;
+}
+
+/** Every model file under the models root with its size and mtime. */
+export async function walkModelFiles(): Promise<ModelFileInfo[]> {
+  const out: ModelFileInfo[] = [];
+  const root = modelsRoot();
+  const categories = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
+  for (const cat of categories) {
+    if (!cat.isDirectory() || SKIP_DIRS.has(cat.name) || cat.name.startsWith(".")) continue;
+    const walk = async (dir: string, prefix: string, depth: number): Promise<void> => {
+      if (depth > 3) return;
+      for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
+        const rel = prefix ? `${prefix}\\${entry.name}` : entry.name;
+        const path = `${dir}\\${entry.name}`;
+        if (entry.isDirectory()) {
+          await walk(path, rel, depth + 1);
+        } else if (MODEL_EXT.test(entry.name)) {
+          const stats = await fs.stat(path);
+          out.push({ group: cat.name, rel, path, size: stats.size, mtimeMs: stats.mtimeMs });
+        }
+      }
+    };
+    await walk(`${root}\\${cat.name}`, "", 0);
+  }
+  return out;
+}
+
 // Filename patterns map to ComfyUI's models subfolders. Order matters: the
 // first match wins, from the most specific keyword to the broad defaults.
 const CATEGORY_RULES: readonly [RegExp, string][] = [

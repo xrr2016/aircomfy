@@ -2,7 +2,9 @@ export { status, lines, webSrc, queueRunning, queueProgress, queueLabel, comfyDi
 export { chooseComfyDir, dirCheck, dirInput, portInput, proxyInput, normalizeProxyUrl, loadSettings, saveSettings, saveHfMirror, saveProxyAddress, saveProxyEnabled, checkDir, openDir } from "../features/settings";
 export type { DirCheck } from "../features/settings";
 export { models, scanning, scanError, scanModels, modelsRoot, importDroppedModels, routeModelDir, MODEL_EXT } from "./models";
-export type { ModelGroup, ModelDrop, ModelImportResult } from "./models";
+export type { ModelGroup, ModelDrop, ModelImportResult, ModelFileInfo } from "./models";
+export { duplicates, dupScanning, dupError, scanDuplicates, deleteDuplicateFiles } from "./modelDedup";
+export type { DuplicateGroup, DuplicateFile } from "./modelDedup";
 export {
   NO_WEIGHT_FILE,
   formatBytes,

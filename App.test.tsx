@@ -64,23 +64,27 @@ test("prompts can be created, edited, and deleted", async () => {
   expect(app.texts()).toContain("正向");
 
   // Copy puts the content on the clipboard and confirms.
-  await app.press("Copy >> nth=0");
+  await app.press("label:Copy A test prompt body");
   await app.waitFor("Copied");
 
-  // Read + update, switching the prompt to negative.
-  await app.press("Edit >> nth=0");
-  await app.waitFor("label:Prompt content");
-  expect(app.value("label:Prompt content")).toBe("A test prompt body");
-  await app.clear("label:Prompt content");
-  await app.paste("label:Prompt content", { text: "Updated body" });
-  await app.press("负向");
-  await app.press("id:prompt-save");
+  // The row edits in place: its content is the row's own input, saved as it
+  // changes rather than through an editing sheet.
+  await app.clear("label:Edit A test prompt body");
+  await app.paste("label:Edit Untitled", { text: "Updated body" });
   await app.waitFor("Updated body");
+
+  // A prompt created as negative keeps its kind.
+  await app.press("id:prompt-new");
+  await app.waitFor("label:Prompt content");
+  await app.press("负向");
+  await app.paste("label:Prompt content", { text: "Negative body" });
+  await app.press("id:prompt-save");
+  await app.waitFor("Negative body");
   expect(app.texts()).toContain("负向");
 
   // Delete.
   app.onDialog(() => "Delete");
-  await app.press("Delete >> nth=0");
+  await app.press("label:Delete Updated body");
   await app.waitUntil(() => !app.texts().includes("Updated body"), { timeout: 10000 });
 });
 
@@ -592,6 +596,7 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
   await fs.mkdir(`${PLUGIN_ROOT}\\demo-plugin`, { recursive: true });
   await fs.writeFile(`${PLUGIN_ROOT}\\demo-plugin\\__init__.py`, "");
   const installCalls: string[][] = [];
+  const copyCalls: string[] = [];
   const app = await open("./App.tsx", {
     platform: "windows",
     width: 1280,
@@ -599,6 +604,10 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     modules: {
       process: {
         run: async (command: string, args: string[]) => {
+          if (typeof args[1] === "string" && args[1].startsWith("copy /b")) {
+            copyCalls.push(args[1]);
+            return { code: 0, stdout: "", stderr: "" };
+          }
           installCalls.push([command, ...args]);
           const mode = args[3] ?? "";
           const root = args[args.length - 1] ?? "";
@@ -648,6 +657,20 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     expect(installCalls.length).toBe(2);
     expect(installCalls.every((call) => call[0] === "cmd.exe")).toBe(true);
 
+    // A ZIP larger than nsh's 8 MiB single-write cap is written in parts and
+    // joined with cmd's binary copy before the same install path runs.
+    app.onPick(() => [
+      {
+        name: "big-plugin.zip",
+        type: "application/zip",
+        data: new Uint8Array(9 * 1024 * 1024),
+      },
+    ]);
+    await app.press("Import ZIP");
+    await app.waitFor("big-plugin", { timeout: 20000 });
+    expect(copyCalls.length).toBe(1);
+    expect(app.texts().join(" ")).toContain("4 nodes");
+
     // Cancelling keeps the node; confirming removes it.
     app.onDialog(() => "Cancel");
     await app.press("id:delete-demo-plugin");
@@ -655,7 +678,7 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     app.onDialog(() => "Delete");
     await app.press("id:delete-demo-plugin");
     await app.waitUntil(() => !app.texts().includes("demo-plugin"), { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("2 nodes");
+    expect(app.texts().join(" ")).toContain("3 nodes");
   } finally {
     await cleanTree(PLUGIN_DIR);
   }
