@@ -15,6 +15,7 @@ import {
 } from "./src/comfy";
 import { ComfyUI } from "./src/pages/ComfyUI";
 import { loadPrompts } from "./src/features/prompts";
+import { loadTheme } from "./src/features/theme";
 
 const updateState = createUpdateState();
 
@@ -24,6 +25,7 @@ effect(() => {
 
 effect(() => {
   void loadPrompts();
+  void loadTheme();
 });
 
 effect(() => {

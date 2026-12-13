@@ -1,6 +1,7 @@
 import { Scroll, Text, View } from "nsh";
 import { Switch } from "nsh/base";
 import { Badge, Button, Card, CardTitle, Field, TextInput } from "../ui";
+import { chooseTheme, THEME_OPTIONS, themeId } from "../features/theme";
 import {
   checkDir,
   chooseComfyDir,
@@ -86,6 +87,25 @@ export function Settings() {
               class="w-28"
             />
           </Field>
+        </Card>
+        <Card>
+          <CardTitle title="Theme" />
+          <View class="gap-2">
+            <View class="flex-row flex-wrap gap-2">
+              {THEME_OPTIONS.map((option) => (
+                <Button
+                  size="sm"
+                  variant={themeId() === option.id ? "primary" : "secondary"}
+                  accessibilityLabel={`Theme ${option.label}`}
+                  testID={`theme-${option.id}`}
+                  onPress={() => chooseTheme(option.id)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </View>
+            <Text class="text-xs text-muted-foreground">Switches the look while the app runs.</Text>
+          </View>
         </Card>
         <Card>
           <CardTitle title="Network proxy" />

@@ -1,6 +1,6 @@
 import { List, openUrl, signal, Text, View } from "nsh";
-import { Badge, Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";
-import {
+import { Tree, type TreeItem } from "nsh/base";
+import { Button, Card, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";import {
   hitMetadata,
   importDroppedModels,
   MODEL_EXT,
@@ -225,6 +225,8 @@ function SearchResultRow(props: {
 }
 
 function InstalledModels() {
+  const expanded = signal<string[]>(models().map((g) => `dir:${g.name}`));
+
   return (
     <View class="flex-1 flex-col gap-4">
       <View class="flex-row items-center gap-3">
@@ -247,38 +249,81 @@ function InstalledModels() {
       {!scanning() && models().length === 0 && !scanError() && (
         <Empty icon="folder-open" title="No scan yet" hint="Press Rescan to list the models folder" />
       )}
-      <List
-        class="flex-1"
-        each={models()}
-        keyExtractor={(g) => g.name}
-        contentClass="gap-3"
-        children={(g) => <ModelGroupRow group={g()} />}
-      />
+      {models().length > 0 && (
+        <Tree
+          items={treeItems(models())}
+          expanded={expanded()}
+          onExpandedChange={({ expanded: next }) => expanded.set(next)}
+          onAction={({ id }) => {
+            const dir = treeFileDir(id);
+            if (dir) void openDir(dir);
+          }}
+          accessibilityLabel="Installed models"
+          class="min-h-0 flex-1 rounded-xl border border-border bg-card"
+          listClass="p-1"
+          itemClass="group h-8 rounded-md hover:bg-accent selected:bg-primary/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          renderItem={renderTreeRow}
+        />
+      )}
     </View>
   );
 }
 
-function ModelGroupRow(props: { group: ModelGroup }) {
-  const g = props.group;
+const FILE_ID = /^f:([^:]*):(.+)$/;
+
+function treeItems(groups: ModelGroup[]): TreeItem[] {
+  return groups.map((g) => ({
+    id: `dir:${g.name}`,
+    label: g.name,
+    children: fileItems(g.name, g.files),
+  }));
+}
+
+function fileItems(group: string, files: string[]): TreeItem[] {
+  const items: TreeItem[] = [];
+  const folders = new Map<string, string[]>();
+  for (const file of files) {
+    const sep = file.indexOf("\\");
+    if (sep === -1) {
+      items.push({ id: `f:${group}:${file}`, label: file });
+    } else {
+      const head = file.slice(0, sep);
+      const rest = file.slice(sep + 1);
+      const list = folders.get(head) ?? [];
+      list.push(rest);
+      folders.set(head, list);
+    }
+  }
+  for (const [head, rest] of folders) {
+    items.push({ id: `f:${group}:${head}`, label: head, children: fileItems(group, rest) });
+  }
+  return items;
+}
+
+/** The folder a tree file id points into, or null when the id is a folder or can't be parsed. */
+function treeFileDir(id: string): string | null {
+  const match = FILE_ID.exec(id);
+  if (!match) return null;
+  const [, group, path] = match;
+  const sep = path.lastIndexOf("\\");
+  const dir = sep === -1 ? "" : path.slice(0, sep);
+  return `${modelsRoot()}\\${group}${dir ? `\\${dir}` : ""}`;
+}
+
+function renderTreeRow(entry: { id: string; label: string; depth: number; folder: boolean }) {
   return (
-    <Card>
-      <View class="mb-2 flex-row items-center justify-between">
-        <Text class="text-sm font-semibold text-foreground">{g.name}</Text>
-        <View class="flex-row items-center gap-1">
-          <Badge>{String(g.files.length)}</Badge>
-          <IconButton
-            icon="folder-open"
-            label={`Open ${g.name} folder`}
-            onPress={() => void openDir(`${modelsRoot()}\\${g.name}`)}
-          />
-        </View>
-      </View>
-      {g.files.slice(0, 8).map((f) => (
-        <Text class="text-xs text-muted-foreground">{f}</Text>
-      ))}
-      {g.files.length > 8 && (
-        <Text class="text-xs text-muted-foreground/60">{`…and ${g.files.length - 8} more`}</Text>
+    <View class="h-8 flex-row items-center gap-2" style={{ paddingLeft: 6 + entry.depth * 16 }}>
+      <KubaiIcon name={entry.folder ? "folder-open" : "save"} size={16} />
+      <Text class="min-w-0 flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
+        {entry.label}
+      </Text>
+      {entry.depth === 0 && (
+        <IconButton
+          icon="folder-open"
+          label={`Open ${entry.label} folder`}
+          onPress={() => void openDir(`${modelsRoot()}\\${entry.label}`)}
+        />
       )}
-    </Card>
+    </View>
   );
 }
