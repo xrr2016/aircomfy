@@ -1,8 +1,13 @@
 import { Clipboard, List, signal, Text, View } from "nsh";
 import { AlertDialog, Sheet } from "nsh/base";
-import { Button, Empty, IconButton, KubaiIcon, TextInput } from "../ui";
-import { addPrompt, deletePrompt, prompts, updatePrompt } from "../features/prompts";
-import type { Prompt } from "../features/prompts";
+import { Button, Empty, IconButton, KubaiIcon, Segmented, TextInput } from "../ui";
+import { addPrompt, deletePrompt, deriveTitle, prompts, updatePrompt } from "../features/prompts";
+import type { Prompt, PromptKind } from "../features/prompts";
+
+const KIND_ITEMS = [
+  { value: "positive", label: "正向" },
+  { value: "negative", label: "负向" },
+] as const;
 
 function preview(content: string): string {
   return content.replace(/\s+/g, " ").trim();
@@ -12,7 +17,7 @@ export function Prompts() {
   const query = signal("");
   const open = signal(false);
   const editingId = signal<string | null>(null);
-  const title = signal("");
+  const kind = signal<PromptKind>("positive");
   const content = signal("");
   const error = signal("");
 
@@ -20,14 +25,12 @@ export function Prompts() {
     const q = query().trim().toLowerCase();
     const list = prompts();
     if (!q) return list;
-    return list.filter(
-      (p) => p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q),
-    );
+    return list.filter((p) => p.content.toLowerCase().includes(q));
   };
 
   const startNew = () => {
     editingId.set(null);
-    title.set("");
+    kind.set("positive");
     content.set("");
     error.set("");
     open.set(true);
@@ -35,7 +38,7 @@ export function Prompts() {
 
   const startEdit = (p: Prompt) => {
     editingId.set(p.id);
-    title.set(p.title);
+    kind.set(p.kind);
     content.set(p.content);
     error.set("");
     open.set(true);
@@ -47,8 +50,8 @@ export function Prompts() {
       return;
     }
     const id = editingId();
-    if (id) await updatePrompt(id, title(), content());
-    else await addPrompt(title(), content());
+    if (id) await updatePrompt(id, content(), kind());
+    else await addPrompt(content(), kind());
     open.set(false);
   };
 
@@ -138,13 +141,12 @@ export function Prompts() {
           {error() ? <Text class="text-xs text-destructive">{error()}</Text> : null}
 
           <View class="gap-1.5">
-            <Text class="text-sm font-medium text-foreground">Title</Text>
-            <TextInput
-              value={title()}
-              onChange={(e) => title.set(e.value)}
-              placeholder="Untitled"
-              accessibilityLabel="Prompt title"
-              class="w-full"
+            <Segmented
+              value={kind()}
+              onChange={(v) => kind.set(v as PromptKind)}
+              items={KIND_ITEMS}
+              accessibilityLabel="Prompt kind"
+              class="self-start"
             />
           </View>
 
@@ -183,9 +185,16 @@ function PromptRow(props: {
     <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
       <KubaiIcon name="save" size={18} />
       <View class="flex-1 gap-0.5">
-        <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
-          {props.prompt.title}
-        </Text>
+        <View class="flex-row items-center gap-2">
+          <Text
+            class={`rounded px-1.5 py-0.5 text-[10px] ${props.prompt.kind === "negative" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}
+          >
+            {props.prompt.kind === "negative" ? "负向" : "正向"}
+          </Text>
+          <Text class="flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
+            {deriveTitle(props.prompt.content)}
+          </Text>
+        </View>
         <Text class="text-xs text-muted-foreground" style={{ numberOfLines: 1 }}>
           {preview(props.prompt.content) || "(empty)"}
         </Text>

@@ -54,35 +54,34 @@ test("prompts can be created, edited, and deleted", async () => {
   await app.press("id:nav-prompts");
   await app.waitFor("id:prompt-new");
 
-  // Create.
+  // Create: content only, positive by default.
   await app.press("id:prompt-new");
-  await app.waitFor("label:Prompt title");
-  await app.type("label:Prompt title", "My prompt");
+  await app.waitFor("label:Prompt content");
   await app.paste("label:Prompt content", { text: "A test prompt body" });
   expect(app.value("label:Prompt content")).toBe("A test prompt body");
   await app.press("id:prompt-save");
-  await app.waitFor("My prompt");
-  expect(app.texts()).toContain("A test prompt body");
+  await app.waitFor("A test prompt body");
+  expect(app.texts()).toContain("正向");
 
   // Copy puts the content on the clipboard and confirms.
   await app.press("Copy >> nth=0");
   await app.waitFor("Copied");
 
-  // Read + update.
+  // Read + update, switching the prompt to negative.
   await app.press("Edit >> nth=0");
-  await app.waitFor("label:Prompt title");
-  await app.clear("label:Prompt title");
-  await app.type("label:Prompt title", "Renamed prompt");
+  await app.waitFor("label:Prompt content");
+  expect(app.value("label:Prompt content")).toBe("A test prompt body");
   await app.clear("label:Prompt content");
   await app.paste("label:Prompt content", { text: "Updated body" });
+  await app.press("负向");
   await app.press("id:prompt-save");
-  await app.waitFor("Renamed prompt");
-  expect(app.texts()).toContain("Updated body");
+  await app.waitFor("Updated body");
+  expect(app.texts()).toContain("负向");
 
   // Delete.
   app.onDialog(() => "Delete");
   await app.press("Delete >> nth=0");
-  await app.waitUntil(() => !app.texts().includes("Renamed prompt"), { timeout: 10000 });
+  await app.waitUntil(() => !app.texts().includes("Updated body"), { timeout: 10000 });
 });
 
 test("the app checks for updates on launch and offers the install at the bottom", async () => {

@@ -1,10 +1,13 @@
 import { signal } from "nsh";
 import { Storage } from "nsh";
 
+export type PromptKind = "positive" | "negative";
+
 export type Prompt = {
   id: string;
   title: string;
   content: string;
+  kind: PromptKind;
   updatedAt: number;
 };
 
@@ -15,6 +18,12 @@ export const promptError = signal("");
 
 function newId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** The row title shown for a prompt: the start of its content. */
+export function deriveTitle(content: string): string {
+  const firstLine = content.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
+  return firstLine.length > 0 ? (firstLine.length > 32 ? `${firstLine.slice(0, 32)}…` : firstLine) : "Untitled";
 }
 
 function isPrompt(value: unknown): value is Prompt {
@@ -28,6 +37,11 @@ function isPrompt(value: unknown): value is Prompt {
   );
 }
 
+/** Fills in fields older saved prompts don't have. */
+function normalize(p: Prompt): Prompt {
+  return { ...p, kind: p.kind === "negative" ? "negative" : "positive" };
+}
+
 /** Loads the saved prompts once at startup; newest first. */
 export async function loadPrompts() {
   try {
@@ -35,7 +49,7 @@ export async function loadPrompts() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      prompts.set(parsed.filter(isPrompt).sort((a, b) => b.updatedAt - a.updatedAt));
+      prompts.set(parsed.filter(isPrompt).map(normalize).sort((a, b) => b.updatedAt - a.updatedAt));
     }
   } catch {
     promptError.set("Couldn't read saved prompts");
@@ -46,11 +60,12 @@ async function persist() {
   await Storage.setItem(KEY, JSON.stringify(prompts()));
 }
 
-export async function addPrompt(title: string, content: string): Promise<Prompt> {
+export async function addPrompt(content: string, kind: PromptKind): Promise<Prompt> {
   const prompt: Prompt = {
     id: newId(),
-    title: title.trim() || "Untitled",
+    title: deriveTitle(content),
     content,
+    kind,
     updatedAt: Date.now(),
   };
   prompts.update((list) => [prompt, ...list]);
@@ -58,11 +73,11 @@ export async function addPrompt(title: string, content: string): Promise<Prompt>
   return prompt;
 }
 
-export async function updatePrompt(id: string, title: string, content: string) {
+export async function updatePrompt(id: string, content: string, kind: PromptKind) {
   prompts.update((list) =>
     list.map((p) =>
       p.id === id
-        ? { ...p, title: title.trim() || "Untitled", content, updatedAt: Date.now() }
+        ? { ...p, title: deriveTitle(content), content, kind, updatedAt: Date.now() }
         : p,
     ),
   );

@@ -51,8 +51,8 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
   }
 
   return (
-    <View class="flex-1 px-2">
-      <View class="flex-1 rounded bg-white shadow-md">
+    <View class="flex-1 px-1">
+      <View class="flex-1 rounded-sm bg-white shadow-md">
         {blank() ? (
           <View class="flex-1 items-center justify-center gap-3">
             <Button
