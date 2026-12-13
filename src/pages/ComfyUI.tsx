@@ -61,6 +61,7 @@ export function ComfyUI() {
         <View class="flex-row items-center gap-2">
           <KubaiIcon name="settings" size={18} />
           <Text class="text-base font-semibold text-foreground">Settings</Text>
+          <View class="flex-1" />
           <IconButton
             icon="x"
             label="Close settings"
@@ -86,6 +87,7 @@ export function ComfyUI() {
               <Text class="text-base font-semibold text-foreground">
                 {t.label}
               </Text>
+              <View class="flex-1" />
               <IconButton
                 icon="x"
                 label={`Close ${t.label}`}

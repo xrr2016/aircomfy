@@ -213,6 +213,7 @@ function OutputDetail(props: {
     <View class="flex-1 gap-3">
       <View class="flex-row items-center gap-2">
         <Text class="text-sm font-semibold text-foreground">{props.file?.name ?? ""}</Text>
+        <View class="flex-1" />
         <Button
           size="sm"
           variant="danger"

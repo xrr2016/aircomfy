@@ -73,6 +73,12 @@ export async function addPrompt(content: string, kind: PromptKind): Promise<Prom
   return prompt;
 }
 
+/** In-place content edit that keeps the prompt's list position. */
+export async function setPromptContent(id: string, content: string) {
+  prompts.update((list) => list.map((p) => (p.id === id ? { ...p, title: deriveTitle(content), content } : p)));
+  await persist();
+}
+
 export async function updatePrompt(id: string, content: string, kind: PromptKind) {
   prompts.update((list) =>
     list.map((p) =>
