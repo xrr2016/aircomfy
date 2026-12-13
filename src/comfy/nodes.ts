@@ -81,7 +81,7 @@ def safe_name(value):
     return name
 
 def parse_source(value):
-    value = value.trim()
+    value = value.strip()
     match = re.fullmatch(r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:@([A-Za-z0-9._-]+))?", value)
     if not match:
         fail("Enter owner/repo or a GitHub URL.")
