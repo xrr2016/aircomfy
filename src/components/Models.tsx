@@ -1,4 +1,4 @@
-import { List, openUrl, signal, Text, View } from "nsh";
+import { List, locale, openUrl, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Tree, type TreeItem } from "nsh/base";
 import { Badge, Button, Card, ConfirmOverlay, Empty, Icon, IconButton, Segmented, Spinner, TextInput } from "../ui";import {
@@ -366,9 +366,13 @@ function renderTreeRow(entry: { id: string; label: string; depth: number; folder
 }
 
 function stamp(ms: number) {
-  const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return new Date(ms).toLocaleString(locale(), {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function DuplicatesPanel(props: { onBack: () => void }) {  const keeps = signal<Record<string, string>>({});

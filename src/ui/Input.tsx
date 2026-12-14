@@ -38,7 +38,7 @@ export function TextInput(props: {
       style={props.height ? { height: props.height } : undefined}
       placeholder={props.placeholder}
       accessibilityLabel={props.accessibilityLabel}
-      class={`${props.multiline ? "min-h-40 py-2" : "h-8"} rounded-(--radius) border border-border bg-background px-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring ${props.class ?? ""}`}
+      class={`${props.multiline ? "min-h-40 py-2" : "h-8"} rounded-(--radius) border border-border bg-background px-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background ${props.class ?? ""}`}
     />
   );
 }

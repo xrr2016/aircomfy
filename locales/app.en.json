@@ -54,7 +54,9 @@
     "tooltip": "AirComfy — %{status}"
   },
   "log": {
-    "label": "ComfyUI output"
+    "label": "ComfyUI output",
+    "show": "Show log",
+    "hide": "Hide log"
   },
   "canvas": {
     "chooseFolder": "Choose the ComfyUI folder to get started",
@@ -94,7 +96,7 @@
     },
     "dirTitle": "ComfyUI directory",
     "installPath": "Install path",
-    "installPathDescription": "Click to choose the portable ComfyUI folder",
+    "installPathDescription": "Choose the portable ComfyUI folder",
     "invalidFolder": "Choose a valid ComfyUI folder",
     "selectFolder": "Select ComfyUI folder",
     "pickerDescription": "Select the ComfyUI portable folder",

@@ -18,6 +18,7 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
     await app.press("id:nav-outputs");
     await app.waitFor("demo.png", { timeout: 10000 });
     expect(app.texts()).toContain("2 files");
+    expect(app.accessibility("id:output-demo.png")?.role).toBe("button");
 
     await app.press("id:output-demo.png");
     await app.waitFor("id:output-detail-close", { timeout: 5000 });
@@ -32,6 +33,11 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
 
     await app.press("id:output-demo.mp4");
     await app.waitFor("id:output-detail-close", { timeout: 5000 });
+    await app.press("Delete");
+    await app.waitFor("id:confirm-delete");
+    await app.keyboard.press("escape");
+    await app.waitUntil(() => !app.shows("id:confirm-delete"), { timeout: 5000 });
+    expect(app.shows("id:output-detail-close")).toBe(true);
     await app.press("Delete");
     await app.press("id:confirm-delete");
     await app.waitUntil(() => !app.texts().includes("demo.mp4"), { timeout: 10000 });

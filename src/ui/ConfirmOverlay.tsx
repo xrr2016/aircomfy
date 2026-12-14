@@ -1,10 +1,10 @@
+import { Dialog } from "nsh/base";
 import { Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Button } from "./Button";
 import type { JSX } from "nsh";
+import { Button } from "./Button";
 
-/** An in-app confirm sheet over the panel: the native alert paints every
- * button in the destructive color on Windows, so the app draws its own. */
+/** A modal confirm over the panel: an alert dialog so focus, Escape and focus return are native. */
 export function ConfirmOverlay(props: {
   title: string;
   description?: string;
@@ -15,33 +15,39 @@ export function ConfirmOverlay(props: {
   onCancel: () => void;
 }): JSX.Element {
   return (
-    <View
-      class="absolute inset-0 items-center justify-center"
-      style={{ zIndex: 2 }}
-      accessibilityLabel={t("common.confirmDelete")}
+    <Dialog
+      open
+      role="alertdialog"
+      animation="fade"
+      accessibilityLabel={props.title}
+      accessibilityDescription={props.description}
+      closeOnEscape={!props.busy}
+      closeOnBackdropPress={!props.busy}
+      onOpenChange={(e) => {
+        if (!e.open && !props.busy) props.onCancel();
+      }}
+      backdropClass="bg-black/40"
+      class="m-auto w-100 max-w-[92%] flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xl"
     >
-      <View class="absolute inset-0 bg-black/40" />
-      <View class="w-100 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xl">
-        <View class="gap-1.5">
-          <Text class="text-base font-semibold text-foreground">{props.title}</Text>
-          {props.description ? (
-            <Text class="text-sm text-muted-foreground">{props.description}</Text>
-          ) : null}
-        </View>
-        <View class="mt-1 flex-row justify-end gap-2">
-          <Button variant="outline" onPress={props.onCancel} disabled={props.busy} testID="cancel-delete">
-            {props.cancelLabel ?? t("common.cancel")}
-          </Button>
-          <Button
-            variant="danger"
-            onPress={props.onConfirm}
-            disabled={props.busy}
-            testID="confirm-delete"
-          >
-            {props.confirmLabel ?? t("common.delete")}
-          </Button>
-        </View>
+      <View class="gap-1.5">
+        <Text class="text-base font-semibold text-foreground">{props.title}</Text>
+        {props.description ? (
+          <Text class="text-sm text-muted-foreground">{props.description}</Text>
+        ) : null}
       </View>
-    </View>
+      <View class="mt-1 flex-row justify-end gap-2">
+        <Button variant="outline" onPress={props.onCancel} disabled={props.busy} testID="cancel-delete">
+          {props.cancelLabel ?? t("common.cancel")}
+        </Button>
+        <Button
+          variant="danger"
+          onPress={props.onConfirm}
+          disabled={props.busy}
+          testID="confirm-delete"
+        >
+          {props.confirmLabel ?? t("common.delete")}
+        </Button>
+      </View>
+    </Dialog>
   );
 }

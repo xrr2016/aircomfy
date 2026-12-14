@@ -71,13 +71,24 @@ export function Settings() {
                   : t("settings.invalidFolder")
               }
             >
-              <TextInput
-                value={dirInput()}
-                readonly
-                onPress={() => void chooseComfyDir()}
-                placeholder={t("settings.selectFolder")}
-                accessibilityLabel={t("settings.installPathA11y")}
-              />
+              <View class="flex-row items-center gap-2">
+                <TextInput
+                  value={dirInput()}
+                  readonly
+                  onPress={() => void chooseComfyDir()}
+                  placeholder={t("settings.selectFolder")}
+                  accessibilityLabel={t("settings.installPathA11y")}
+                  class="flex-1"
+                />
+                <Button
+                  icon="folder-open"
+                  variant="secondary"
+                  onPress={() => void chooseComfyDir()}
+                  testID="settings-choose-dir"
+                >
+                  {t("common.choose")}
+                </Button>
+              </View>
             </Field>
             <View class="flex-row gap-2">
               <Button icon="circle-check" variant="secondary" onPress={() => void checkDir()} disabled={dirCheck() === "checking"}>
@@ -170,6 +181,7 @@ export function Settings() {
             <Switch
               checked={hfMirror()}
               onChange={({ checked }) => void saveHfMirror(checked)}
+              accessibilityLabel={t("settings.hfMirror")}
               class="flex-row items-center gap-3"
               trackClass="w-11 rounded-full bg-muted p-0.5 transition-colors checked:bg-primary"
               thumbClass="size-5 rounded-full bg-background shadow-sm transition-transform checked:translate-x-5"
@@ -194,8 +206,9 @@ function ThemePill(props: { option: ThemeOption }) {
     <ButtonBase
       onPress={() => chooseTheme(props.option.id)}
       accessibilityLabel={t("settings.themeA11y", { name: props.option.label })}
+      selected={active()}
       testID={`theme-${props.option.id}`}
-      class={`h-7 flex-row items-center justify-center rounded-(--radius) px-2.5 transition-colors ${
+      class={`h-7 flex-row items-center justify-center rounded-(--radius) px-2.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background ${
         active() ? "bg-primary" : "bg-secondary hover:bg-secondary/80 active:bg-secondary/70"
       }`}
     >

@@ -55,6 +55,7 @@ export function TitleBar(props: Props) {
                 onPress={() =>
                   props.openPanel.set(props.openPanel() === item.id ? null : item.id)
                 }
+                selected={props.openPanel() === item.id}
                 accessibilityLabel={t(item.labelKey)}
                 testID={`nav-${item.id}`}
               >
@@ -69,6 +70,7 @@ export function TitleBar(props: Props) {
           >
             <ButtonBase
               onPress={() => props.showSettings.set(!props.showSettings())}
+              selected={props.showSettings()}
               accessibilityLabel={t("title.settings")}
               testID="nav-settings"
               class={`size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-muted active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring ${

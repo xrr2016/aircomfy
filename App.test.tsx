@@ -44,6 +44,7 @@ test("app opens with the sections", async () => {
   expect(app.texts()).toContain("Plugins");
   expect(app.texts()).toContain("Models");
   expect(app.shows("id:nav-settings")).toBe(true);
+  expect(app.shows("label:Show log")).toBe(true);
   expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
   expect(app.texts()).toContain("Choose");
   expect(app.texts()).not.toContain("D:\\Programs\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes");
@@ -196,6 +197,35 @@ test("settings resets the ComfyUI directory without touching the port", async ()
     await app.waitFor("Choose the ComfyUI folder to get started");
   } finally {
     await cleanTree(RESET_DIR);
+  }
+});
+
+test("settings chooses the folder with a semantic button", async () => {
+  await fs.mkdir(`${SETTINGS_DIR}\\python_embeded`, { recursive: true });
+  await fs.writeFile(`${SETTINGS_DIR}\\python_embeded\\python.exe`, "");
+  await fs.mkdir(`${SETTINGS_DIR}\\ComfyUI`, { recursive: true });
+  await fs.writeFile(`${SETTINGS_DIR}\\ComfyUI\\main.py`, "");
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    width: 1280,
+    modules: {
+      process: {
+        run: async (command: string) =>
+          command === "powershell.exe"
+            ? { code: 0, stdout: SETTINGS_DIR, stderr: "" }
+            : { code: 0, stdout: "", stderr: "" },
+      },
+    },
+  });
+  try {
+    await app.waitFor("Start");
+    await app.press("id:nav-settings");
+    await app.waitFor("not checked");
+    expect(app.accessibility("id:settings-choose-dir")?.role).toBe("button");
+    await app.press("id:settings-choose-dir");
+    await app.waitFor("valid ComfyUI directory");
+  } finally {
+    await cleanTree(SETTINGS_DIR);
   }
 });
 

@@ -48,6 +48,7 @@ export function Button(props: {
   icon?: IconName;
   onPress?: () => void;
   disabled?: boolean;
+  selected?: boolean;
   accessibilityLabel?: string;
   testID?: string;
   children?: string;
@@ -58,6 +59,7 @@ export function Button(props: {
     <ButtonBase
       onPress={props.onPress}
       disabled={props.disabled}
+      selected={props.selected}
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
       class={`flex-row items-center justify-center rounded-(--radius) transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-40 disabled:hover:bg-transparent ${v.root} ${SIZE_CLASSES[props.size ?? "md"]} ${props.class ?? ""}`}
@@ -94,6 +96,28 @@ export function IconButton(props: {
       class="size-7 shrink-0 items-center justify-center rounded-(--radius) transition-colors duration-150 hover:bg-muted active:bg-muted/70 selected:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Icon name={props.icon} size={14} tint={colors.foreground} />
+    </ButtonBase>
+  );
+}
+
+/** A card-sized control with rich content: a semantic button with the app's card look. */
+export function CardButton(props: {
+  onPress?: () => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+  class?: string;
+  children?: JSX.Element;
+}) {
+  return (
+    <ButtonBase
+      onPress={props.onPress}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      testID={props.testID}
+      class={`flex-col items-stretch overflow-hidden rounded-xl border border-border bg-card transition-colors duration-150 hover:bg-muted/30 active:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-40 ${props.class ?? ""}`}
+    >
+      {props.children}
     </ButtonBase>
   );
 }

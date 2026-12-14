@@ -156,7 +156,7 @@ function PromptRow(props: { prompt: Prompt; onDelete: () => void }) {
       <View class="w-64 shrink-0 gap-0.5">
         <View class="flex-row items-center gap-2">
           <Text
-            class={`rounded px-1.5 py-0.5 text-[10px] ${props.prompt.kind === "negative" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}
+            class={`rounded px-1.5 py-0.5 text-xs ${props.prompt.kind === "negative" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}
           >
             {props.prompt.kind === "negative" ? t("prompts.kindNegative") : t("prompts.kindPositive")}
           </Text>

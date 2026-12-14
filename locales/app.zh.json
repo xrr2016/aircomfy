@@ -54,7 +54,9 @@
     "tooltip": "AirComfy — %{status}"
   },
   "log": {
-    "label": "ComfyUI 输出"
+    "label": "ComfyUI 输出",
+    "show": "显示日志",
+    "hide": "隐藏日志"
   },
   "canvas": {
     "chooseFolder": "选择 ComfyUI 文件夹以开始",
@@ -94,7 +96,7 @@
     },
     "dirTitle": "ComfyUI 目录",
     "installPath": "安装路径",
-    "installPathDescription": "点击选择便携版 ComfyUI 文件夹",
+    "installPathDescription": "选择便携版 ComfyUI 文件夹",
     "invalidFolder": "请选择有效的 ComfyUI 文件夹",
     "selectFolder": "选择 ComfyUI 文件夹",
     "pickerDescription": "选择 ComfyUI 便携版文件夹",

@@ -33,7 +33,7 @@ export function StatusBadge(props: { compact?: boolean }) {
   const text = () => (canStop() ? t(STATUS_KEY[status()]) : t("status.off"));
   return props.compact ? (
     <View class="w-full items-center">
-      <Text class={TONE_TEXT[tone()]} style={{ fontSize: 10, numberOfLines: 1 }}>
+      <Text class={`text-xs ${TONE_TEXT[tone()]}`} style={{ numberOfLines: 1 }}>
         {text()}
       </Text>
     </View>

@@ -21,6 +21,9 @@ export function StatusBar(props: Props) {
           size="mini"
           variant={props.showLog() ? "secondary" : "ghost"}
           onPress={() => props.showLog.set(!props.showLog())}
+          selected={props.showLog()}
+          accessibilityLabel={props.showLog() ? t("log.hide") : t("log.show")}
+          testID="toggle-log"
         ></Button>
         {queueRunning() && (
           <View class="flex-row items-center gap-2">

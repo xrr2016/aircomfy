@@ -1,7 +1,7 @@
 import { computed, effect, Image, Scroll, signal, Text, Video, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Sheet } from "nsh/base";
-import { Button, ConfirmOverlay, Empty, IconButton, Segmented, Spinner } from "../ui";
+import { Button, CardButton, ConfirmOverlay, Empty, IconButton, Segmented, Spinner } from "../ui";
 import {
   deleteOutput,
   openDir,
@@ -204,10 +204,8 @@ function emptyHint() {
 function OutputTile(props: { tile: () => TileLayout; onOpen: () => void }) {
   const file = () => props.tile().file;
   return (
-    <View
-      class="h-full overflow-hidden rounded-xl border border-border bg-card transition-colors"
-      role="button"
-      focusable
+    <CardButton
+      class="h-full"
       onPress={props.onOpen}
       accessibilityLabel={file().name}
       testID={`output-${file().name}`}
@@ -223,11 +221,11 @@ function OutputTile(props: { tile: () => TileLayout; onOpen: () => void }) {
         <Text class="text-xs font-medium text-foreground" style={{ numberOfLines: 1 }}>
           {file().name}
         </Text>
-        <Text class="text-[11px] text-muted-foreground">
+        <Text class="text-xs text-muted-foreground">
           {`${file().kind === "video" ? t("outputs.kindVideo") : t("outputs.kindImage")} · ${formatSize(file().size)}`}
         </Text>
       </View>
-    </View>
+    </CardButton>
   );
 }
 
