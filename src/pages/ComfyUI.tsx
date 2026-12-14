@@ -9,7 +9,7 @@ import type { TabId } from "../components/ComfyControls";
 import { NAV } from "../components/ComfyControls";
 import { TitleBar } from "../components/TitleBar";
 import { Canvas } from "../components/Canvas";
-import { LogView } from "../components/LogView";
+import { LogWindow, logHeight, setLogHeight } from "../components/LogView";
 import { Models } from "../components/Models";
 import { StatusBar } from "../components/StatusBar";
 import { Plugins } from "../components/Plugins";
@@ -48,9 +48,15 @@ export function ComfyUI() {
           open={showLog()}
           onOpenChange={(e) => showLog.set(e.open)}
           accessibilityLabel={t("title.terminal")}
-          popupClass="h-80 w-full flex-col gap-3 border-t border-border bg-card px-4 pt-4 pb-4 shadow-2xl"
+          popupClass="size-full flex-col"
         >
-          <LogView />
+          <LogWindow
+            height={logHeight()}
+            onHeightChange={setLogHeight}
+            onHeightStep={(delta) => setLogHeight(logHeight() + delta)}
+            onDismiss={() => showLog.set(false)}
+            resizeLabel={t("log.resize")}
+          />
         </Sheet>
 
         <Sheet

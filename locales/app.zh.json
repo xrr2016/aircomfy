@@ -56,7 +56,9 @@
   "log": {
     "label": "ComfyUI 输出",
     "show": "显示日志",
-    "hide": "隐藏日志"
+    "hide": "隐藏日志",
+    "resize": "调整日志窗口高度",
+    "resizeHint": "拖动调整高度 · %{grow} / %{shrink}"
   },
   "canvas": {
     "chooseFolder": "选择 ComfyUI 文件夹以开始",

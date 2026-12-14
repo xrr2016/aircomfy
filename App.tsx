@@ -18,6 +18,7 @@ import { ComfyUI } from "./src/pages/ComfyUI";
 import { loadPrompts } from "./src/features/prompts";
 import { loadTheme } from "./src/features/theme";
 import { loadLanguage } from "./src/features/language";
+import { loadLogHeight } from "./src/components/LogView";
 
 const updateState = createUpdateState();
 
@@ -29,6 +30,7 @@ effect(() => {
   void loadPrompts();
   void loadTheme();
   void loadLanguage();
+  void loadLogHeight();
 });
 
 const STATUS_KEYS = {
