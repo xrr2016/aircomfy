@@ -1,5 +1,7 @@
-import { effect, List, Scroll, signal, Text, View } from "nsh";
+import { effect, Scroll, signal, Text, View } from "nsh";
 import { Sheet, TextView } from "nsh/base";
+import { Checkbox } from "shadcn-nsh/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "shadcn-nsh/table";
 import { Button, ConfirmOverlay, Empty, Icon, IconButton, Spinner } from "../ui";
 
 import {
@@ -27,7 +29,8 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   const importing = signal(false);
   const using = signal<string | null>(null);
   const notice = signal("");
-  const pending = signal<string | null>(null);
+  const selected = signal<ReadonlySet<string>>(new Set());
+  const pending = signal<{ title: string; description: string; run: () => Promise<void> } | null>(null);
   effect(() => {
     if (props.active()) void scanWorkflows();
   });
@@ -69,9 +72,55 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
     }
   };
 
-  const remove = async (f: WorkflowFile) => {
-    pending.set(f.name);
+  const remove = (f: WorkflowFile) => {
+    pending.set({
+      title: "Delete workflow?",
+      description: f.name,
+      run: async () => {
+        try {
+          await deleteWorkflow(f.name);
+        } catch (e: any) {
+          wfError.set(String(e?.message ?? e));
+        }
+      },
+    });
   };
+
+  const removeSelected = () => {
+    const names = [...selected()];
+    if (names.length === 0) return;
+    pending.set({
+      title: `Delete ${names.length} workflow${names.length === 1 ? "" : "s"}?`,
+      description: "This cannot be undone.",
+      run: async () => {
+        let deleted = 0;
+        for (const name of names) {
+          try {
+            await deleteWorkflow(name);
+            deleted++;
+          } catch (e: any) {
+            wfError.set(String(e?.message ?? e));
+          }
+        }
+        selected.set(new Set());
+        notice.set(`Deleted ${deleted} workflow${deleted === 1 ? "" : "s"}`);
+      },
+    });
+  };
+
+  const toggleOne = (name: string, checked: boolean) => {
+    const next = new Set(selected());
+    if (checked) next.add(name);
+    else next.delete(name);
+    selected.set(next);
+  };
+
+  const toggleAll = (checked: boolean) => {
+    selected.set(checked ? new Set(workflows().map((f) => f.name)) : new Set());
+  };
+
+  const allSelected = () => workflows().length > 0 && workflows().every((f) => selected().has(f.name));
+  const someSelected = () => selected().size > 0 && !allSelected();
 
   return (
     <View
@@ -110,7 +159,18 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
         >
           Open folder
         </Button>
-        <Text class="flex-1 text-right text-xs text-muted-foreground">
+        <View class="flex-1" />
+        {selected().size > 0 && (
+          <Button
+            icon="trash-inverse"
+            variant="danger"
+            onPress={() => removeSelected()}
+            testID="delete-selected-workflows"
+          >
+            {`Delete selected (${selected().size})`}
+          </Button>
+        )}
+        <Text class="text-xs text-muted-foreground">
           {workflows().length} workflows
         </Text>
       </View>
@@ -126,21 +186,75 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
       {!importing() && !wfScanning() && workflows().length === 0 && !wfError() && (
         <Empty icon="workflow" title="No workflows" />
       )}
-      <List
-        class="flex-1"
-        each={workflows()}
-        keyExtractor={(f) => f.name}
-        contentClass="gap-3"
-        children={(f) => (
-          <WorkflowRow
-            file={f}
-            busy={() => using() !== null}
-            onUse={(w) => void run(w)}
-            onView={(w) => void view(w)}
-            onDelete={(w) => void remove(w)}
-          />
-        )}
-      />
+      {workflows().length > 0 && (
+        <Scroll class="flex-1">
+          <Table class="w-full" accessibilityLabel="Workflows">
+            <TableHeader>
+              <TableRow>
+                <TableHead class="w-10">
+                  <Checkbox
+                    checked={allSelected() ? true : someSelected() ? "indeterminate" : false}
+                    onCheckedChange={(checked) => toggleAll(checked === true)}
+                    accessibilityLabel="Select all workflows"
+                    testID="workflow-select-all"
+                  />
+                </TableHead>
+                <TableHead class="flex-1">Name</TableHead>
+                <TableHead class="w-24">Size</TableHead>
+                <TableHead class="w-32">Modified</TableHead>
+                <TableHead class="w-56" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {workflows().map((f) => (
+                <TableRow selected={selected().has(f.name)}>
+                  <TableCell class="w-10">
+                    <Checkbox
+                      checked={selected().has(f.name)}
+                      onCheckedChange={(checked) => toggleOne(f.name, checked === true)}
+                      accessibilityLabel={`Select ${f.name}`}
+                      testID={`select-${f.name}`}
+                    />
+                  </TableCell>
+                  <TableCell class="min-w-0 flex-1">
+                    <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
+                      {f.name}
+                    </Text>
+                  </TableCell>
+                  <TableCell class="w-24">{formatSize(f.size)}</TableCell>
+                  <TableCell class="w-32">
+                    {new Date(f.mtimeMs).toISOString().slice(0, 10)}
+                  </TableCell>
+                  <TableCell class="w-56">
+                    <View class="flex-row justify-end gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        icon="workflow"
+                        disabled={using() !== null}
+                        onPress={() => void run(f)}
+                      >
+                        Use
+                      </Button>
+                      <Button size="sm" variant="secondary" icon="eye" onPress={() => void view(f)}>
+                        View
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        icon="trash-inverse"
+                        onPress={() => remove(f)}
+                      >
+                        Delete
+                      </Button>
+                    </View>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Scroll>
+      )}
       <Sheet
         side="right"
         open={detail() !== null}
@@ -191,16 +305,16 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
         </View>
       )}
       {pending() !== null && (
-      <ConfirmOverlay
-        title="Delete workflow?"
-        description={pending() ?? ""}
-        onConfirm={() => {
-          const name = pending();
-          pending.set(null);
-          if (name) void deleteWorkflow(name).catch((e) => wfError.set(String(e?.message ?? e)));
-        }}
-        onCancel={() => pending.set(null)}
-      />
+        <ConfirmOverlay
+          title={pending()?.title ?? ""}
+          description={pending()?.description ?? ""}
+          onConfirm={() => {
+            const p = pending();
+            pending.set(null);
+            if (p) void p.run();
+          }}
+          onCancel={() => pending.set(null)}
+        />
       )}
     </View>
   );
@@ -210,41 +324,4 @@ function formatSize(n: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}
-
-function WorkflowRow(props: {
-  file: () => WorkflowFile;
-  busy: () => boolean;
-  onUse: (f: WorkflowFile) => void;
-  onView: (f: WorkflowFile) => void;
-  onDelete: (f: WorkflowFile) => void;
-}) {
-  return (
-    <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
-      <Icon name="workflow" size={18} />
-      <View class="flex-1 gap-0.5">
-        <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
-          {props.file().name}
-        </Text>
-        <Text class="text-xs text-muted-foreground">
-          {`${formatSize(props.file().size)} · ${new Date(props.file().mtimeMs).toISOString().slice(0, 10)}`}
-        </Text>
-      </View>
-      <Button
-        size="sm"
-        variant="primary"
-        icon="workflow"
-        disabled={props.busy()}
-        onPress={() => props.onUse(props.file())}
-      >
-        Use
-      </Button>
-      <Button size="sm" variant="secondary" icon="eye" onPress={() => props.onView(props.file())}>
-        View
-      </Button>
-      <Button size="sm" variant="danger" icon="trash-inverse" onPress={() => props.onDelete(props.file())}>
-        Delete
-      </Button>
-    </View>
-  );
 }
