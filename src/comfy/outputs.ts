@@ -1,5 +1,5 @@
 import fs from "fs/promises";
-import { signal } from "nsh";
+import { Image, signal } from "nsh";
 import { comfyDir } from "./process";
 
 export interface OutputFile {
@@ -11,6 +11,9 @@ export interface OutputFile {
   size: number;
   mtimeMs: number;
   kind: "image" | "video";
+  /** Pixel size of an image, read at scan time so the masonry never reflows. */
+  width?: number;
+  height?: number;
 }
 
 export const outputs = signal<OutputFile[]>([]);
@@ -23,20 +26,73 @@ export const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mov|mkv|avi)$/i;
 const MAX_FILES = 2000;
 
-export async function scanOutputs() {
-  outputsScanning.set(true);
-  outputsError.set("");
+const imageSizes = new Map<string, [number, number]>();
+let scanning = false;
+
+const sizeKey = (file: OutputFile) => `${file.path}|${file.size}|${file.mtimeMs}`;
+
+async function readImageSize(file: OutputFile) {
+  if (file.kind !== "image") return;
+  const key = sizeKey(file);
+  let size = imageSizes.get(key);
+  if (!size) {
+    try {
+      const loaded = await Image.getSize(file.path);
+      size = loaded.width > 0 && loaded.height > 0 ? [loaded.width, loaded.height] : [0, 0];
+    } catch {
+      size = [0, 0];
+    }
+    imageSizes.set(key, size);
+  }
+  if (size[0] > 0) {
+    file.width = size[0];
+    file.height = size[1];
+  }
+}
+
+function sameOutputs(a: OutputFile[], b: OutputFile[]) {
+  return (
+    a.length === b.length &&
+    a.every((file, i) => {
+      const other = b[i];
+      return (
+        file.path === other.path &&
+        file.size === other.size &&
+        file.mtimeMs === other.mtimeMs &&
+        file.kind === other.kind &&
+        file.width === other.width &&
+        file.height === other.height
+      );
+    })
+  );
+}
+
+/** `silent` refreshes in place: no spinner, no error banner, and no signal write when nothing changed. */
+export async function scanOutputs(silent = false) {
+  if (scanning) return;
+  scanning = true;
+  if (!silent) {
+    outputsScanning.set(true);
+    outputsError.set("");
+  }
   try {
     const root = outputsRoot();
     const files: OutputFile[] = [];
     await collect(root, "", 0, files);
+    await Promise.all(files.map(readImageSize));
     files.sort((a, b) => b.mtimeMs - a.mtimeMs);
-    outputs.set(files);
+    const keys = new Set(files.filter((file) => file.kind === "image").map(sizeKey));
+    for (const key of imageSizes.keys()) if (!keys.has(key)) imageSizes.delete(key);
+    if (!sameOutputs(files, outputs())) outputs.set(files);
   } catch (e: any) {
-    outputsError.set(e?.code === "ENOENT" ? "output 目录不存在" : String(e?.message ?? e));
-    outputs.set([]);
+    if (!silent) {
+      outputsError.set(e?.code === "ENOENT" ? "output 目录不存在" : String(e?.message ?? e));
+      outputs.set([]);
+    }
+  } finally {
+    scanning = false;
+    if (!silent) outputsScanning.set(false);
   }
-  outputsScanning.set(false);
 }
 
 async function collect(dir: string, subDir: string, depth: number, out: OutputFile[]) {

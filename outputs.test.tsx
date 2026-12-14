@@ -40,6 +40,38 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
   }
 });
 
+test("outputs panel virtualizes long lists and picks up new files", async () => {
+  const dir = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_outputs_long_test__";
+  const out = `${dir}\\ComfyUI\\output`;
+  await fs.mkdir(out, { recursive: true });
+  // Written oldest first, so many-00.png is the newest and sits at the top.
+  for (let i = 59; i >= 0; i--) {
+    const path = `${out}\\many-${String(i).padStart(2, "0")}.png`;
+    await fs.writeFile(path, PNG);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    width: 1280,
+    storage: { "settings.v1": JSON.stringify({ comfyDir: dir, port: 8188 }) },
+  });
+  try {
+    await app.press("id:nav-outputs");
+    await app.waitFor("60 个文件", { timeout: 10000 });
+    await app.waitFor("id:output-many-00.png");
+    expect(app.shows("id:output-many-59.png")).toBe(false);
+    await app.scroll("id:outputs-scroll", 8000);
+    await app.waitFor("id:output-many-59.png", { timeout: 5000 });
+    expect(app.shows("id:output-many-00.png")).toBe(false);
+    await fs.writeFile(`${out}\\fresh.png`, PNG);
+    await app.waitFor("61 个文件", { timeout: 8000 });
+    await app.scroll("id:outputs-scroll", -8000);
+    await app.waitFor("id:output-fresh.png", { timeout: 5000 });
+  } finally {
+    await cleanTree(dir);
+  }
+});
+
 async function cleanTree(dir: string) {
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {

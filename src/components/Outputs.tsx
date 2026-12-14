@@ -1,4 +1,4 @@
-import { effect, Image, Scroll, signal, Text, Video, View } from "nsh";
+import { computed, effect, Image, Scroll, signal, Text, Video, View } from "nsh";
 import { Sheet } from "nsh/base";
 import { Button, ConfirmOverlay, Empty, IconButton, Segmented, Spinner } from "../ui";
 import {
@@ -20,20 +20,41 @@ const FILTERS = [
   { value: "video", label: "视频" },
 ] as const;
 
-/** Estimated height of a tile's caption (name + meta) in points. */
-const CAPTION = 50;
+/** Height of a tile's caption (name + meta) in points. */
+const CAPTION = 52;
 const GAP = 12;
 const TARGET_COLUMN = 230;
+/** Tiles this far outside the viewport stay mounted, so scrolling does not reload them. */
+const OVERSCAN = 320;
+const FALLBACK_VIEWPORT = 800;
+const FALLBACK_COLUMNS = 4;
+const AUTO_REFRESH_MS = 2000;
+
+type TileLayout = {
+  file: OutputFile;
+  top: number;
+  height: number;
+  mediaHeight: number;
+};
+
+type ColumnLayout = {
+  index: number;
+  height: number;
+  tiles: TileLayout[];
+};
 
 export function Outputs() {
   const filter = signal<Filter>("all");
-  const sizes = signal<Record<string, [number, number]>>({});
   const detail = signal<OutputFile | null>(null);
   const containerWidth = signal(0);
+  const scrollY = signal(0);
+  const viewportHeight = signal(0);
   const removing = signal(false);
 
   effect(() => {
     void scanOutputs();
+    const timer = setInterval(() => void scanOutputs(true), AUTO_REFRESH_MS);
+    return () => clearInterval(timer);
   });
 
   const filtered = () => {
@@ -41,40 +62,37 @@ export function Outputs() {
     return outputs().filter((f) => kind === "all" || f.kind === kind);
   };
 
-  // Reads each image's pixel size (once) so its tile keeps the real aspect ratio.
-  effect(() => {
-    const known = sizes();
-    const pending = outputs().filter((f) => f.kind === "image" && !known[f.path]);
-    if (pending.length === 0) return;
-    void (async () => {
-      for (const file of pending) {
-        try {
-          const { width, height } = await Image.getSize(file.path);
-          sizes.set({ ...sizes(), [file.path]: width > 0 && height > 0 ? [width, height] : [0, 0] });
-        } catch {
-          sizes.set({ ...sizes(), [file.path]: [0, 0] });
-        }
-      }
-    })();
-  });
-
   /** Greedy shortest-column packing: the waterfall of the sorted tiles. */
-  const columns = (): OutputFile[][] => {
+  const layout = computed(() => {
     const width = containerWidth();
     const count =
-      width > 0 ? Math.min(6, Math.max(2, Math.round(width / TARGET_COLUMN))) : 4;
+      width > 0 ? Math.min(6, Math.max(2, Math.round(width / TARGET_COLUMN))) : FALLBACK_COLUMNS;
     const columnWidth = width > 0 ? (width - GAP * (count - 1)) / count : TARGET_COLUMN;
-    const heights = new Array(count).fill(0);
-    const packed: OutputFile[][] = Array.from({ length: count }, () => []);
+    const heights = new Array<number>(count).fill(0);
+    const columns: TileLayout[][] = Array.from({ length: count }, () => []);
     for (const file of filtered()) {
-      const size = sizes()[file.path];
-      const aspect = size && size[0] > 0 ? size[1] / size[0] : file.kind === "video" ? 9 / 16 : 3 / 4;
+      const mediaHeight = columnWidth / tileAspect(file);
+      const height = mediaHeight + CAPTION;
       const shortest = heights.indexOf(Math.min(...heights));
-      packed[shortest].push(file);
-      heights[shortest] += columnWidth / aspect + CAPTION + GAP;
+      columns[shortest].push({ file, top: heights[shortest], height, mediaHeight });
+      heights[shortest] += height + GAP;
     }
-    return packed;
-  };
+    return { columns, heights };
+  });
+
+  /** Only the tiles near the viewport mount media; the rest of each column is empty space. */
+  const visible = computed<ColumnLayout[]>(() => {
+    const { columns, heights } = layout();
+    const viewport = viewportHeight() > 0 ? viewportHeight() : FALLBACK_VIEWPORT;
+    const top = scrollY();
+    const from = top - OVERSCAN;
+    const to = top + viewport + OVERSCAN;
+    return columns.map((column, index) => ({
+      index,
+      height: heights[index],
+      tiles: column.filter((tile) => tile.top + tile.height >= from && tile.top <= to),
+    }));
+  });
 
   const remove = async (file: OutputFile) => {
     removing.set(true);
@@ -121,15 +139,35 @@ export function Outputs() {
       {!outputsScanning() && filtered().length === 0 && !outputsError() && (
         <Empty icon="download" title="还没有输出" hint={emptyHint()} />
       )}
-      <Scroll class="flex-1" contentClass="pb-2">
+      <Scroll
+        class="flex-1"
+        contentClass="pb-2"
+        testID="outputs-scroll"
+        onLayout={(e) => viewportHeight.set(e.bounds.size.height)}
+        onScroll={(e) => scrollY.set(e.offset.y)}
+      >
         <View class="flex-row" style={{ gap: GAP }}>
-          {columns().map((column) => (
-            <View class="flex-1" style={{ gap: GAP }}>
-              {column.map((file) => (
-                <OutputTile file={file} size={() => sizes()[file.path]} onOpen={() => detail.set(file)} />
-              ))}
-            </View>
-          ))}
+          <Each of={visible()} key={(column) => String(column.index)}>
+            {(column) => (
+              <View class="flex-1" style={{ height: column().height, position: "relative" }}>
+                <Each of={column().tiles} key={(tile) => tile.file.path}>
+                  {(tile) => (
+                    <View
+                      style={{
+                        position: "absolute",
+                        top: tile().top,
+                        left: 0,
+                        right: 0,
+                        height: tile().height,
+                      }}
+                    >
+                      <OutputTile tile={tile} onOpen={() => detail.set(tile().file)} />
+                    </View>
+                  )}
+                </Each>
+              </View>
+            )}
+          </Each>
         </View>
       </Scroll>
       <Sheet
@@ -157,41 +195,40 @@ function emptyHint() {
   return outputsRoot().trim() ? "运行一次 ComfyUI，生成的图片和视频会出现在这里" : "先在设置里选择 ComfyUI 文件夹";
 }
 
-function OutputTile(props: { file: OutputFile; size: () => [number, number] | undefined; onOpen: () => void }) {
-  const file = props.file;
+function OutputTile(props: { tile: () => TileLayout; onOpen: () => void }) {
+  const file = () => props.tile().file;
   return (
     <View
-      class="overflow-hidden rounded-xl border border-border bg-card transition-colors"
+      class="h-full overflow-hidden rounded-xl border border-border bg-card transition-colors"
       role="button"
       focusable
       onPress={props.onOpen}
-      accessibilityLabel={file.name}
-      testID={`output-${file.name}`}
+      accessibilityLabel={file().name}
+      testID={`output-${file().name}`}
     >
-      <View class="w-full bg-muted" style={{ aspectRatio: tileRatio(file, props.size) }}>
-        {file.kind === "image" ? (
-          <Image src={file.path} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      <View class="w-full bg-muted" style={{ height: props.tile().mediaHeight }}>
+        {file().kind === "image" ? (
+          <Image src={file().path} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         ) : (
-          <Video src={file.path} paused muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Video src={file().path} paused muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         )}
       </View>
-      <View class="gap-0.5 px-3 py-2.5">
+      <View class="flex-1 justify-center gap-0.5 px-3">
         <Text class="text-xs font-medium text-foreground" style={{ numberOfLines: 1 }}>
-          {file.name}
+          {file().name}
         </Text>
         <Text class="text-[11px] text-muted-foreground">
-          {`${file.kind === "video" ? "视频" : "图片"} · ${formatSize(file.size)}`}
+          {`${file().kind === "video" ? "视频" : "图片"} · ${formatSize(file().size)}`}
         </Text>
       </View>
     </View>
   );
 }
 
-/** `w / h` as an aspect-ratio style, from the read size or a default per kind. */
-function tileRatio(file: OutputFile, size: () => [number, number] | undefined): `${number} / ${number}` {
-  const s = size();
-  const ratio = s && s[0] > 0 ? s : file.kind === "video" ? [16, 9] : [4, 3];
-  return `${ratio[0]} / ${ratio[1]}`;
+/** `h / w` of a tile, from the image's pixel size or a default per kind. */
+function tileAspect(file: OutputFile): number {
+  if (file.width && file.height) return file.height / file.width;
+  return file.kind === "video" ? 16 / 9 : 4 / 3;
 }
 
 function OutputDetail(props: {
