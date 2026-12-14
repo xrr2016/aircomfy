@@ -1,5 +1,6 @@
 import { signal } from "nsh";
 import { Storage } from "nsh";
+import { t } from "nsh/i18n";
 
 export type PromptKind = "positive" | "negative";
 
@@ -23,7 +24,7 @@ function newId(): string {
 /** The row title shown for a prompt: the start of its content. */
 export function deriveTitle(content: string): string {
   const firstLine = content.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
-  return firstLine.length > 0 ? (firstLine.length > 32 ? `${firstLine.slice(0, 32)}…` : firstLine) : "Untitled";
+  return firstLine.length > 0 ? (firstLine.length > 32 ? `${firstLine.slice(0, 32)}…` : firstLine) : t("prompts.untitled");
 }
 
 function isPrompt(value: unknown): value is Prompt {
@@ -52,7 +53,7 @@ export async function loadPrompts() {
       prompts.set(parsed.filter(isPrompt).map(normalize).sort((a, b) => b.updatedAt - a.updatedAt));
     }
   } catch {
-    promptError.set("Couldn't read saved prompts");
+    promptError.set(t("prompts.loadError"));
   }
 }
 

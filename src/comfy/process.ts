@@ -1,4 +1,5 @@
 import { signal } from "nsh";
+import { t } from "nsh/i18n";
 import process from "process";
 import type { ChildProcess, ExitResult } from "process";
 import { connect as wsConnect } from "websocket";
@@ -153,7 +154,7 @@ async function readQueue(conn: { read(): Promise<string | Uint8Array | null>; cl
             ((data.data as { status?: { exec_info?: { queue_remaining?: number } } })?.status ?? {})
               ?.exec_info?.queue_remaining ?? 0;
           queueRunning.set(pending > 0);
-          queueLabel.set(pending > 0 ? `队列 ${pending}` : "");
+    queueLabel.set(pending > 0 ? t("status.queue", { count: pending }) : "");
         } else if (data.type === "progress") {
           const d = data.data as { value?: number; max?: number };
           if (typeof d.value === "number" && typeof d.max === "number" && d.max > 0) {
@@ -191,7 +192,7 @@ async function readQueue(conn: { read(): Promise<string | Uint8Array | null>; cl
 export async function start() {
   if (child) return;
   if (!comfyDir()) {
-    log("Choose the ComfyUI directory in Settings.");
+    log(t("errors.workflowChooseDir"));
     status.set("error");
     return;
   }

@@ -2,6 +2,7 @@ import fs from "fs/promises";
 import { fileURLToPath } from "url";
 import { run } from "process";
 import { signal } from "nsh";
+import { t } from "nsh/i18n";
 import { comfyDir } from "./process";
 
 export interface ModelGroup {
@@ -31,7 +32,7 @@ export async function scanModels() {
     }
     models.set(groups);
   } catch (e: any) {
-    scanError.set(e?.code === "ENOENT" ? "models 目录不存在" : String(e?.message ?? e));
+    scanError.set(e?.code === "ENOENT" ? t("errors.modelsMissing") : String(e?.message ?? e));
     models.set([]);
   }
   scanning.set(false);
@@ -98,7 +99,7 @@ export async function deleteModelFiles(paths: string[]): Promise<number> {
   let deleted = 0;
   for (const path of paths) {
     if (!path.startsWith(root) || !MODEL_EXT.test(path)) {
-      throw new Error(`Refusing to delete ${path}: outside the models folder.`);
+      throw new Error(t("errors.deleteOutsideModels", { path }));
     }
     await fs.unlink(path);
     deleted++;
@@ -174,7 +175,7 @@ async function copyModelFile(src: string, dest: string) {
     cwd: modelsRoot(),
     timeoutMs: 60 * 60 * 1000,
   });
-  if (result.code !== 0) throw new Error((result.stderr || result.stdout || "Copy failed.").trim());
+    if (result.code !== 0) throw new Error((result.stderr || result.stdout || t("errors.copyFailed")).trim());
 }
 
 /** Copies model files a user dropped on the Models panel into their category folders. */

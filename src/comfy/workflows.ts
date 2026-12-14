@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import { fileURLToPath } from "url";
 import { Picker, signal, WebView } from "nsh";
+import { t } from "nsh/i18n";
 import { comfyDir, start, status } from "./process";
 import { getWebView } from "./webview";
 
@@ -45,7 +46,7 @@ export async function scanWorkflows() {
     files.sort((a, b) => b.mtimeMs - a.mtimeMs);
     workflows.set(files);
   } catch (e: any) {
-    wfError.set(e?.code === "ENOENT" ? "workflows 目录不存在" : String(e?.message ?? e));
+    wfError.set(e?.code === "ENOENT" ? t("errors.workflowsMissing") : String(e?.message ?? e));
     workflows.set([]);
   }
   wfScanning.set(false);
@@ -102,8 +103,9 @@ async function saveWorkflows(inputs: WorkflowInput[]): Promise<number> {
     }
   }
   await scanWorkflows();
-  if (nonAscii) wfError.set("请传入没有中文路径的工作流文件");
-  else if (invalid > 0) wfError.set(`${invalid} 个文件不是有效的 JSON`);
+  if (nonAscii) wfError.set(t("errors.workflowNonAscii"));
+  else if (invalid === 1) wfError.set(t("errors.workflowInvalidFile"));
+  else if (invalid > 0) wfError.set(t("errors.workflowInvalidFiles", { count: invalid }));
   return imported;
 }
 
@@ -111,7 +113,7 @@ async function saveWorkflows(inputs: WorkflowInput[]): Promise<number> {
 export async function importWorkflows(): Promise<number> {
   const picked = await Picker.pickFiles({
     multiple: true,
-    filters: [{ name: "ComfyUI workflow", extensions: ["json"] }],
+    filters: [{ name: t("workflows.pickerName"), extensions: ["json"] }],
     maxSize: MAX_WORKFLOW_BYTES,
   });
   if (picked.length === 0) return 0;
@@ -199,21 +201,21 @@ export async function useWorkflow(file: WorkflowFile): Promise<UseWorkflowResult
   try {
     data = JSON.parse(await fs.readFile(file.path, "utf8"));
   } catch {
-    return { ok: false, error: "That file isn't a valid workflow." };
+    return { ok: false, error: t("errors.workflowNotValid") };
   }
 
   if (status() !== "ready") {
     if (!comfyDir().trim()) {
-      return { ok: false, error: "Choose the ComfyUI folder in Settings first." };
+      return { ok: false, error: t("errors.workflowChooseDir") };
     }
     start();
     if (!(await waitForReady(180000))) {
-      return { ok: false, error: "ComfyUI didn't become ready. Check the log." };
+      return { ok: false, error: t("errors.workflowNotReady") };
     }
   }
 
   const web = getWebView();
-  if (!web) return { ok: false, error: "ComfyUI's canvas isn't ready." };
+  if (!web) return { ok: false, error: t("errors.workflowCanvasNotReady") };
 
   const jsonText = JSON.stringify(data)
     .replace(/\u2028/g, "\\u2028")
@@ -233,7 +235,7 @@ export async function useWorkflow(file: WorkflowFile): Promise<UseWorkflowResult
       }
       await sleep(500);
     }
-    return { ok: false, error: "ComfyUI's canvas didn't accept the workflow." };
+    return { ok: false, error: t("errors.workflowCanvasRejected") };
   }
 
   // No `evaluate` on this platform: inject a self-retrying loader instead.

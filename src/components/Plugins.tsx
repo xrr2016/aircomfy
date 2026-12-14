@@ -1,4 +1,5 @@
 import { effect, List, signal, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import type { ListRef } from "nsh";
 import { Button, ConfirmOverlay, Empty, Icon, Spinner, TextInput } from "../ui";
 import {
@@ -65,16 +66,20 @@ export function Plugins(props: { active: () => boolean }) {
     const report = await installMissingNodes();
     if (!report) return;
     if (report.workflows === 0) {
-      summary.set("No workflows to check");
+      summary.set(t("plugins.summaryNoWorkflows"));
     } else if (report.missing.length === 0) {
-      summary.set(`No missing nodes in ${report.workflows} workflow${report.workflows === 1 ? "" : "s"}`);
+      summary.set(
+        report.workflows === 1
+          ? t("plugins.summaryNoMissingOne")
+          : t("plugins.summaryNoMissingMany", { count: report.workflows }),
+      );
     } else {
       const parts = [
-        `Installed ${report.installed.length}`,
-        report.failed.length ? `${report.failed.length} failed` : "",
-        report.unknown.length ? `${report.unknown.length} unknown` : "",
+        t("plugins.installedCount", { count: report.installed.length }),
+        report.failed.length ? t("plugins.failedCount", { count: report.failed.length }) : "",
+        report.unknown.length ? t("plugins.unknownCount", { count: report.unknown.length }) : "",
       ].filter(Boolean);
-      summary.set(`${parts.join(" · ")} · restart ComfyUI to load them`);
+      summary.set(`${parts.join(" · ")} · ${t("plugins.restartToLoad")}`);
     }
   };
 
@@ -125,7 +130,14 @@ export function Plugins(props: { active: () => boolean }) {
         }
       }
       summary.set(
-        `Updated ${updated} · ${current} up to date${notGit ? ` · ${notGit} not git` : ""}${failed ? ` · ${failed} failed` : ""}`,
+        [
+          t("plugins.updatedCount", { count: updated }),
+          t("plugins.upToDateCount", { count: current }),
+          notGit ? t("plugins.notGitCount", { count: notGit }) : "",
+          failed ? t("plugins.failedUpdateCount", { count: failed }) : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
       );
     } finally {
       updatingAll.set(false);
@@ -146,14 +158,14 @@ export function Plugins(props: { active: () => boolean }) {
             onPress={() => void importNodeZip()}
             disabled={nodeWorking()}
           >
-            Import ZIP
+            {t("plugins.importZip")}
           </Button>
           <TextInput
             value={repo()}
             onChange={(event) => repo.set(event.value)}
             onSubmit={() => void install()}
-            placeholder="owner/repo or GitHub URL"
-            accessibilityLabel="GitHub repository"
+            placeholder={t("plugins.repoPlaceholder")}
+            accessibilityLabel={t("plugins.repoA11y")}
             class="w-64 shrink-0"
           />
           <Button
@@ -162,13 +174,15 @@ export function Plugins(props: { active: () => boolean }) {
             onPress={() => void install()}
             disabled={!repo().trim() || nodeWorking()}
           >
-            Install
+            {t("common.install")}
           </Button>
           <View class="flex-1" />
         </View>
         <View class="flex-row items-center gap-2">
           <Text class="shrink-0 text-xs text-muted-foreground">
-            {`${nodes().length} ${nodes().length === 1 ? "plugin" : "plugins"}`}
+            {nodes().length === 1
+              ? t("plugins.countOne")
+              : t("plugins.countMany", { count: nodes().length })}
           </Text>
           <Button
             icon="sync"
@@ -176,7 +190,7 @@ export function Plugins(props: { active: () => boolean }) {
             onPress={() => void updateAll()}
             disabled={busy() || nodes().length === 0}
           >
-            {updatingAll() ? "Updating…" : "Update all"}
+            {updatingAll() ? t("plugins.updating") : t("plugins.updateAll")}
           </Button>
           <Button
             icon="download"
@@ -184,7 +198,7 @@ export function Plugins(props: { active: () => boolean }) {
             onPress={() => void installMissing()}
             disabled={busy()}
           >
-            Install missing
+            {t("plugins.installMissing")}
           </Button>
           <Button
             icon="sync"
@@ -192,14 +206,14 @@ export function Plugins(props: { active: () => boolean }) {
             onPress={() => void scanNodes()}
             disabled={nodesScanning() || nodeWorking()}
           >
-            Rescan
+            {t("common.rescan")}
           </Button>
           <Button
             icon="folder-open"
             variant="ghost"
             onPress={() => void openDir(nodesRoot())}
           >
-            Open folder
+            {t("common.openFolder")}
           </Button>
         </View>
       </View>
@@ -210,9 +224,9 @@ export function Plugins(props: { active: () => boolean }) {
       ) : null}
       {summary() ? <Text class="px-1 text-xs text-muted-foreground">{summary()}</Text> : null}
       {nodeWorking() && <Spinner label={nodeWorkLabel()} />}
-      {!nodeWorking() && nodesScanning() && <Spinner label="Scanning plugins…" />}
+      {!nodeWorking() && nodesScanning() && <Spinner label={t("plugins.scanning")} />}
       {!nodeWorking() && !nodesScanning() && nodes().length === 0 && !nodeError() && (
-        <Empty icon="plug" title="No plugins" />
+        <Empty icon="plug" title={t("plugins.empty")} />
       )}
       <List
         ref={(r) => (listRef = r)}
@@ -236,8 +250,8 @@ export function Plugins(props: { active: () => boolean }) {
       />
       {pending() !== null && (
       <ConfirmOverlay
-        title={`Delete ${pending() ?? ""}?`}
-        description="Removes the plugin folder from custom_nodes. Python dependencies stay installed."
+        title={t("plugins.deleteTitle", { name: pending() ?? "" })}
+        description={t("plugins.deleteDesc")}
         busy={nodeWorking()}
         onConfirm={() => {
           const name = pending();
@@ -255,16 +269,18 @@ function sourceLabel(source: NodeSource) {
   if (source === "github") return "GitHub";
   if (source === "zip") return "ZIP";
   if (source === "git") return "Git";
-  return "Local";
+  return t("plugins.sourceLocal");
 }
 
 function statusLabel(result: NodeUpdateResult | undefined): string | null {
   if (!result) return null;
-  if (result.state === "up-to-date") return "Up to date";
-  if (result.state === "update-available") return `Update available${result.message ? ` · ${result.message}` : ""}`;
-  if (result.state === "updated") return "Updated";
-  if (result.state === "not-git") return result.message ?? "Not a git checkout";
-  return `Error: ${result.message ?? "Update check failed"}`;
+  if (result.state === "up-to-date") return t("plugins.upToDate");
+  if (result.state === "update-available") {
+    return `${t("plugins.updateAvailable")}${result.message ? ` · ${result.message}` : ""}`;
+  }
+  if (result.state === "updated") return t("plugins.updated");
+  if (result.state === "not-git") return result.message ?? t("plugins.notGit");
+  return t("plugins.errorPrefix", { message: result.message ?? t("plugins.updateCheckFailed") });
 }
 
 function PluginRow(props: {
@@ -288,10 +304,14 @@ function PluginRow(props: {
           {props.node().name}
         </Text>
         <Text class="text-xs text-muted-foreground">
-          {`${sourceLabel(props.node().source)} · ${props.node().fileCount} files · ${formatBytes(props.node().size)}${props.node().disabled ? " · disabled" : ""}`}
+          {`${t("plugins.meta", {
+            source: sourceLabel(props.node().source),
+            files: props.node().fileCount,
+            size: formatBytes(props.node().size),
+          })}${props.node().disabled ? ` · ${t("plugins.disabled")}` : ""}`}
         </Text>
         {props.checking() ? (
-          <Text class="text-xs text-muted-foreground">Checking…</Text>
+          <Text class="text-xs text-muted-foreground">{t("plugins.checking")}</Text>
         ) : status() ? (
           <Text class="text-xs text-muted-foreground">{status()}</Text>
         ) : null}
@@ -301,22 +321,22 @@ function PluginRow(props: {
           size="sm"
           variant="primary"
           icon="download"
-          accessibilityLabel={`Update ${props.node().name}`}
+          accessibilityLabel={t("plugins.updateA11y", { name: props.node().name })}
           disabled={props.busy()}
           onPress={() => props.onUpdate(props.node())}
         >
-          Update
+          {t("plugins.update")}
         </Button>
       ) : (
         <Button
           size="sm"
           variant="secondary"
           icon="sync"
-          accessibilityLabel={`Check ${props.node().name} for updates`}
+          accessibilityLabel={t("plugins.checkA11y", { name: props.node().name })}
           disabled={props.busy()}
           onPress={() => props.onCheck(props.node())}
         >
-          Check
+          {t("plugins.check")}
         </Button>
       )}
       <Button
@@ -324,11 +344,11 @@ function PluginRow(props: {
         variant="danger"
         icon="trash-inverse"
         testID={`delete-${props.node().name}`}
-        accessibilityLabel={`Delete ${props.node().name}`}
+        accessibilityLabel={t("plugins.deleteA11y", { name: props.node().name })}
         disabled={props.busy()}
         onPress={() => props.onDelete(props.node())}
       >
-        Delete
+        {t("plugins.delete")}
       </Button>
     </View>
   );

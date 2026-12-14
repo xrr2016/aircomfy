@@ -1,5 +1,6 @@
 import { signal, Text, View, WebView, openUrl } from "nsh";
 import type { WebViewRef } from "nsh";
+import { t } from "nsh/i18n";
 import { Button } from "../ui";
 import {
   canStart,
@@ -62,7 +63,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void; onInsta
               class="w-32"
               disabled={!canStart()}
             >
-              Start
+              {t("common.start")}
             </Button>
             {comfyDir() ? (
               <Text class="text-xs text-muted-foreground" style={{ numberOfLines: 2 }}>
@@ -70,7 +71,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void; onInsta
               </Text>
             ) : (
               <Text class="text-sm font-medium text-foreground">
-                Choose the ComfyUI folder to get started
+                {t("canvas.chooseFolder")}
               </Text>
             )}
             {!comfyDir() && (
@@ -81,20 +82,20 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void; onInsta
                   onPress={props.onInstall}
                   testID="download-comfyui"
                 >
-                  Download
+                  {t("common.download")}
                 </Button>
                 <Button
                   icon="folder-open"
                   variant="secondary"
                   onPress={() => void pickComfyDir()}
                 >
-                  Choose
+                  {t("common.choose")}
                 </Button>
               </View>
             )}
             {!comfyDir() && dirInvalid() && (
               <Text class="text-xs text-destructive">
-                That folder has no python_embeded\python.exe or ComfyUI\main.py
+                {t("canvas.invalidFolder")}
               </Text>
             )}
             {booting() && (

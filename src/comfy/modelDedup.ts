@@ -2,6 +2,7 @@ import fs from "fs/promises";
 import { createHash } from "crypto";
 import { run } from "process";
 import { signal } from "nsh";
+import { t } from "nsh/i18n";
 import { comfyDir, pythonPath } from "./process";
 import { deleteModelFiles, modelsRoot, walkModelFiles } from "./models";
 import type { ModelFileInfo } from "./models";
@@ -106,7 +107,7 @@ async function pythonFingerprints(python: string, paths: string[]): Promise<Map<
       cwd: dir,
       timeoutMs: 10 * 60 * 1000,
     });
-    if (result.code !== 0) throw new Error((result.stderr || result.stdout || "Fingerprint failed.").trim());
+    if (result.code !== 0) throw new Error((result.stderr || result.stdout || t("errors.fingerprintFailed")).trim());
     const lastLine = result.stdout.trim().split("\n").pop() ?? "{}";
     const parsed = JSON.parse(lastLine) as Record<string, string>;
     return new Map(Object.entries(parsed));
@@ -122,7 +123,7 @@ async function jsFingerprints(paths: ModelFileInfo[]): Promise<Map<string, strin
     // nsh's readFile reads at most 64 MiB; larger files need the embedded
     // Python fingerprinter and cannot be hashed here.
     if (file.size > 64 * 1024 * 1024) {
-      throw new Error("Large files need the embedded Python runtime to compare.");
+      throw new Error(t("errors.largeFilesNeedPython"));
     }
     const bytes = await fs.readFile(file.path);
     out.set(file.path, createHash("sha256").update(bytes).digest("hex").slice(0, 32));

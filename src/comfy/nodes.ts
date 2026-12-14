@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import { Picker, signal } from "nsh";
+import { t } from "nsh/i18n";
 import { run } from "process";
 import { cmdWithEnv, comfyDir, pythonPath, serverUrl, status } from "./process";
 import { workflowsRoot } from "./workflows";
@@ -245,7 +246,7 @@ main()
 
 function nodeMessage(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
-  if (code === "ERR_ACCESS_DENIED") return "ComfyUI directory is unavailable. Check Settings.";
+  if (code === "ERR_ACCESS_DENIED") return t("errors.comfyDirUnavailable");
   const withMessage = error as { message?: unknown } | null;
   const text = typeof withMessage?.message === "string" ? withMessage.message : String(error);
   return text.length > 1200 ? `…${text.slice(-1200)}` : text;
@@ -308,7 +309,7 @@ export async function scanNodes() {
     nodes.set(found);
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
-    nodeError.set(code === "ENOENT" ? "custom_nodes 目录不存在" : nodeMessage(error));
+    nodeError.set(code === "ENOENT" ? t("errors.nodesMissing") : nodeMessage(error));
     nodes.set([]);
   } finally {
     nodesScanning.set(false);
@@ -334,14 +335,14 @@ async function writeArchive(path: string, bytes: Uint8Array): Promise<string[]> 
   const command = `copy /b ${sources} ${base}`;
   const result = await run("cmd.exe", ["/c", command], { cwd: comfyDir(), timeoutMs: 120000 });
   if (result.code !== 0) {
-    throw new Error((result.stderr || result.stdout || "Could not assemble the ZIP file.").trim());
+    throw new Error((result.stderr || result.stdout || t("errors.assembleZipFailed")).trim());
   }
   return parts;
 }
 
 async function runInstaller(mode: "url" | "zip", value: string, bytes?: Uint8Array): Promise<string> {
   if (!(await fs.exists(pythonPath()))) {
-    throw new Error("Embedded Python not found. Check the ComfyUI directory in Settings.");
+    throw new Error(t("errors.embeddedPythonMissing"));
   }
   await fs.mkdir(nodesRoot(), { recursive: true });
   const script = `${comfyDir()}\\__aircomfy_node_installer.py`;
@@ -355,7 +356,7 @@ async function runInstaller(mode: "url" | "zip", value: string, bytes?: Uint8Arr
       ? [python, script, mode, value, nodesRoot()]
       : [python, script, mode, archive, value, nodesRoot()];
     const result = await run("cmd.exe", cmdWithEnv(command), { cwd: comfyDir(), timeoutMs: 900000 });
-    if (result.code !== 0) throw new Error((result.stderr || result.stdout || "Install failed.").trim());
+    if (result.code !== 0) throw new Error((result.stderr || result.stdout || t("errors.installFailed")).trim());
     const lastLine = result.stdout.trim().split("\n").pop() ?? "";
     try {
       return (JSON.parse(lastLine) as { name?: string }).name ?? "";
@@ -390,36 +391,36 @@ async function runWork<T>(label: string, work: () => Promise<T>): Promise<T | nu
 export async function installNodeFromUrl(value: string): Promise<boolean> {
   const source = normalizeGitHubRepo(value);
   if (!source) {
-    nodeError.set("Enter owner/repo or a GitHub URL.");
+    nodeError.set(t("errors.enterRepo"));
     return false;
   }
-  return (await runWork("Installing node…", () => runInstaller("url", source))) !== null;
+  return (await runWork(t("plugins.workingInstall"), () => runInstaller("url", source))) !== null;
 }
 
 export async function importNodeZip(): Promise<boolean> {
-  return (await runWork("Importing node…", async () => {
+  return (await runWork(t("plugins.workingImport"), async () => {
     const picked = await Picker.pickFiles({
       multiple: false,
-      filters: [{ name: "ComfyUI node ZIP", extensions: ["zip"] }],
+      filters: [{ name: t("plugins.pickerName"), extensions: ["zip"] }],
       maxSize: MAX_LOCAL_ZIP_BYTES,
     });
     if (picked.length === 0) return "";
     const file = picked[0];
     if (file.status === "tooLarge" || file.size > MAX_LOCAL_ZIP_BYTES) {
-      throw new Error("The ZIP file is too large.");
+      throw new Error(t("errors.zipTooLarge"));
     }
     if (!file.file || file.status !== "read" || !/\.zip$/i.test(file.name)) {
-      throw new Error("Choose a ZIP file.");
+      throw new Error(t("errors.chooseZip"));
     }
     const bytes = new Uint8Array(await file.file.arrayBuffer());
-    if (bytes.byteLength > MAX_LOCAL_ZIP_BYTES) throw new Error("The ZIP file is too large.");
+    if (bytes.byteLength > MAX_LOCAL_ZIP_BYTES) throw new Error(t("errors.zipTooLarge"));
     return runInstaller("zip", file.name, bytes);
   })) !== null;
 }
 
 function checkedNodePath(name: string): string {
   if (!name || name.startsWith(".") || name.includes("..") || /[\\/:*?"<>|\x00-\x1f]/.test(name)) {
-    throw new Error("Invalid node name.");
+    throw new Error(t("errors.invalidNodeName"));
   }
   return `${nodesRoot()}\\${name}`;
 }
@@ -435,7 +436,7 @@ async function removeTree(dir: string) {
 }
 
 export async function deleteNode(name: string): Promise<boolean> {
-  return (await runWork("Deleting node…", async () => {
+  return (await runWork(t("plugins.workingDelete"), async () => {
     await removeTree(checkedNodePath(name));
     return true;
   })) !== null;
@@ -473,16 +474,16 @@ export async function checkNodeUpdate(name: string): Promise<NodeUpdateResult> {
   try {
     dir = checkedNodePath(name);
   } catch {
-    return { state: "error", message: "Invalid node name." };
+    return { state: "error", message: t("errors.invalidNodeName") };
   }
   if (!(await fs.exists(`${dir}\\.git`))) {
-    return { state: "not-git", message: "Not a git checkout; reinstall to update." };
+    return { state: "not-git", message: t("errors.notGitCheckout") };
   }
   const fetch = await git(dir, ["fetch", "--quiet", "--prune"]);
-  if (fetch.code !== 0) return { state: "error", message: firstLine(fetch.stderr || fetch.stdout) || "Fetch failed." };
+  if (fetch.code !== 0) return { state: "error", message: firstLine(fetch.stderr || fetch.stdout) || t("errors.fetchFailed") };
   const behind = await commitsBehind(dir);
-  if (behind === null) return { state: "error", message: "No upstream branch to compare." };
-  return behind > 0 ? { state: "update-available", message: `${behind} new commit${behind === 1 ? "" : "s"}` } : { state: "up-to-date" };
+  if (behind === null) return { state: "error", message: t("errors.noUpstream") };
+  return behind > 0 ? { state: "update-available", message: t("errors.newCommits", { count: behind }) } : { state: "up-to-date" };
 }
 
 /** Pulls the node's upstream when it is behind; a fast-forward only, never clobbers local edits. */
@@ -493,12 +494,12 @@ export async function updateNode(name: string): Promise<NodeUpdateResult> {
   try {
     dir = checkedNodePath(name);
   } catch {
-    return { state: "error", message: "Invalid node name." };
+    return { state: "error", message: t("errors.invalidNodeName") };
   }
   const pull = await git(dir, ["merge", "--ff-only", "@{u}"], 300000);
-  if (pull.code !== 0) return { state: "error", message: firstLine(pull.stderr || pull.stdout) || "Update failed." };
+  if (pull.code !== 0) return { state: "error", message: firstLine(pull.stderr || pull.stdout) || t("errors.updateFailed") };
   await scanNodes();
-  return { state: "updated", message: "Updated" };
+  return { state: "updated", message: t("plugins.updated") };
 }
 
 export interface MissingNodesReport {
@@ -527,7 +528,7 @@ async function fetchNodeMap(): Promise<Record<string, NodeMapEntry>> {
       last = error;
     }
   }
-  throw new Error(`Could not download the node registry (${String(last).slice(0, 200)}).`);
+  throw new Error(t("errors.nodeRegistryFailed", { detail: String(last).slice(0, 200) }));
 }
 
 /** Every node class used by the saved workflows, in both UI (`type`) and API (`class_type`) shapes. */
@@ -590,7 +591,7 @@ const repoFolder = (repo: string) => repo.split("/")[1].toLowerCase();
  * a class counts as missing only when its mapped repo isn't in custom_nodes.
  */
 export async function installMissingNodes(): Promise<MissingNodesReport | null> {
-  return runWork("Installing missing nodes…", async () => {
+  return runWork(t("plugins.workingMissing"), async () => {
     const { files, classes } = await workflowClasses();
     const report: MissingNodesReport = { workflows: files, missing: [], installed: [], failed: [], unknown: [] };
     if (files === 0 || classes.size === 0) return report;
@@ -643,4 +644,3 @@ function classRepos(map: Record<string, NodeMapEntry>, cls: string): string[] {
   }
   return hits.sort((a, b) => b.size - a.size).map((hit) => hit.repo);
 }
-

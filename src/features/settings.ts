@@ -3,19 +3,21 @@ import { run } from "process";
 import type { CommandOutput } from "process";
 import { signal } from "nsh";
 import { Storage } from "nsh";
+import { t } from "nsh/i18n";
 import { comfyDir, port, hfMirror, proxyEnabled, proxyUrl, applySettings, DEFAULT_PORT } from "../comfy/process";
 
 const KEY = "settings.v1";
 const MIRROR_KEY = "hfMirror.v1";
 const PROXY_KEY = "proxy.v1";
-const FOLDER_PICKER = [
-  "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;",
-  "Add-Type -AssemblyName System.Windows.Forms;",
-  "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog;",
-  "$dialog.Description = 'Select the ComfyUI portable folder';",
-  "$dialog.ShowNewFolderButton = $false;",
-  "if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dialog.SelectedPath) }",
-].join(" ");
+const folderPicker = () =>
+  [
+    "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;",
+    "Add-Type -AssemblyName System.Windows.Forms;",
+    "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog;",
+    `$dialog.Description = '${t("settings.pickerDescription").replace(/'/g, "''")}';`,
+    "$dialog.ShowNewFolderButton = $false;",
+    "if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dialog.SelectedPath) }",
+  ].join(" ");
 
 export type DirCheck =
   | "unchecked"
@@ -73,7 +75,7 @@ export async function loadSettings() {
 export async function pickFolder(): Promise<string | null> {
   let result: CommandOutput;
   try {
-    result = await run("powershell.exe", ["-NoProfile", "-STA", "-Command", FOLDER_PICKER], {
+    result = await run("powershell.exe", ["-NoProfile", "-STA", "-Command", folderPicker()], {
       timeoutMs: 300000,
     });
   } catch {

@@ -17,7 +17,7 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
   try {
     await app.press("id:nav-outputs");
     await app.waitFor("demo.png", { timeout: 10000 });
-    expect(app.texts()).toContain("2 个文件");
+    expect(app.texts()).toContain("2 files");
 
     await app.press("id:output-demo.png");
     await app.waitFor("id:output-detail-close", { timeout: 5000 });
@@ -25,14 +25,14 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
     await app.press("id:output-detail-close");
     await app.waitUntil(() => !app.shows("id:output-detail-close"), { timeout: 5000 });
 
-    await app.press("视频");
-    await app.waitUntil(() => app.texts().includes("1 个文件"), { timeout: 5000 });
+    await app.press("Videos");
+    await app.waitUntil(() => app.texts().includes("1 file"), { timeout: 5000 });
     expect(app.shows("id:output-demo.png")).toBe(false);
     expect(app.shows("id:output-demo.mp4")).toBe(true);
 
     await app.press("id:output-demo.mp4");
     await app.waitFor("id:output-detail-close", { timeout: 5000 });
-    await app.press("删除");
+    await app.press("Delete");
     await app.press("id:confirm-delete");
     await app.waitUntil(() => !app.texts().includes("demo.mp4"), { timeout: 10000 });
   } finally {
@@ -57,14 +57,14 @@ test("outputs panel virtualizes long lists and picks up new files", async () => 
   });
   try {
     await app.press("id:nav-outputs");
-    await app.waitFor("60 个文件", { timeout: 10000 });
+    await app.waitFor("60 files", { timeout: 10000 });
     await app.waitFor("id:output-many-00.png");
     expect(app.shows("id:output-many-59.png")).toBe(false);
     await app.scroll("id:outputs-scroll", 8000);
     await app.waitFor("id:output-many-59.png", { timeout: 5000 });
     expect(app.shows("id:output-many-00.png")).toBe(false);
     await fs.writeFile(`${out}\\fresh.png`, PNG);
-    await app.waitFor("61 个文件", { timeout: 8000 });
+    await app.waitFor("61 files", { timeout: 8000 });
     await app.scroll("id:outputs-scroll", -8000);
     await app.waitFor("id:output-fresh.png", { timeout: 5000 });
   } finally {

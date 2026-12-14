@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import { Image, signal } from "nsh";
+import { t } from "nsh/i18n";
 import { comfyDir } from "./process";
 
 export interface OutputFile {
@@ -86,7 +87,7 @@ export async function scanOutputs(silent = false) {
     if (!sameOutputs(files, outputs())) outputs.set(files);
   } catch (e: any) {
     if (!silent) {
-      outputsError.set(e?.code === "ENOENT" ? "output 目录不存在" : String(e?.message ?? e));
+      outputsError.set(e?.code === "ENOENT" ? t("errors.outputMissing") : String(e?.message ?? e));
       outputs.set([]);
     }
   } finally {

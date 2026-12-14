@@ -1,4 +1,5 @@
 import { effect, untracked } from "nsh";
+import { t } from "nsh/i18n";
 import { Terminal } from "nsh/base";
 import type { TerminalRef } from "nsh/base";
 import { lines, onLog } from "../comfy";
@@ -14,7 +15,7 @@ export function LogView() {
       ref={(r) => {
         term = r;
       }}
-      accessibilityLabel="ComfyUI output"
+      accessibilityLabel={t("log.label")}
       class="flex-1 overflow-hidden rounded-lg border border-border bg-background px-3 py-2"
     />
   );

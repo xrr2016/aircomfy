@@ -1,4 +1,5 @@
-import { effect, Scroll, signal, Text, View } from "nsh";
+import { effect, locale, Scroll, signal, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Sheet, TextView } from "nsh/base";
 import { Checkbox } from "shadcn-nsh/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "shadcn-nsh/table";
@@ -62,10 +63,10 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
     try {
       const result = await useWorkflow(f);
       if (result.ok) {
-        notice.set(`Opened ${f.name}`);
+        notice.set(t("workflows.opened", { name: f.name }));
         props.onClose?.();
       } else {
-        notice.set(result.error ?? "Couldn't open the workflow");
+        notice.set(result.error ?? t("workflows.openFailed"));
       }
     } finally {
       using.set(null);
@@ -74,7 +75,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
 
   const remove = (f: WorkflowFile) => {
     pending.set({
-      title: "Delete workflow?",
+      title: t("workflows.deleteTitle"),
       description: f.name,
       run: async () => {
         try {
@@ -90,8 +91,8 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
     const names = [...selected()];
     if (names.length === 0) return;
     pending.set({
-      title: `Delete ${names.length} workflow${names.length === 1 ? "" : "s"}?`,
-      description: "This cannot be undone.",
+      title: names.length === 1 ? t("workflows.deleteTitle") : t("workflows.deleteManyTitle", { count: names.length }),
+      description: t("workflows.deleteDesc"),
       run: async () => {
         let deleted = 0;
         for (const name of names) {
@@ -103,7 +104,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           }
         }
         selected.set(new Set());
-        notice.set(`Deleted ${deleted} workflow${deleted === 1 ? "" : "s"}`);
+        notice.set(deleted === 1 ? t("workflows.deletedOne") : t("workflows.deletedMany", { count: deleted }));
       },
     });
   };
@@ -121,6 +122,18 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
 
   const allSelected = () => workflows().length > 0 && workflows().every((f) => selected().has(f.name));
   const someSelected = () => selected().size > 0 && !allSelected();
+
+  const countText = () => {
+    const count = workflows().length;
+    return count === 1 ? t("workflows.countOne") : t("workflows.countMany", { count });
+  };
+
+  const detailMeta = () => {
+    const nodes = detail()?.nodes;
+    const size = formatSize(detail()?.size ?? 0);
+    if (nodes == null) return size;
+    return `${size} · ${nodes === 1 ? t("workflows.nodesOne") : t("workflows.nodesMany", { count: nodes })}`;
+  };
 
   return (
     <View
@@ -142,7 +155,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           onPress={() => void runImport(importWorkflows)}
           disabled={importing() || wfScanning()}
         >
-          Import
+          {t("workflows.import")}
         </Button>
         <Button
           icon="sync"
@@ -150,14 +163,14 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           onPress={() => void scanWorkflows()}
           disabled={importing() || wfScanning()}
         >
-          Rescan
+          {t("common.rescan")}
         </Button>
         <Button
           icon="folder-open"
           variant="ghost"
           onPress={() => void openDir(workflowsRoot())}
         >
-          Open folder
+          {t("common.openFolder")}
         </Button>
         <View class="flex-1" />
         {selected().size > 0 && (
@@ -167,11 +180,11 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
             onPress={() => removeSelected()}
             testID="delete-selected-workflows"
           >
-            {`Delete selected (${selected().size})`}
+            {t("workflows.deleteSelected", { count: selected().size })}
           </Button>
         )}
         <Text class="text-xs text-muted-foreground">
-          {workflows().length} workflows
+          {countText()}
         </Text>
       </View>
       {notice() ? <Text class="px-1 text-xs text-muted-foreground">{notice()}</Text> : null}
@@ -181,27 +194,27 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
         </View>
       ) : null}
       {(importing() || wfScanning()) && (
-        <Spinner label={importing() ? "Importing workflows…" : "Scanning workflows…"} />
+        <Spinner label={importing() ? t("workflows.importing") : t("workflows.scanning")} />
       )}
       {!importing() && !wfScanning() && workflows().length === 0 && !wfError() && (
-        <Empty icon="workflow" title="No workflows" />
+        <Empty icon="workflow" title={t("workflows.empty")} />
       )}
       {workflows().length > 0 && (
         <Scroll class="flex-1">
-          <Table class="w-full" accessibilityLabel="Workflows">
+          <Table class="w-full" accessibilityLabel={t("workflows.tableA11y")}>
             <TableHeader>
               <TableRow>
                 <TableHead class="w-10">
                   <Checkbox
                     checked={allSelected() ? true : someSelected() ? "indeterminate" : false}
                     onCheckedChange={(checked) => toggleAll(checked === true)}
-                    accessibilityLabel="Select all workflows"
+                    accessibilityLabel={t("workflows.selectAll")}
                     testID="workflow-select-all"
                   />
                 </TableHead>
-                <TableHead class="flex-1">Name</TableHead>
-                <TableHead class="w-24">Size</TableHead>
-                <TableHead class="w-32">Modified</TableHead>
+                <TableHead class="flex-1">{t("workflows.colName")}</TableHead>
+                <TableHead class="w-24">{t("workflows.colSize")}</TableHead>
+                <TableHead class="w-32">{t("workflows.colModified")}</TableHead>
                 <TableHead class="w-56" />
               </TableRow>
             </TableHeader>
@@ -212,7 +225,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
                     <Checkbox
                       checked={selected().has(f.name)}
                       onCheckedChange={(checked) => toggleOne(f.name, checked === true)}
-                      accessibilityLabel={`Select ${f.name}`}
+                      accessibilityLabel={t("workflows.selectA11y", { name: f.name })}
                       testID={`select-${f.name}`}
                     />
                   </TableCell>
@@ -223,7 +236,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
                   </TableCell>
                   <TableCell class="w-24">{formatSize(f.size)}</TableCell>
                   <TableCell class="w-32">
-                    {new Date(f.mtimeMs).toISOString().slice(0, 10)}
+                    {new Date(f.mtimeMs).toLocaleDateString(locale())}
                   </TableCell>
                   <TableCell class="w-56">
                     <View class="flex-row justify-end gap-1.5">
@@ -234,10 +247,10 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
                         disabled={using() !== null}
                         onPress={() => void run(f)}
                       >
-                        Use
+                        {t("workflows.use")}
                       </Button>
                       <Button size="sm" variant="secondary" icon="eye" onPress={() => void view(f)}>
-                        View
+                        {t("workflows.view")}
                       </Button>
                       <Button
                         size="sm"
@@ -245,7 +258,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
                         icon="trash-inverse"
                         onPress={() => remove(f)}
                       >
-                        Delete
+                        {t("common.delete")}
                       </Button>
                     </View>
                   </TableCell>
@@ -261,7 +274,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
         onOpenChange={(e) => {
           if (!e.open) detail.set(null);
         }}
-        accessibilityLabel="Workflow"
+        accessibilityLabel={t("workflows.detailA11y")}
         popupClass="border-l border-border bg-card p-4"
         popupStyle={{ width: 560 }}
       >
@@ -271,10 +284,10 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
               {detail()?.name ?? ""}
             </Text>
             <View class="flex-1" />
-            <IconButton icon="x" label="Close" onPress={() => detail.set(null)} testID="workflow-detail-close" />
+            <IconButton icon="x" label={t("common.close")} onPress={() => detail.set(null)} testID="workflow-detail-close" />
           </View>
           <Text class="text-xs text-muted-foreground">
-            {`${formatSize(detail()?.size ?? 0)}${detail()?.nodes != null ? ` · ${detail()?.nodes} nodes` : ""}`}
+            {detailMeta()}
           </Text>
           <Scroll class="flex-1 rounded-(--radius) border border-border bg-background p-3">
             <TextView
@@ -301,7 +314,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           }}
         >
           <Icon name="import" size={28} />
-          <Text class="text-sm font-medium text-foreground">Drop to import</Text>
+          <Text class="text-sm font-medium text-foreground">{t("workflows.drop")}</Text>
         </View>
       )}
       {pending() !== null && (

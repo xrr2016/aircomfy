@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import { run } from "process";
 import { signal } from "nsh";
+import { t } from "nsh/i18n";
 import { cmdWithEnv } from "./process";
 
 export type PackageVariant = "nvidia" | "nvidia-cu126" | "nvidia-arm64" | "amd" | "intel";
@@ -108,7 +109,7 @@ export async function installComfyUI(variant: PackageVariant, targetDir: string)
     const download = await downloading;
     clearInterval(poll);
     if (download.code !== 0) {
-      throw new Error((download.stderr || download.stdout || "Download failed.").trim());
+    throw new Error((download.stderr || download.stdout || t("errors.downloadFailed")).trim());
     }
     installState.set({ stage: "extract", megaBytes: 0 });
     await extract(archive, targetDir);
@@ -135,7 +136,7 @@ async function extract(archive: string, targetDir: string): Promise<void> {
     { timeoutMs: 5 * 60 * 1000 },
   );
   if (fetch7Zip.code !== 0) {
-    throw new Error((fetch7Zip.stderr || fetch7Zip.stdout || "Could not fetch 7-Zip.").trim());
+    throw new Error((fetch7Zip.stderr || fetch7Zip.stdout || t("errors.fetch7ZipFailed")).trim());
   }
   const unpacked = await run(
     "cmd.exe",
@@ -143,7 +144,7 @@ async function extract(archive: string, targetDir: string): Promise<void> {
     { timeoutMs: 60 * 60 * 1000 },
   );
   if (unpacked.code !== 0) {
-    throw new Error((unpacked.stderr || unpacked.stdout || "Extraction failed.").trim());
+    throw new Error((unpacked.stderr || unpacked.stdout || t("errors.extractionFailed")).trim());
   }
 }
 
@@ -161,5 +162,5 @@ async function findComfyDir(targetDir: string): Promise<string> {
       return dir;
     }
   }
-  throw new Error("The archive did not contain a ComfyUI portable folder.");
+    throw new Error(t("errors.archiveNoPortable"));
 }

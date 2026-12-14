@@ -1,5 +1,6 @@
 import { effect, mount, untracked, View } from "nsh";
 import { Tray, Window } from "nsh/desktop";
+import { t } from "nsh/i18n";
 import {
   canRestart,
   canStart,
@@ -16,6 +17,7 @@ import {
 import { ComfyUI } from "./src/pages/ComfyUI";
 import { loadPrompts } from "./src/features/prompts";
 import { loadTheme } from "./src/features/theme";
+import { loadLanguage } from "./src/features/language";
 
 const updateState = createUpdateState();
 
@@ -26,7 +28,17 @@ effect(() => {
 effect(() => {
   void loadPrompts();
   void loadTheme();
+  void loadLanguage();
 });
+
+const STATUS_KEYS = {
+  idle: "status.idle",
+  starting: "status.starting",
+  ready: "status.ready",
+  stopping: "status.stopping",
+  stopped: "status.stopped",
+  error: "status.error",
+} as const;
 
 effect(() => {
   // The boot check reads the state's signals; untracked keeps this effect
@@ -37,29 +49,29 @@ effect(() => {
 effect(() => {
   const s = status();
   Tray.set({
-    tooltip: `AirComfy — ${s}`,
+    tooltip: t("status.tooltip", { status: t(STATUS_KEYS[s]) }),
     menu: [
       {
-        label: canStop() ? "Running" : "Start",
+        label: canStop() ? t("status.running") : t("status.start"),
         disabled: !canStart(),
         onSelect: () => void start(),
       },
       {
-        label: "Restart",
+        label: t("status.restart"),
         disabled: !canRestart(),
         onSelect: () => restart(),
       },
       {
-        label: "Stop",
+        label: t("status.stop"),
         disabled: !canStop(),
         onSelect: () => stop(),
       },
       { type: "separator" },
       {
-        label: "Check for updates",
+        label: t("status.checkUpdates"),
         onSelect: () => void checkUpdate(updateState),
       },
-      { label: "Quit", role: "quit" },
+      { label: t("status.quit"), role: "quit" },
     ],
   });
 });

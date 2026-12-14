@@ -1,12 +1,13 @@
 import { Clipboard, List, signal, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Sheet } from "nsh/base";
 import { Button, ConfirmOverlay, Empty, Icon, Segmented, TextInput } from "../ui";
 import { addPrompt, deletePrompt, deriveTitle, prompts, setPromptContent } from "../features/prompts";
 import type { Prompt, PromptKind } from "../features/prompts";
 
-const KIND_ITEMS = [
-  { value: "positive", label: "正向" },
-  { value: "negative", label: "负向" },
+const kindItems = () => [
+  { value: "positive", label: t("prompts.kindPositive") },
+  { value: "negative", label: t("prompts.kindNegative") },
 ] as const;
 
 export function Prompts() {
@@ -33,7 +34,7 @@ export function Prompts() {
 
   const save = async () => {
     if (!content().trim()) {
-      error.set("Prompt content can't be empty");
+      error.set(t("prompts.emptyError"));
       return;
     }
     await addPrompt(content(), kind());
@@ -44,40 +45,45 @@ export function Prompts() {
     pending.set(p);
   };
 
+  const countText = () => {
+    const count = prompts().length;
+    return count === 1 ? t("prompts.countOne") : t("prompts.countMany", { count });
+  };
+
   return (
     <View class="flex-1 gap-4">
       <View class="flex-row items-center gap-3">
         <Button icon="save" variant="primary" onPress={startNew} testID="prompt-new">
-          New prompt
+          {t("prompts.new")}
         </Button>
         <TextInput
           value={query()}
           onChange={(e) => query.set(e.value)}
-          placeholder="Search prompts"
-          accessibilityLabel="Search prompts"
+          placeholder={t("prompts.search")}
+          accessibilityLabel={t("prompts.search")}
           class="w-64 shrink-0"
         />
         <Text class="flex-1 text-right text-xs text-muted-foreground">
-          {`${prompts().length} ${prompts().length === 1 ? "prompt" : "prompts"}`}
+          {countText()}
         </Text>
       </View>
 
       {prompts().length === 0 && (
-        <Empty icon="save" title="No prompts" hint="Create one and reuse it in any workflow" />
+        <Empty icon="save" title={t("prompts.emptyTitle")} hint={t("prompts.emptyHint")} />
       )}
       {prompts().length > 0 && filtered().length === 0 && (
-        <Empty icon="search" title="No matches" hint="Try another keyword" />
+        <Empty icon="search" title={t("prompts.noMatchesTitle")} hint={t("prompts.noMatchesHint")} />
       )}
 
       {open() ? (
         <View class="flex-1 gap-3">
           <View class="flex-row items-center gap-3">
             <Text class="text-sm font-semibold text-foreground">
-              New prompt
+              {t("prompts.newTitle")}
             </Text>
             <View class="flex-1" />
             <Button variant="ghost" onPress={() => open.set(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               icon="circle-check"
@@ -86,7 +92,7 @@ export function Prompts() {
               disabled={!content().trim()}
               testID="prompt-save"
             >
-              Save
+              {t("common.save")}
             </Button>
           </View>
 
@@ -95,8 +101,8 @@ export function Prompts() {
           <Segmented
             value={kind()}
             onChange={(v) => kind.set(v as PromptKind)}
-            items={KIND_ITEMS}
-            accessibilityLabel="Prompt kind"
+            items={kindItems()}
+            accessibilityLabel={t("prompts.kindA11y")}
             class="self-start"
           />
 
@@ -105,8 +111,8 @@ export function Prompts() {
             height={288}
             value={content()}
             onChange={(e) => content.set(e.value)}
-            placeholder="Write the prompt…"
-            accessibilityLabel="Prompt content"
+            placeholder={t("prompts.placeholder")}
+            accessibilityLabel={t("prompts.contentA11y")}
             class="w-full"
           />
         </View>
@@ -121,7 +127,7 @@ export function Prompts() {
       )}
       {pending() !== null && (
       <ConfirmOverlay
-        title="Delete prompt?"
+        title={t("prompts.deleteTitle")}
         description={pending()?.title ?? ""}
         onConfirm={() => {
           const p = pending();
@@ -152,7 +158,7 @@ function PromptRow(props: { prompt: Prompt; onDelete: () => void }) {
           <Text
             class={`rounded px-1.5 py-0.5 text-[10px] ${props.prompt.kind === "negative" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}
           >
-            {props.prompt.kind === "negative" ? "负向" : "正向"}
+            {props.prompt.kind === "negative" ? t("prompts.kindNegative") : t("prompts.kindPositive")}
           </Text>
           <Text class="flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
             {deriveTitle(props.prompt.content)}
@@ -164,28 +170,28 @@ function PromptRow(props: { prompt: Prompt; onDelete: () => void }) {
         height={64}
         value={props.prompt.content}
         onChange={(e) => void setPromptContent(props.prompt.id, e.value)}
-        placeholder="Write the prompt…"
-        accessibilityLabel={`Edit ${props.prompt.title}`}
+        placeholder={t("prompts.placeholder")}
+        accessibilityLabel={t("prompts.editA11y", { title: props.prompt.title })}
         class="min-h-0 flex-1 py-1.5"
       />
       <Button
         size="sm"
         variant={copied() ? "primary" : "secondary"}
         icon={copied() ? "circle-check" : undefined}
-        accessibilityLabel={`Copy ${props.prompt.title}`}
+        accessibilityLabel={t("prompts.copyA11y", { title: props.prompt.title })}
         testID={`prompt-copy-${props.prompt.id}`}
         onPress={() => void copy()}
       >
-        {copied() ? "Copied" : "Copy"}
+        {copied() ? t("common.copied") : t("common.copy")}
       </Button>
       <Button
         size="sm"
         variant="danger"
         icon="trash-inverse"
-        accessibilityLabel={`Delete ${props.prompt.title}`}
+        accessibilityLabel={t("prompts.deleteA11y", { title: props.prompt.title })}
         onPress={props.onDelete}
       >
-        Delete
+        {t("common.delete")}
       </Button>
     </View>
   );

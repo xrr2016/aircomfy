@@ -65,7 +65,7 @@ test("the models panel finds duplicates and removes a copy", async () => {
     await app.press("Scan duplicates");
     await app.waitFor("Delete 1 duplicate", { timeout: 10000 });
     expect(app.texts().join(" ")).toContain("Keep");
-    expect(app.texts().join(" ")).toContain("1 duplicate group");
+  expect(app.texts().join(" ")).toContain("Duplicate groups: 1");
 
     await app.press("Delete 1 duplicate");
     await app.waitFor("id:confirm-delete", { timeout: 5000 });

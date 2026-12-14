@@ -1,4 +1,5 @@
 import { computed, effect, Image, Scroll, signal, Text, Video, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Sheet } from "nsh/base";
 import { Button, ConfirmOverlay, Empty, IconButton, Segmented, Spinner } from "../ui";
 import {
@@ -14,10 +15,10 @@ import type { OutputFile } from "../comfy";
 
 type Filter = "all" | "image" | "video";
 
-const FILTERS = [
-  { value: "all", label: "全部" },
-  { value: "image", label: "图片" },
-  { value: "video", label: "视频" },
+const filters = () => [
+  { value: "all", label: t("outputs.filterAll") },
+  { value: "image", label: t("outputs.filterImage") },
+  { value: "video", label: t("outputs.filterVideo") },
 ] as const;
 
 /** Height of a tile's caption (name + meta) in points. */
@@ -106,14 +107,19 @@ export function Outputs() {
     }
   };
 
+  const countText = () => {
+    const count = filtered().length;
+    return count === 1 ? t("outputs.countOne") : t("outputs.countMany", { count });
+  };
+
   return (
     <View class="flex-1 gap-3" onLayout={(e) => containerWidth.set(e.bounds.size.width)}>
       <View class="flex-row items-center gap-3">
         <Segmented
           value={filter()}
           onChange={(v) => filter.set(v as Filter)}
-          items={FILTERS}
-          accessibilityLabel="输出类型"
+          items={filters()}
+          accessibilityLabel={t("outputs.filterA11y")}
         />
         <Button
           icon="sync"
@@ -121,13 +127,13 @@ export function Outputs() {
           onPress={() => void scanOutputs()}
           disabled={outputsScanning()}
         >
-          刷新
+          {t("common.refresh")}
         </Button>
         <Button icon="folder-open" variant="ghost" onPress={() => void openDir(outputsRoot())}>
-          打开文件夹
+          {t("common.openFolder")}
         </Button>
         <Text class="flex-1 text-right text-xs text-muted-foreground">
-          {`${filtered().length} 个文件`}
+          {countText()}
         </Text>
       </View>
       {outputsError() ? (
@@ -135,9 +141,9 @@ export function Outputs() {
           <Text class="text-sm text-destructive">{outputsError()}</Text>
         </View>
       ) : null}
-      {outputsScanning() && outputs().length === 0 && <Spinner label="正在扫描输出…" />}
+      {outputsScanning() && outputs().length === 0 && <Spinner label={t("outputs.scanning")} />}
       {!outputsScanning() && filtered().length === 0 && !outputsError() && (
-        <Empty icon="download" title="还没有输出" hint={emptyHint()} />
+        <Empty icon="download" title={t("outputs.emptyTitle")} hint={emptyHint()} />
       )}
       <Scroll
         class="flex-1"
@@ -176,7 +182,7 @@ export function Outputs() {
         onOpenChange={(e) => {
           if (!e.open) detail.set(null);
         }}
-        accessibilityLabel="输出预览"
+        accessibilityLabel={t("outputs.previewA11y")}
         popupClass="gap-3 border-l border-border bg-card p-4 shadow-2xl"
         popupStyle={{ width: 560 }}
       >
@@ -192,7 +198,7 @@ export function Outputs() {
 }
 
 function emptyHint() {
-  return outputsRoot().trim() ? "运行一次 ComfyUI，生成的图片和视频会出现在这里" : "先在设置里选择 ComfyUI 文件夹";
+  return outputsRoot().trim() ? t("outputs.emptyHintNoDir") : t("outputs.emptyHintChooseDir");
 }
 
 function OutputTile(props: { tile: () => TileLayout; onOpen: () => void }) {
@@ -218,7 +224,7 @@ function OutputTile(props: { tile: () => TileLayout; onOpen: () => void }) {
           {file().name}
         </Text>
         <Text class="text-[11px] text-muted-foreground">
-          {`${file().kind === "video" ? "视频" : "图片"} · ${formatSize(file().size)}`}
+          {`${file().kind === "video" ? t("outputs.kindVideo") : t("outputs.kindImage")} · ${formatSize(file().size)}`}
         </Text>
       </View>
     </View>
@@ -250,9 +256,9 @@ function OutputDetail(props: {
           disabled={props.removing}
           onPress={() => props.file && pending.set(true)}
         >
-          删除
+          {t("common.delete")}
         </Button>
-        <IconButton icon="x" label="关闭预览" onPress={props.onClose} testID="output-detail-close" />
+        <IconButton icon="x" label={t("outputs.closePreview")} onPress={props.onClose} testID="output-detail-close" />
       </View>
       <Scroll class="flex-1 rounded-(--radius) border border-border bg-background">
         <View class="p-3">
@@ -272,10 +278,10 @@ function OutputDetail(props: {
       </Text>
       {pending() && (
       <ConfirmOverlay
-        title="删除这条输出？"
+        title={t("outputs.deleteTitle")}
         description={props.file?.name ?? ""}
-        cancelLabel="取消"
-        confirmLabel="删除"
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("common.delete")}
         busy={props.removing}
         onConfirm={() => {
           pending.set(false);

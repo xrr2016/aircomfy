@@ -1,4 +1,5 @@
 import { appInfo, Text, View, openUrl } from "nsh";
+import { t } from "nsh/i18n";
 import { Button } from "../ui";
 import {
   checkUpdate,
@@ -17,7 +18,7 @@ export function UpdateBar() {
       {state.downloading() && (
         <View class="flex-row items-center gap-2" testID="update-downloading">
           <Text class="text-xs text-muted-foreground">
-            {`Downloading ${update()?.version ?? ""}`}
+            {t("updater.downloading", { version: update()?.version ?? "" })}
           </Text>
           <View class="h-1.5 w-24 overflow-hidden rounded-full">
             <View
@@ -36,7 +37,7 @@ export function UpdateBar() {
           onPress={() => void installUpdate(state)}
           testID="update-install"
         >
-          {`Install ${update()?.version ?? ""}`}
+          {t("updater.install", { version: update()?.version ?? "" })}
         </Button>
       )}
       {state.downloadError() && (
@@ -49,7 +50,7 @@ export function UpdateBar() {
             onPress={() => void downloadUpdate(state)}
             testID="update-retry"
           >
-            Retry
+            {t("updater.retry")}
           </Button>
         </View>
       )}
@@ -61,7 +62,7 @@ export function UpdateBar() {
           onPress={() => void checkUpdate(state)}
           testID="update-recheck"
         >
-          Retry
+          {t("updater.retry")}
         </Button>
       )}
       {!state.downloading() &&
@@ -71,7 +72,7 @@ export function UpdateBar() {
         update() && (
           <View class="flex-row items-center gap-2">
             <Text class="text-xs text-muted-foreground">
-              {`Version ${update()?.version ?? ""} available`}
+              {t("updater.available", { version: update()?.version ?? "" })}
             </Text>
             {update()?.canInstall ? (
               <Button
@@ -81,7 +82,7 @@ export function UpdateBar() {
                 onPress={() => void downloadUpdate(state)}
                 testID="update-download"
               >
-                Download
+                {t("common.download")}
               </Button>
             ) : (
               <Button
@@ -91,7 +92,7 @@ export function UpdateBar() {
                 onPress={() => void openUrl(update()?.url ?? "")}
                 testID="update-open-page"
               >
-                Open page
+                {t("updater.openPage")}
               </Button>
             )}
           </View>

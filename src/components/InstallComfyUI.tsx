@@ -1,4 +1,5 @@
 import { effect, signal, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Badge, Button, Field, Segmented, Spinner, TextInput } from "../ui";
 import {
   checkDir,
@@ -78,40 +79,45 @@ export function InstallComfyUI(props: { onDone: () => void }) {
   const stageText = () => {
     const state = installState();
     if (!state) return "";
-    if (state.stage === "download") return `Downloading ${PACKAGE_LABELS[variant()]} portable — ${state.megaBytes} MB`;
-    if (state.stage === "extract") return "Extracting…";
-    return "Finishing…";
+    if (state.stage === "download") {
+      return t("installer.downloading", {
+        package: PACKAGE_LABELS[variant()],
+        size: state.megaBytes,
+      });
+    }
+    if (state.stage === "extract") return t("installer.extracting");
+    return t("installer.finishing");
   };
 
   return (
     <View class="flex-1 flex-col gap-4">
-      <Field label="Detected hardware">
+      <Field label={t("installer.hardware")}>
         <Text class="text-sm text-foreground">
           {gpuDetecting()
-            ? "Checking your GPU…"
-            : gpuInfo()?.name || "No GPU found; the NVIDIA build also runs on CPU."}
+            ? t("installer.checkingGpu")
+            : gpuInfo()?.name || t("installer.noGpu")}
         </Text>
       </Field>
 
-      <Field label="Package" description="Matched to your GPU. Change it only if that is wrong.">
+      <Field label={t("installer.package")} description={t("installer.packageDescription")}>
         <Segmented
           value={variant()}
           onChange={(value) => variant.set(value as PackageVariant)}
           items={VARIANTS}
-          accessibilityLabel="Package"
+          accessibilityLabel={t("installer.package")}
         />
       </Field>
 
-      <Field label="Install to" description="The portable folder is created inside this one.">
+      <Field label={t("installer.installTo")} description={t("installer.installToDescription")}>
         <View class="flex-row items-center gap-2">
           <TextInput
             value={target()}
             onChange={(e) => target.set(e.value)}
             class="flex-1"
-            accessibilityLabel="Install folder"
+            accessibilityLabel={t("installer.installFolderA11y")}
           />
           <Button icon="folder-open" variant="secondary" onPress={() => void chooseTarget()} disabled={busy()}>
-            Choose
+            {t("common.choose")}
           </Button>
         </View>
       </Field>
@@ -126,14 +132,14 @@ export function InstallComfyUI(props: { onDone: () => void }) {
       {installed() ? (
         <View class="flex-col gap-3 rounded-xl border border-success/40 bg-success/5 p-4">
           <View class="flex-row items-center gap-2">
-            <Badge tone="success">Installed</Badge>
+            <Badge tone="success">{t("installer.installed")}</Badge>
             <Text class="min-w-0 flex-1 text-xs text-muted-foreground" style={{ numberOfLines: 1 }}>
               {installed() ?? ""}
             </Text>
           </View>
           <View class="flex-row items-center gap-2">
             {manager() === "done" ? (
-              <Badge tone="success">ComfyUI Manager installed</Badge>
+              <Badge tone="success">{t("installer.managerInstalled")}</Badge>
             ) : (
               <Button
                 icon="download"
@@ -142,13 +148,13 @@ export function InstallComfyUI(props: { onDone: () => void }) {
                 onPress={() => void addManager()}
                 testID="install-manager"
               >
-                Install ComfyUI Manager
+                {t("installer.installManager")}
               </Button>
             )}
-            {manager() === "busy" && <Text class="text-xs text-muted-foreground">{nodeWorkLabel() || "Installing…"}</Text>}
+            {manager() === "busy" && <Text class="text-xs text-muted-foreground">{nodeWorkLabel() || t("installer.installing")}</Text>}
             {manager() === "error" && (
               <Text class="text-xs text-destructive" style={{ numberOfLines: 2 }}>
-                {nodeError() || "Manager install failed"}
+                {nodeError() || t("installer.managerFailed")}
               </Text>
             )}
           </View>
@@ -161,13 +167,13 @@ export function InstallComfyUI(props: { onDone: () => void }) {
           onPress={() => void start()}
           testID="install-comfyui"
         >
-          Download and install
+          {t("installer.downloadAndInstall")}
         </Button>
       )}
 
       {installed() && (
         <Button variant="primary" onPress={props.onDone} testID="install-done">
-          Done
+          {t("installer.done")}
         </Button>
       )}
     </View>

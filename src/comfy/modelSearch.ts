@@ -1,3 +1,5 @@
+import { t } from "nsh/i18n";
+
 export type ModelSource = "hf-mirror" | "modelscope" | "hf" | "gitcode";
 
 export interface ModelHit {
@@ -236,7 +238,10 @@ export function formatBytes(value: number): string {
 }
 
 export function hitMetadata(hit: ModelHit): string {
-  const parts = [`${formatCount(hit.downloads)} downloads`, `${formatCount(hit.likes)} likes`];
+  const parts = [
+    t("models.metaDownloads", { count: formatCount(hit.downloads) }),
+    t("models.metaLikes", { count: formatCount(hit.likes) }),
+  ];
   if (hit.size !== null) parts.push(formatBytes(hit.size));
   return parts.join(" · ");
 }

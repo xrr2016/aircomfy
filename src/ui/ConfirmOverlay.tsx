@@ -1,4 +1,5 @@
 import { Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Button } from "./Button";
 import type { JSX } from "nsh";
 
@@ -17,7 +18,7 @@ export function ConfirmOverlay(props: {
     <View
       class="absolute inset-0 items-center justify-center"
       style={{ zIndex: 2 }}
-      accessibilityLabel="Confirm delete"
+      accessibilityLabel={t("common.confirmDelete")}
     >
       <View class="absolute inset-0 bg-black/40" />
       <View class="w-100 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xl">
@@ -29,7 +30,7 @@ export function ConfirmOverlay(props: {
         </View>
         <View class="mt-1 flex-row justify-end gap-2">
           <Button variant="outline" onPress={props.onCancel} disabled={props.busy} testID="cancel-delete">
-            {props.cancelLabel ?? "Cancel"}
+            {props.cancelLabel ?? t("common.cancel")}
           </Button>
           <Button
             variant="danger"
@@ -37,7 +38,7 @@ export function ConfirmOverlay(props: {
             disabled={props.busy}
             testID="confirm-delete"
           >
-            {props.confirmLabel ?? "Delete"}
+            {props.confirmLabel ?? t("common.delete")}
           </Button>
         </View>
       </View>

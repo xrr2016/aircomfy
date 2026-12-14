@@ -1,16 +1,17 @@
 import { View } from "nsh";
+import { t } from "nsh/i18n";
 import { Button } from "../ui";
 import type { IconName } from "../ui";
 import { canRestart, restart } from "../comfy";
 
 export type TabId = "workflows" | "plugins" | "models" | "prompts" | "outputs";
 
-export const NAV: { id: TabId; label: string; icon: IconName }[] = [
-  { id: "workflows", label: "Workflows", icon: "workflow" },
-  { id: "plugins", label: "Plugins", icon: "plug" },
-  { id: "models", label: "Models", icon: "folder" },
-  { id: "prompts", label: "Prompts", icon: "save" },
-  { id: "outputs", label: "Outputs", icon: "download" },
+export const NAV: { id: TabId; labelKey: "nav.workflows" | "nav.plugins" | "nav.models" | "nav.prompts" | "nav.outputs"; icon: IconName }[] = [
+  { id: "workflows", labelKey: "nav.workflows", icon: "workflow" },
+  { id: "plugins", labelKey: "nav.plugins", icon: "plug" },
+  { id: "models", labelKey: "nav.models", icon: "folder" },
+  { id: "prompts", labelKey: "nav.prompts", icon: "save" },
+  { id: "outputs", labelKey: "nav.outputs", icon: "download" },
 ];
 
 type Props = {
@@ -29,7 +30,7 @@ export function ComfyControls(props: Props) {
         onPress={restart}
         disabled={!canRestart()}
       >
-        Restart
+        {t("common.restart")}
       </Button>
       <Button
         icon="sync"
@@ -38,7 +39,7 @@ export function ComfyControls(props: Props) {
         onPress={props.onRefresh}
         disabled={props.refreshDisabled}
       >
-        Refresh
+        {t("common.refresh")}
       </Button>
     </View>
   );

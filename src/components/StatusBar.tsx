@@ -1,4 +1,5 @@
 import { Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Badge, Button } from "../ui";
 import { queueLabel, queueProgress, queueRunning, serverUrl, status } from "../comfy";
 import { UpdateBar } from "./UpdateBar";
@@ -23,7 +24,7 @@ export function StatusBar(props: Props) {
         ></Button>
         {queueRunning() && (
           <View class="flex-row items-center gap-2">
-            <Badge tone="warning">{queueLabel() || "running"}</Badge>
+            <Badge tone="warning">{queueLabel() || t("status.running")}</Badge>
             {queueProgress() !== null && (
               <View class="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
                 <View

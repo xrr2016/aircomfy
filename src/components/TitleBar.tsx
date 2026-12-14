@@ -1,5 +1,6 @@
 import { Image, View } from "nsh";
 import type { Signal } from "nsh";
+import { t } from "nsh/i18n";
 import { Button as ButtonBase, TitleBar as TitleBarBase } from "nsh/base";
 import { colors } from "shadcn-nsh/theme";
 import { Button, Icon } from "../ui";
@@ -44,20 +45,20 @@ export function TitleBar(props: Props) {
 
           <View
             class="h-full justify-self-center flex-row items-center gap-1"
-            accessibilityLabel="Sections"
+            accessibilityLabel={t("title.sections")}
           >
-            {NAV.map((t) => (
+            {NAV.map((item) => (
               <Button
-                icon={t.icon}
+                icon={item.icon}
                 size="sm"
-                variant={props.openPanel() === t.id ? "secondary" : "ghost"}
+                variant={props.openPanel() === item.id ? "secondary" : "ghost"}
                 onPress={() =>
-                  props.openPanel.set(props.openPanel() === t.id ? null : t.id)
+                  props.openPanel.set(props.openPanel() === item.id ? null : item.id)
                 }
-                accessibilityLabel={t.label}
-                testID={`nav-${t.id}`}
+                accessibilityLabel={t(item.labelKey)}
+                testID={`nav-${item.id}`}
               >
-                {t.label}
+                {t(item.labelKey)}
               </Button>
             ))}
           </View>
@@ -68,7 +69,7 @@ export function TitleBar(props: Props) {
           >
             <ButtonBase
               onPress={() => props.showSettings.set(!props.showSettings())}
-              accessibilityLabel="Settings"
+              accessibilityLabel={t("title.settings")}
               testID="nav-settings"
               class={`size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-muted active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring ${
                 props.showSettings() ? "bg-muted" : ""

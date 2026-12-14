@@ -62,7 +62,7 @@ test("prompts can be created, edited, and deleted", async () => {
   expect(app.value("label:Prompt content")).toBe("A test prompt body");
   await app.press("id:prompt-save");
   await app.waitFor("A test prompt body");
-  expect(app.texts()).toContain("正向");
+  expect(app.texts()).toContain("Positive");
 
   // Copy puts the content on the clipboard and confirms.
   await app.press("label:Copy A test prompt body");
@@ -77,11 +77,11 @@ test("prompts can be created, edited, and deleted", async () => {
   // A prompt created as negative keeps its kind.
   await app.press("id:prompt-new");
   await app.waitFor("label:Prompt content");
-  await app.press("负向");
+  await app.press("Negative");
   await app.paste("label:Prompt content", { text: "Negative body" });
   await app.press("id:prompt-save");
   await app.waitFor("Negative body");
-  expect(app.texts()).toContain("负向");
+  expect(app.texts()).toContain("Negative");
 
   // Delete.
   await app.press("label:Delete Updated body");
@@ -226,6 +226,35 @@ test("canvas empty state picks and applies the ComfyUI directory", async () => {
   }
 });
 
+test("settings switches the launcher between English and Chinese", async () => {
+  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  try {
+    await app.waitFor("Workflows");
+    await app.press("id:nav-settings");
+    await app.waitFor("Language");
+    await app.press("简体中文");
+    await app.waitFor("工作流");
+    expect(app.texts()).toContain("设置");
+    await app.waitUntil(() => app.storage()["ui.language.v1"] === "zh-CN", { timeout: 5000 });
+    await app.press("English");
+    await app.waitFor("Workflows");
+    expect(app.texts()).toContain("Settings");
+  } finally {
+    // no fixtures to clean: the locale lives in this test's storage only
+  }
+});
+
+test("the saved language applies on the next launch", async () => {
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    width: 1280,
+    storage: { "ui.language.v1": "zh-CN" },
+  });
+  await app.waitFor("工作流");
+  expect(app.texts()).toContain("插件");
+  expect(app.texts()).toContain("模型");
+});
+
 test("proxy addresses are validated before reaching cmd.exe", () => {
   expect(normalizeProxyUrl("127.0.0.1:7890")).toBe("http://127.0.0.1:7890");
   expect(normalizeProxyUrl("http://127.0.0.1:7890/")).toBe("http://127.0.0.1:7890");
@@ -317,8 +346,8 @@ test("models scan lists groups", async () => {
     await app.press("Rescan");
     await app.wait(1500);
     const texts = app.texts().join(" ");
-    expect(texts).toContain("files");
-    expect(texts).not.toContain("models 目录不存在");
+    expect(texts).toContain("1 file");
+    expect(texts).not.toContain("The models folder doesn't exist");
     expect(app.shows("label:Open checkpoints folder")).toBe(true);
   } finally {
     await cleanTree(MODELS_DIR);
@@ -452,7 +481,7 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
   try {
     await app.press("id:nav-workflows");
     await app.waitFor("demo.json", { timeout: 10000 });
-    expect(app.texts()).toContain("1 workflows");
+    expect(app.texts()).toContain("1 workflow");
     expect(app.shows("text:Use")).toBe(true);
 
     // View opens the panel with the workflow's size and node count.
@@ -515,7 +544,7 @@ test("workflow page imports dropped JSON files", async () => {
       `file:///${WF_DROP_DIR.replace(/\\/g, "/")}/dropped.json`,
     ]);
     await app.waitFor("dropped.json", { timeout: 10000 });
-    expect(app.texts()).toContain("1 workflows");
+    expect(app.texts()).toContain("1 workflow");
     expect(await fs.readFile(`${WF_DROP_ROOT}\\dropped.json`, "utf8")).toBe(
       '{"nodes":[{"type":"KSampler"}]}',
     );
@@ -523,8 +552,8 @@ test("workflow page imports dropped JSON files", async () => {
     await app.dropFiles("text:dropped.json", [
       `file:///${WF_DROP_DIR.replace(/\\/g, "/")}/bad.txt`,
     ]);
-    await app.waitFor("1 个文件不是有效的 JSON", { timeout: 10000 });
-    expect(app.texts()).toContain("1 workflows");
+    await app.waitFor("1 file is not valid JSON", { timeout: 10000 });
+    expect(app.texts()).toContain("1 workflow");
   } finally {
     await cleanTree(WF_DROP_DIR);
   }
@@ -615,8 +644,8 @@ test("workflow page rejects dropped files on a Chinese path", async () => {
     await app.press("id:nav-workflows");
     await app.waitFor("No workflows", { timeout: 10000 });
     await app.dropFiles("text:No workflows", ["file:///D:/BaiduNetdiskDownload/第6节 wan2.2文生视频/Wan2.2文生视频.json"]);
-    await app.waitFor("请传入没有中文路径的工作流文件", { timeout: 10000 });
-    expect(app.texts()).toContain("请传入没有中文路径的工作流文件");
+    await app.waitFor("Choose workflow files without non-ASCII characters in their paths", { timeout: 10000 });
+    expect(app.texts()).toContain("Choose workflow files without non-ASCII characters in their paths");
   } finally {
     await cleanTree(DROP_CN_DIR);
   }

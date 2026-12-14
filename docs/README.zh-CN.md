@@ -110,6 +110,7 @@ git push origin v1.11.1
 | ----------------- | ------------------------------------------------------------------------------------------ |
 | ComfyUI 目录      | 便携版 ComfyUI 文件夹路径，会校验其中的 `python_embeded\python.exe` 与 `ComfyUI\main.py`。重置会清除已保存的路径。 |
 | 端口              | ComfyUI 监听的端口（绑定 `127.0.0.1`）。                                                   |
+| 语言              | 在中文和英文之间切换启动器界面，选择会在下次启动时保留。                                   |
 | 网络代理          | 可选的 `http://host:port` 代理，在下次启动与节点安装时生效。                               |
 | Hugging Face 镜像 | 启动时将 `HF_ENDPOINT` 设为 `hf-mirror.com`，用于 Hugging Face 不可达的场景。              |
 | 应用更新          | 检查 GitHub Releases 的新版本并安装。                                                      |
