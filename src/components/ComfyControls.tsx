@@ -26,7 +26,7 @@ export function ComfyControls(props: Props) {
       <Button
         icon="sync"
         size="mini"
-        variant="secondary"
+        variant="bar"
         onPress={restart}
         disabled={!canRestart()}
       >
@@ -35,7 +35,7 @@ export function ComfyControls(props: Props) {
       <Button
         icon="sync"
         size="mini"
-        variant="secondary"
+        variant="bar"
         onPress={props.onRefresh}
         disabled={props.refreshDisabled}
       >

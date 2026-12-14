@@ -19,7 +19,7 @@ export function StatusBar(props: Props) {
         <Button
           icon="terminal"
           size="mini"
-          variant={props.showLog() ? "secondary" : "ghost"}
+          variant="bar"
           onPress={() => props.showLog.set(!props.showLog())}
           selected={props.showLog()}
           accessibilityLabel={props.showLog() ? t("log.hide") : t("log.show")}

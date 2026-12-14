@@ -51,7 +51,8 @@ export function TitleBar(props: Props) {
               <Button
                 icon={item.icon}
                 size="sm"
-                variant={props.openPanel() === item.id ? "secondary" : "ghost"}
+                textSize="xs"
+                variant="bar"
                 onPress={() =>
                   props.openPanel.set(props.openPanel() === item.id ? null : item.id)
                 }
@@ -73,8 +74,8 @@ export function TitleBar(props: Props) {
               selected={props.showSettings()}
               accessibilityLabel={t("title.settings")}
               testID="nav-settings"
-              class={`size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-muted active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring ${
-                props.showSettings() ? "bg-muted" : ""
+              class={`size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-foreground/10 active:bg-foreground/15 focus-visible:ring-2 focus-visible:ring-ring ${
+                props.showSettings() ? "bg-foreground/10" : ""
               }`}
             >
               <Icon name="settings" size={16} tint={colors.mutedForeground} />

@@ -5,7 +5,7 @@ import { Text } from "nsh";
 import { Icon } from "./icons";
 import type { IconName } from "./icons";
 
-type Variant = "primary" | "secondary" | "ghost" | "outline" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "outline" | "danger" | "bar";
 type Size = "sm" | "md" | "mini";
 
 const VARIANT_CLASSES: Record<Variant, { root: string; label: string; tint: () => string }> = {
@@ -21,6 +21,11 @@ const VARIANT_CLASSES: Record<Variant, { root: string; label: string; tint: () =
   },
   ghost: {
     root: "bg-transparent hover:bg-muted active:bg-muted/70",
+    label: "text-foreground",
+    tint: () => colors.foreground,
+  },
+  bar: {
+    root: "bg-transparent hover:bg-foreground/10 active:bg-foreground/15 selected:bg-foreground/10",
     label: "text-foreground",
     tint: () => colors.foreground,
   },
@@ -45,6 +50,7 @@ const SIZE_CLASSES: Record<Size, string> = {
 export function Button(props: {
   variant?: Variant;
   size?: Size;
+  textSize?: "xs" | "sm";
   icon?: IconName;
   onPress?: () => void;
   disabled?: boolean;
@@ -72,7 +78,7 @@ export function Button(props: {
         />
       )}
       {props.children && (
-        <Text class={`${props.size === "mini" ? "text-xs" : "text-sm"} font-medium ${v.label}`}>{props.children}</Text>
+        <Text class={`${props.textSize === "xs" || props.size === "mini" ? "text-xs" : "text-sm"} font-medium ${v.label}`}>{props.children}</Text>
       )}
     </ButtonBase>
   );

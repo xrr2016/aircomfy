@@ -46,7 +46,7 @@ export function UpdateBar() {
           <Button
             icon="sync"
             size="mini"
-            variant="secondary"
+            variant="bar"
             onPress={() => void downloadUpdate(state)}
             testID="update-retry"
           >
@@ -58,7 +58,7 @@ export function UpdateBar() {
         <Button
           icon="sync"
           size="mini"
-          variant="secondary"
+          variant="bar"
           onPress={() => void checkUpdate(state)}
           testID="update-recheck"
         >
@@ -78,7 +78,7 @@ export function UpdateBar() {
               <Button
                 icon="download"
                 size="sm"
-                variant="secondary"
+                variant="bar"
                 onPress={() => void downloadUpdate(state)}
                 testID="update-download"
               >
@@ -88,7 +88,7 @@ export function UpdateBar() {
               <Button
                 icon="external-link"
                 size="sm"
-                variant="secondary"
+                variant="bar"
                 onPress={() => void openUrl(update()?.url ?? "")}
                 testID="update-open-page"
               >

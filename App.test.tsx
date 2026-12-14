@@ -90,6 +90,18 @@ test("prompts can be created, edited, and deleted", async () => {
   await app.waitUntil(() => !app.texts().includes("Updated body"), { timeout: 10000 });
 });
 
+test("title bar and status bar buttons show a hover background", async () => {
+  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  await app.waitFor("Workflows");
+  for (const id of ["id:nav-workflows", "id:nav-settings", "id:toggle-log"]) {
+    const before = app.viewStyle(id)?.backgroundColor;
+    await app.hover(id);
+    const after = app.viewStyle(id)?.backgroundColor;
+    expect(after).not.toBe(before);
+    expect(after).toBeTruthy();
+  }
+});
+
 test("the app checks for updates on launch and offers the install at the bottom", async () => {
   const checks: number[] = [];
   const downloads: number[] = [];
