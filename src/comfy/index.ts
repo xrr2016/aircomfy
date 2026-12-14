@@ -1,5 +1,5 @@
 export { status, lines, webSrc, queueRunning, queueProgress, queueLabel, comfyDir, port, hfMirror, proxyEnabled, proxyUrl, start, stop, restart, canStart, canStop, canRestart, log, onLog, serverUrl, applySettings, DEFAULT_PORT } from "./process";
-export { chooseComfyDir, dirCheck, dirInput, portInput, proxyInput, normalizeProxyUrl, loadSettings, saveSettings, saveHfMirror, saveProxyAddress, saveProxyEnabled, checkDir, openDir } from "../features/settings";
+export { chooseComfyDir, dirCheck, dirInput, portInput, proxyInput, normalizeProxyUrl, loadSettings, saveSettings, resetComfyDir, saveHfMirror, saveProxyAddress, saveProxyEnabled, checkDir, openDir, pickFolder } from "../features/settings";
 export type { DirCheck } from "../features/settings";
 export { models, scanning, scanError, scanModels, modelsRoot, importDroppedModels, routeModelDir, MODEL_EXT, deleteModelFiles } from "./models";
 export type { ModelGroup, ModelDrop, ModelImportResult, ModelFileInfo } from "./models";
@@ -22,6 +22,8 @@ export type { WorkflowFile, WorkflowDetail, WorkflowDrop, UseWorkflowResult } fr
 export { outputs, outputsScanning, outputsError, outputsRoot, scanOutputs, deleteOutput, IMAGE_EXT } from "./outputs";
 export type { OutputFile } from "./outputs";
 export { setWebView } from "./webview";
+export { gpuInfo, gpuDetecting, detectGpu, installComfyUI, installState, installError, PACKAGE_LABELS, PACKAGE_URLS, pickVariant } from "./install";
+export type { GpuInfo, PackageVariant, InstallStage } from "./install";
 export {
   deleteNode,
   importNodeZip,

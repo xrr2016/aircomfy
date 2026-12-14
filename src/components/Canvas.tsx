@@ -34,7 +34,7 @@ const ROUTE_EXTERNAL = `(function () {
   }, true);
 })();`;
 
-export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
+export function Canvas(props: { onRef: (web: WebViewRef | null) => void; onInstall: () => void }) {
   const dirInvalid = signal(false);
   const blank = () => webSrc() === "about:blank";
   const booting = () =>
@@ -57,8 +57,9 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
           <View class="flex-1 items-center justify-center gap-4 px-8">
             <Button
               icon="power"
-              variant={canStart() ? "primary" : "secondary"}
+              variant="primary"
               onPress={start}
+              class="w-32"
               disabled={!canStart()}
             >
               Start
@@ -73,13 +74,23 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
               </Text>
             )}
             {!comfyDir() && (
-              <Button
-                icon="folder-open"
-                variant="primary"
-                onPress={() => void pickComfyDir()}
-              >
-                Choose ComfyUI folder
-              </Button>
+              <View class="flex-row items-center gap-2">
+                <Button
+                  icon="download"
+                  variant="secondary"
+                  onPress={props.onInstall}
+                  testID="download-comfyui"
+                >
+                  Download
+                </Button>
+                <Button
+                  icon="folder-open"
+                  variant="secondary"
+                  onPress={() => void pickComfyDir()}
+                >
+                  Choose
+                </Button>
+              </View>
             )}
             {!comfyDir() && dirInvalid() && (
               <Text class="text-xs text-destructive">

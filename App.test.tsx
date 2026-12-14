@@ -17,6 +17,7 @@ const PROXY_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_proxy_test
 const DROP_CN_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_drop_cn_test__";
 const DROP_CN_ROOT = `${DROP_CN_DIR}\\ComfyUI\\user\\default\\workflows`;
 const SETTINGS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_settings_test__";
+const RESET_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_reset_test__";
 const CANVAS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_canvas_dir_test__";
 const MODELS_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_models_test__";
 const MODELS_CHECKPOINTS = `${MODELS_DIR}\\ComfyUI\\models\\checkpoints`;
@@ -164,6 +165,37 @@ test("settings chooses the ComfyUI directory", async () => {
     expect(folderPickerCalls[0]?.join(" ") ?? "").toContain("FolderBrowserDialog");
   } finally {
     await cleanTree(SETTINGS_DIR);
+  }
+});
+
+test("settings resets the ComfyUI directory without touching the port", async () => {
+  await fs.mkdir(`${RESET_DIR}\\python_embeded`, { recursive: true });
+  await fs.writeFile(`${RESET_DIR}\\python_embeded\\python.exe`, "");
+  await fs.mkdir(`${RESET_DIR}\\ComfyUI`, { recursive: true });
+  await fs.writeFile(`${RESET_DIR}\\ComfyUI\\main.py`, "");
+  const app = await open("./App.tsx", {
+    platform: "windows",
+    width: 1280,
+    storage: { "settings.v1": JSON.stringify({ comfyDir: RESET_DIR, port: 8199 }) },
+  });
+  try {
+    await app.waitFor("Start");
+    await app.press("id:nav-settings");
+    await app.waitUntil(() => app.value("label:ComfyUI install path") === RESET_DIR, { timeout: 5000 });
+    await app.press("Check");
+    await app.waitFor("valid ComfyUI directory");
+    expect(app.enabled("id:settings-reset-dir")).toBe(true);
+    await app.press("id:settings-reset-dir");
+    await app.waitUntil(() => app.value("label:ComfyUI install path") === "", { timeout: 5000 });
+    await app.waitFor("not checked");
+    expect(app.enabled("id:settings-reset-dir")).toBe(false);
+    const saved = JSON.parse(app.storage()["settings.v1"] ?? "{}");
+    expect(saved.comfyDir).toBeUndefined();
+    expect(saved.port).toBe(8199);
+    await app.back();
+    await app.waitFor("Choose the ComfyUI folder to get started");
+  } finally {
+    await cleanTree(RESET_DIR);
   }
 });
 

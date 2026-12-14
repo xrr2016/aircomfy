@@ -14,6 +14,7 @@ import {
   portInput,
   proxyEnabled,
   proxyInput,
+  resetComfyDir,
   saveHfMirror,
   saveProxyAddress,
   saveProxyEnabled,
@@ -70,6 +71,15 @@ export function Settings() {
               </Button>
               <Button icon="folder-open" variant="secondary" onPress={() => void openDir()} disabled={!dirInput().trim()}>
                 Open folder
+              </Button>
+              <Button
+                icon="reset"
+                variant="secondary"
+                onPress={() => void resetComfyDir()}
+                disabled={!dirInput().trim()}
+                testID="settings-reset-dir"
+              >
+                Reset
               </Button>
               <Button icon="save" variant="primary" onPress={() => void saveSettings()} disabled={dirCheck() !== "ok"}>
                 Save

@@ -108,7 +108,7 @@ git push origin v1.11.1
 
 | Setting             | Description                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| ComfyUI directory   | Path to the portable ComfyUI folder. Validated for `python_embeded\python.exe` and `ComfyUI\main.py`. |
+| ComfyUI directory   | Path to the portable ComfyUI folder. Validated for `python_embeded\python.exe` and `ComfyUI\main.py`. Reset clears the saved path. |
 | Port                | The port ComfyUI listens on (bound to `127.0.0.1`).                                                   |
 | Network proxy       | Optional `http://host:port` proxy, applied on the next start and on node installs.                    |
 | Hugging Face mirror | Sets `HF_ENDPOINT` to `hf-mirror.com` on start, for when Hugging Face is unreachable.                 |

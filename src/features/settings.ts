@@ -69,22 +69,27 @@ export async function loadSettings() {
   }
 }
 
-export async function chooseComfyDir(): Promise<boolean> {
+/** Opens the folder picker and returns the chosen path, or null. */
+export async function pickFolder(): Promise<string | null> {
   let result: CommandOutput;
   try {
     result = await run("powershell.exe", ["-NoProfile", "-STA", "-Command", FOLDER_PICKER], {
       timeoutMs: 300000,
     });
   } catch {
-    dirCheck.set("unavailable");
-    return false;
+    return null;
   }
   const chosen = result.stdout
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
     .pop() ?? "";
-  if (result.code !== 0 || !chosen) return false;
+  return result.code === 0 && chosen ? chosen : null;
+}
+
+export async function chooseComfyDir(): Promise<boolean> {
+  const chosen = await pickFolder();
+  if (!chosen) return false;
   dirInput.set(chosen);
   dirCheck.set("unchecked");
   await checkDir(chosen);
@@ -100,6 +105,23 @@ export async function saveSettings() {
     JSON.stringify({ comfyDir: dir, port: Number.isFinite(p) ? p : DEFAULT_PORT }),
   );
   applySettings(dir, Number.isFinite(p) ? p : DEFAULT_PORT);
+}
+
+/** Clears the ComfyUI directory from the draft and saved settings; the port stays. */
+export async function resetComfyDir() {
+  dirInput.set("");
+  dirCheck.set("unchecked");
+  let saved: { comfyDir?: string; port?: number } = {};
+  const raw = await Storage.getItem(KEY);
+  if (raw) {
+    try {
+      saved = JSON.parse(raw) as { comfyDir?: string; port?: number };
+    } catch {}
+  }
+  delete saved.comfyDir;
+  if (Object.keys(saved).length > 0) await Storage.setItem(KEY, JSON.stringify(saved));
+  else await Storage.removeItem(KEY);
+  applySettings("", typeof saved.port === "number" ? saved.port : port());
 }
 
 /** Toggles the Hugging Face mirror and persists it at once. */

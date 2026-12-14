@@ -121,6 +121,11 @@ const X: IconNode = [
   ["path", { d: "m6 6 12 12" }],
 ];
 
+const Reset: IconNode = [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }],
+  ["path", { d: "M3 3v5h5" }],
+];
+
 /** Every glyph the launcher draws, by the name the app knows it by. */
 export const icons = {
   power: Power,
@@ -141,6 +146,7 @@ export const icons = {
   "circle-check": CircleCheck,
   "external-link": ExternalLink,
   x: X,
+  reset: Reset,
 } as const;
 
 /** The name of an icon the launcher draws. */
