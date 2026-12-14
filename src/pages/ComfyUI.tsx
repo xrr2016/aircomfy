@@ -74,11 +74,11 @@ export function ComfyUI() {
             animation="fade"
             accessibilityLabel={t(item.labelKey)}
             backdropClass="bg-black/40"
-            class="m-auto w-250 max-w-[92%] max-h-[88%] flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-2xl"
+            class="m-auto w-250 max-w-[92%] max-h-[88%] flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card px-5 pt-2 pb-5 shadow-2xl"
             style={{ height: "80%" }}
           >
             {openPanel() === item.id && (
-              <View class="flex-row items-center gap-2 border-b border-border pb-3">
+              <View class="flex-row items-center gap-2">
                 <Icon name={item.icon} size={16} />
                 <Text class="text-base font-semibold text-foreground">
                   {t(item.labelKey)}
