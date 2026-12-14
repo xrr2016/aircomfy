@@ -35,7 +35,7 @@
 - **One-click server control** — start, stop and restart the ComfyUI server from the window or the system tray, with live status and a built-in log panel.
 - **Embedded workspace** — the ComfyUI UI runs in an in-app web view, with external links opening in your default browser.
 - **Model browser & download** — search and pull weights from Hugging Face, `hf-mirror.com`, ModelScope and Gitcode, straight into your ComfyUI folders.
-- **Node manager** — install custom nodes from a GitHub repo (with branch), a `.zip`, or a local folder; enable and disable them on demand.
+- **Plugin manager** — install custom nodes from a GitHub repo (with branch), a `.zip`, or a local folder; enable and disable them on demand.
 - **Workflow library** — scan, import, preview and delete your saved workflows.
 - **Prompt library** — create, edit, delete and one-click copy reusable prompts.
 - **Network-friendly** — optional HTTP proxy and a Hugging Face mirror toggle (`HF_ENDPOINT`) for when the original host is unreachable.

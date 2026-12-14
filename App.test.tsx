@@ -41,11 +41,11 @@ test("app opens with the sections", async () => {
   await app.waitFor("Start");
   expect(app.shows("id:nav-workflows")).toBe(true);
   expect(app.texts()).toContain("Workflows");
-  expect(app.texts()).toContain("Nodes");
+  expect(app.texts()).toContain("Plugins");
   expect(app.texts()).toContain("Models");
   expect(app.shows("id:nav-settings")).toBe(true);
   expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
-  expect(app.texts()).toContain("Choose ComfyUI folder");
+  expect(app.texts()).toContain("Choose");
   expect(app.texts()).not.toContain("D:\\Programs\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes");
 });
 
@@ -217,10 +217,10 @@ test("canvas empty state picks and applies the ComfyUI directory", async () => {
     },
   });
   try {
-    await app.waitFor("Choose ComfyUI folder");
-    await app.press("Choose ComfyUI folder");
+    await app.waitFor("Choose");
+    await app.press("Choose");
     await app.waitFor(CANVAS_DIR);
-    expect(app.texts()).not.toContain("Choose ComfyUI folder");
+    expect(app.texts()).not.toContain("Choose");
   } finally {
     await cleanTree(CANVAS_DIR);
   }
@@ -276,7 +276,7 @@ test("proxy variables reach node installs", async () => {
     },
   });
   try {
-    await app.press("id:nav-nodes");
+    await app.press("id:nav-plugins");
     await app.type("label:GitHub repository", "owner/repo");
     await app.press("Install");
     await app.waitUntil(() => calls.length > 0, { timeout: 10000 });
@@ -348,7 +348,7 @@ test("model search lists HF results and opens or downloads a weight", async () =
   await app.waitFor("numz/SeedVR2_comfyUI");
   expect(app.texts().join(" ")).toContain("12.3k downloads");
   await app.press("Open");
-  await app.press("Download");
+  await app.press("label:Models >> Download");
   await app.waitUntil(() => app.openedUrls().length >= 2, { timeout: 10000 });
   expect(app.openedUrls()).toContain("https://huggingface.co/numz/SeedVR2_comfyUI");
   expect(app.openedUrls()).toContain(
@@ -391,7 +391,7 @@ test("model search switches to ModelScope and submits with Return", async () => 
   await app.waitFor("Comfy-Org/SeedVR2");
   expect(app.texts().join(" ")).toContain("6.3 GB");
   await app.press("Open");
-  await app.press("Download");
+  await app.press("label:Models >> Download");
   await app.waitUntil(() => app.openedUrls().length >= 2, { timeout: 10000 });
   expect(app.openedUrls()).toContain("https://www.modelscope.cn/models/Comfy-Org/SeedVR2");
   expect(app.openedUrls()).toContain(
@@ -416,7 +416,7 @@ test("model search reports a repository without a weight file and clears", async
   await app.type("label:Model name", "readme-only");
   await app.press("Search");
   await app.waitFor("org/readme-only");
-  await app.press("Download");
+  await app.press("label:Models >> Download");
   await app.waitFor("No weight file in this repository. Open its page instead.");
   await app.press("Clear");
   await app.waitFor("Rescan");
@@ -622,7 +622,7 @@ test("workflow page rejects dropped files on a Chinese path", async () => {
   }
 });
 
-test("node page installs and deletes nodes while ComfyUI is off", async () => {
+test("plugin page installs and deletes plugins while ComfyUI is off", async () => {
   await fs.mkdir(`${PLUGIN_DIR}\\python_embeded`, { recursive: true });
   await fs.writeFile(`${PLUGIN_DIR}\\python_embeded\\python.exe`, "");
   await fs.mkdir(`${PLUGIN_ROOT}\\demo-plugin`, { recursive: true });
@@ -658,9 +658,9 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     },
   });
   try {
-    await app.press("id:nav-nodes");
+    await app.press("id:nav-plugins");
     await app.waitFor("demo-plugin", { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("1 node");
+    expect(app.texts().join(" ")).toContain("1 plugin");
     expect(app.shows("text:Update all")).toBe(true);
     expect(app.shows("text:Check")).toBe(true);
 
@@ -668,7 +668,7 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     await app.type("label:GitHub repository", "https://github.com/owner/new-plugin/tree/main");
     await app.submit("label:GitHub repository");
     await app.waitFor("new-plugin", { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("2 nodes");
+    expect(app.texts().join(" ")).toContain("2 plugins");
 
     // A picked ZIP follows the same offline install path.
     app.onPick(() => [
@@ -680,7 +680,7 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     ]);
     await app.press("Import ZIP");
     await app.waitFor("zip-plugin", { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("3 nodes");
+    expect(app.texts().join(" ")).toContain("3 plugins");
     expect(
       app.picks().some(
         (pick) => pick.kind === "files" && pick.filters.some((filter) => filter.extensions.includes("zip")),
@@ -701,7 +701,7 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     await app.press("Import ZIP");
     await app.waitFor("big-plugin", { timeout: 20000 });
     expect(copyCalls.length).toBe(1);
-    expect(app.texts().join(" ")).toContain("4 nodes");
+    expect(app.texts().join(" ")).toContain("4 plugins");
 
     // Cancelling keeps the node; confirming removes it.
     await app.press("id:delete-demo-plugin");
@@ -710,13 +710,13 @@ test("node page installs and deletes nodes while ComfyUI is off", async () => {
     await app.press("id:delete-demo-plugin");
     await app.press("id:confirm-delete");
     await app.waitUntil(() => !app.texts().includes("demo-plugin"), { timeout: 10000 });
-    expect(app.texts().join(" ")).toContain("3 nodes");
+    expect(app.texts().join(" ")).toContain("3 plugins");
   } finally {
     await cleanTree(PLUGIN_DIR);
   }
 });
 
-test("node page rejects a non-GitHub source", async () => {
+test("plugin page rejects a non-GitHub source", async () => {
   const app = await open("./App.tsx", {
     platform: "windows",
     width: 1280,
@@ -729,7 +729,7 @@ test("node page rejects a non-GitHub source", async () => {
       },
     },
   });
-  await app.press("id:nav-nodes");
+  await app.press("id:nav-plugins");
   await app.type("label:GitHub repository", "https://example.com/owner/repo");
   await app.press("Install");
   await app.waitFor("Enter owner/repo or a GitHub URL.");

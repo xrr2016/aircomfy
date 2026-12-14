@@ -11,7 +11,7 @@ import { Canvas } from "../components/Canvas";
 import { LogView } from "../components/LogView";
 import { Models } from "../components/Models";
 import { StatusBar } from "../components/StatusBar";
-import { Nodes } from "../components/Nodes";
+import { Plugins } from "../components/Plugins";
 import { Prompts } from "../components/Prompts";
 import { Settings } from "../components/Settings";
 import { Workflows } from "../components/Workflows";
@@ -99,8 +99,8 @@ export function ComfyUI() {
                 onClose={() => openPanel.set(null)}
               />
             )}
-            {openPanel() === t.id && t.id === "nodes" && (
-              <Nodes active={() => openPanel() === "nodes"} />
+            {openPanel() === t.id && t.id === "plugins" && (
+              <Plugins active={() => openPanel() === "plugins"} />
             )}
             {openPanel() === t.id && t.id === "models" && <Models />}
             {openPanel() === t.id && t.id === "prompts" && <Prompts />}

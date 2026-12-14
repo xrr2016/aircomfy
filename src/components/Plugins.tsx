@@ -20,7 +20,7 @@ import {
 } from "../comfy";
 import type { Node, NodeSource, NodeUpdateResult } from "../comfy";
 
-export function Nodes(props: { active: () => boolean }) {
+export function Plugins(props: { active: () => boolean }) {
   const repo = signal("");
   const checks = signal<Record<string, NodeUpdateResult>>({});
   const checking = signal<string | null>(null);
@@ -168,7 +168,7 @@ export function Nodes(props: { active: () => boolean }) {
         </View>
         <View class="flex-row items-center gap-2">
           <Text class="shrink-0 text-xs text-muted-foreground">
-            {`${nodes().length} ${nodes().length === 1 ? "node" : "nodes"}`}
+            {`${nodes().length} ${nodes().length === 1 ? "plugin" : "plugins"}`}
           </Text>
           <Button
             icon="sync"
@@ -210,9 +210,9 @@ export function Nodes(props: { active: () => boolean }) {
       ) : null}
       {summary() ? <Text class="px-1 text-xs text-muted-foreground">{summary()}</Text> : null}
       {nodeWorking() && <Spinner label={nodeWorkLabel()} />}
-      {!nodeWorking() && nodesScanning() && <Spinner label="Scanning nodes…" />}
+      {!nodeWorking() && nodesScanning() && <Spinner label="Scanning plugins…" />}
       {!nodeWorking() && !nodesScanning() && nodes().length === 0 && !nodeError() && (
-        <Empty icon="plug" title="No nodes" />
+        <Empty icon="plug" title="No plugins" />
       )}
       <List
         ref={(r) => (listRef = r)}
@@ -222,7 +222,7 @@ export function Nodes(props: { active: () => boolean }) {
         estimatedItemSize={64}
         contentClass="gap-3"
         children={(node) => (
-          <NodeRow
+          <PluginRow
             node={node}
             state={() => checks()[node().name]}
             checking={() => checking() === node().name}
@@ -237,7 +237,7 @@ export function Nodes(props: { active: () => boolean }) {
       {pending() !== null && (
       <ConfirmOverlay
         title={`Delete ${pending() ?? ""}?`}
-        description="Removes the node folder from custom_nodes. Python dependencies stay installed."
+        description="Removes the plugin folder from custom_nodes. Python dependencies stay installed."
         busy={nodeWorking()}
         onConfirm={() => {
           const name = pending();
@@ -267,7 +267,7 @@ function statusLabel(result: NodeUpdateResult | undefined): string | null {
   return `Error: ${result.message ?? "Update check failed"}`;
 }
 
-function NodeRow(props: {
+function PluginRow(props: {
   node: () => Node;
   state: () => NodeUpdateResult | undefined;
   checking: () => boolean;
