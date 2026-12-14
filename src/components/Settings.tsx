@@ -1,7 +1,8 @@
 import { Scroll, Text, View } from "nsh";
-import { Switch } from "nsh/base";
+import { Button as ButtonBase, Switch } from "nsh/base";
 import { Badge, Button, Card, CardTitle, Field, TextInput } from "../ui";
 import { chooseTheme, THEME_OPTIONS, themeId } from "../features/theme";
+import type { ThemeOption } from "../features/theme";
 import {
   checkDir,
   chooseComfyDir,
@@ -93,15 +94,7 @@ export function Settings() {
           <View class="gap-2">
             <View class="flex-row flex-wrap gap-2">
               {THEME_OPTIONS.map((option) => (
-                <Button
-                  size="sm"
-                  variant={themeId() === option.id ? "primary" : "secondary"}
-                  accessibilityLabel={`Theme ${option.label}`}
-                  testID={`theme-${option.id}`}
-                  onPress={() => chooseTheme(option.id)}
-                >
-                  {option.label}
-                </Button>
+                <ThemePill option={option} />
               ))}
             </View>
             <Text class="text-xs text-muted-foreground">Switches the look while the app runs.</Text>
@@ -153,5 +146,27 @@ export function Settings() {
         </Card>
       </View>
     </Scroll>
+  );
+}
+
+/** A theme option: its look follows `themeId` reactively, so switching the
+ *  active pill updates in place (ui `Button` reads its variant only once). */
+function ThemePill(props: { option: ThemeOption }) {
+  const active = () => themeId() === props.option.id;
+  return (
+    <ButtonBase
+      onPress={() => chooseTheme(props.option.id)}
+      accessibilityLabel={`Theme ${props.option.label}`}
+      testID={`theme-${props.option.id}`}
+      class={`h-7 flex-row items-center justify-center rounded-(--radius) px-2.5 transition-colors ${
+        active() ? "bg-primary" : "bg-secondary hover:bg-secondary/80 active:bg-secondary/70"
+      }`}
+    >
+      <Text
+        class={`text-sm font-medium ${active() ? "text-primary-foreground" : "text-secondary-foreground"}`}
+      >
+        {props.option.label}
+      </Text>
+    </ButtonBase>
   );
 }

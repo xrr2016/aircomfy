@@ -24,9 +24,10 @@ export function ComfyUI() {
   const blank = () => webSrc() === "about:blank";
 
   return (
-    <View class="flex-1 flex-col bg-muted">
+    <View class="flex-1 flex-col">
       <TitleBar openPanel={openPanel} showSettings={showSettings} />
 
+      <View class="flex-1 flex-col bg-muted">
       <Canvas
         onRef={(r) => {
           web = r;
@@ -61,13 +62,6 @@ export function ComfyUI() {
         <View class="flex-row items-center gap-2">
           <Icon name="settings" size={16} />
           <Text class="text-base font-semibold text-foreground">Settings</Text>
-          <View class="flex-1" />
-          <IconButton
-            icon="x"
-            label="Close settings"
-            onPress={() => showSettings.set(false)}
-            testID="sheet-settings-close"
-          />
         </View>
         <Settings />
       </Sheet>
@@ -110,6 +104,7 @@ export function ComfyUI() {
           {openPanel() === t.id && t.id === "outputs" && <Outputs />}
         </Dialog>
       ))}
+      </View>
     </View>
   );
 }

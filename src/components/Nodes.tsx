@@ -1,4 +1,5 @@
 import { effect, List, signal, Text, View } from "nsh";
+import type { ListRef } from "nsh";
 import { Button, ConfirmOverlay, Empty, Icon, Spinner, TextInput } from "../ui";
 import {
   checkNodeUpdate,
@@ -27,6 +28,23 @@ export function Nodes(props: { active: () => boolean }) {
   const summary = signal("");
   const pending = signal<string | null>(null);
   const setPending = (name: string | null) => pending.set(name);
+  const highlight = signal<string | null>(null);
+  let listRef: ListRef | null = null;
+  let highlightTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // "A node named X already exists." — scroll that row into view and flash its
+  // border green so the user sees the duplicate instead of hunting for it.
+  effect(() => {
+    const match = /A node named (.+?) already exists\./.exec(nodeError());
+    if (!match) return;
+    const name = match[1].toLowerCase();
+    const index = nodes().findIndex((node) => node.name.toLowerCase() === name);
+    if (index < 0) return;
+    listRef?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+    highlight.set(nodes()[index].name);
+    if (highlightTimer) clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(() => highlight.set(null), 4000);
+  });
   effect(() => {
     if (props.active()) void scanNodes();
   });
@@ -197,6 +215,7 @@ export function Nodes(props: { active: () => boolean }) {
         <Empty icon="plug" title="No nodes" />
       )}
       <List
+        ref={(r) => (listRef = r)}
         class="flex-1"
         each={nodes()}
         keyExtractor={(node) => node.name}
@@ -207,6 +226,7 @@ export function Nodes(props: { active: () => boolean }) {
             node={node}
             state={() => checks()[node().name]}
             checking={() => checking() === node().name}
+            highlighted={() => highlight() === node().name}
             busy={busy}
             onCheck={(item) => void checkOne(item.name)}
             onUpdate={(item) => void updateOne(item.name)}
@@ -251,6 +271,7 @@ function NodeRow(props: {
   node: () => Node;
   state: () => NodeUpdateResult | undefined;
   checking: () => boolean;
+  highlighted: () => boolean;
   busy: () => boolean;
   onCheck: (node: Node) => void;
   onUpdate: (node: Node) => void;
@@ -258,7 +279,9 @@ function NodeRow(props: {
 }) {
   const status = () => statusLabel(props.state());
   return (
-    <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
+    <View
+      class={`flex-row items-center gap-3 rounded-xl border p-3 transition-colors ${props.highlighted() ? "border-success bg-success/5" : "border-border bg-card"}`}
+    >
       <Icon name="plug" size={18} />
       <View class="flex-1 gap-0.5">
         <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>

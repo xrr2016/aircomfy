@@ -35,48 +35,50 @@ type Props = {
  *  clear of the system window controls by the base TitleBar's padding. */
 export function TitleBar(props: Props) {
   return (
-    <TitleBarBase class="select-none px-3" style={{ height: 32 }}>
-      <View class="grid w-full grid-cols-3 items-center" style={{ height: 32 }}>
-        <View class="h-full flex-row items-center">
-          <Logo />
-        </View>
+    <View class="w-full">
+      <TitleBarBase class="select-none px-3" style={{ height: 32 }}>
+        <View class="grid w-full grid-cols-3 items-center" style={{ height: 32 }}>
+          <View class="h-full flex-row items-center">
+            <Logo />
+          </View>
 
-        <View
-          class="h-full justify-self-center flex-row items-center gap-1"
-          accessibilityLabel="Sections"
-        >
-          {NAV.map((t) => (
-            <Button
-              icon={t.icon}
-              size="sm"
-              variant={props.openPanel() === t.id ? "secondary" : "ghost"}
-              onPress={() =>
-                props.openPanel.set(props.openPanel() === t.id ? null : t.id)
-              }
-              accessibilityLabel={t.label}
-              testID={`nav-${t.id}`}
-            >
-              {t.label}
-            </Button>
-          ))}
-        </View>
-
-        <View
-          class="h-full justify-self-end flex-row items-center"
-          style={{ paddingRight: 150 }}
-        >
-          <ButtonBase
-            onPress={() => props.showSettings.set(!props.showSettings())}
-            accessibilityLabel="Settings"
-            testID="nav-settings"
-            class={`size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-muted active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring ${
-              props.showSettings() ? "bg-muted" : ""
-            }`}
+          <View
+            class="h-full justify-self-center flex-row items-center gap-1"
+            accessibilityLabel="Sections"
           >
-            <Icon name="settings" size={16} tint={colors.mutedForeground} />
-          </ButtonBase>
+            {NAV.map((t) => (
+              <Button
+                icon={t.icon}
+                size="sm"
+                variant={props.openPanel() === t.id ? "secondary" : "ghost"}
+                onPress={() =>
+                  props.openPanel.set(props.openPanel() === t.id ? null : t.id)
+                }
+                accessibilityLabel={t.label}
+                testID={`nav-${t.id}`}
+              >
+                {t.label}
+              </Button>
+            ))}
+          </View>
+
+          <View
+            class="h-full justify-self-end flex-row items-center"
+            style={{ paddingRight: 150 }}
+          >
+            <ButtonBase
+              onPress={() => props.showSettings.set(!props.showSettings())}
+              accessibilityLabel="Settings"
+              testID="nav-settings"
+              class={`size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-muted active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring ${
+                props.showSettings() ? "bg-muted" : ""
+              }`}
+            >
+              <Icon name="settings" size={16} tint={colors.mutedForeground} />
+            </ButtonBase>
+          </View>
         </View>
-      </View>
-    </TitleBarBase>
+      </TitleBarBase>
+    </View>
   );
 }

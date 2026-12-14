@@ -54,18 +54,15 @@ export function UpdateBar() {
         </View>
       )}
       {state.error() && (
-        <View class="flex-row items-center gap-2">
-          <Text class="text-xs text-destructive">Check failed</Text>
-          <Button
-            icon="sync"
-            size="mini"
-            variant="secondary"
-            onPress={() => void checkUpdate(state)}
-            testID="update-recheck"
-          >
-            Retry
-          </Button>
-        </View>
+        <Button
+          icon="sync"
+          size="mini"
+          variant="secondary"
+          onPress={() => void checkUpdate(state)}
+          testID="update-recheck"
+        >
+          Retry
+        </Button>
       )}
       {!state.downloading() &&
         !state.downloaded() &&

@@ -402,7 +402,7 @@ test("header navigation opens panels over the canvas", async () => {
   await app.waitUntil(() => !app.texts().includes("Rescan"), { timeout: 5000 });
   await app.press("id:nav-settings");
   await app.waitUntil(() => app.texts().includes("not checked"), { timeout: 5000 });
-  await app.press("id:sheet-settings-close");
+  await app.back();
   await app.waitUntil(() => !app.texts().includes("not checked"), { timeout: 5000 });
   // Canvas chrome is still there underneath.
   expect(app.texts()).toContain("Choose the ComfyUI folder to get started");

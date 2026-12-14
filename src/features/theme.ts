@@ -37,6 +37,8 @@ export function chooseTheme(id: string) {
 }
 
 function apply(option: ThemeOption) {
-  selectTheme(option.theme);
+  // Set the id first: selectTheme re-renders the tree, and the theme buttons
+  // (their variant is read once, not reactively) must see the new id then.
   themeId.set(option.id);
+  selectTheme(option.theme);
 }

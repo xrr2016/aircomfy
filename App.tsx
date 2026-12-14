@@ -71,6 +71,7 @@ mount(() => (
     minSize={{ width: 960, height: 720 }}
     defaultSize={{ width: 1280, height: 800 }}
     titleBar={{ style: "hidden", height: 32, controlsOffset: { x: 8, y: 4 } }}
+    backdrop="window"
     restoreBounds
   >
     <UpdateContext.Provider value={updateState}>
