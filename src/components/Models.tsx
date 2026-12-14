@@ -1,6 +1,6 @@
 import { List, openUrl, signal, Text, View } from "nsh";
 import { Tree, type TreeItem } from "nsh/base";
-import { Badge, Button, Card, ConfirmOverlay, Empty, IconButton, KubaiIcon, Segmented, Spinner, TextInput } from "../ui";import {
+import { Badge, Button, Card, ConfirmOverlay, Empty, Icon, IconButton, Segmented, Spinner, TextInput } from "../ui";import {
   DEFAULT_STALE_DAYS,
   deleteDuplicateFiles,
   deleteStaleModels,
@@ -208,7 +208,7 @@ export function Models() {
             zIndex: 1,
           }}
         >
-          <KubaiIcon name="import" size={28} />
+          <Icon name="import" size={28} />
           <Text class="text-sm font-medium text-foreground">Drop model files to add</Text>
         </View>
       )}
@@ -341,7 +341,7 @@ function treeFileDir(id: string): string | null {
 function renderTreeRow(entry: { id: string; label: string; depth: number; folder: boolean }) {
   return (
     <View class="h-8 flex-row items-center gap-2" style={{ paddingLeft: 6 + entry.depth * 16 }}>
-      <KubaiIcon name={entry.folder ? "folder-open" : "save"} size={16} />
+      <Icon name={entry.folder ? "folder-open" : "save"} size={16} />
       <Text class="min-w-0 flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
         {entry.label}
       </Text>

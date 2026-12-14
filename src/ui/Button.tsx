@@ -1,32 +1,38 @@
+import { colors } from "shadcn-nsh/theme";
 import { Button as ButtonBase } from "nsh/base";
 import type { JSX } from "nsh";
 import { Text } from "nsh";
-import { KubaiIcon } from "./icons";
-import type { KubaiName } from "./kubai";
+import { Icon } from "./icons";
+import type { IconName } from "./icons";
 
 type Variant = "primary" | "secondary" | "ghost" | "outline" | "danger";
 type Size = "sm" | "md" | "mini";
 
-const VARIANT_CLASSES: Record<Variant, { root: string; label: string }> = {
+const VARIANT_CLASSES: Record<Variant, { root: string; label: string; tint: () => string }> = {
   primary: {
     root: "bg-primary hover:bg-primary/90 active:bg-primary/80",
     label: "text-primary-foreground",
+    tint: () => colors.primaryForeground,
   },
   secondary: {
     root: "bg-secondary hover:bg-secondary/80 active:bg-secondary/70",
     label: "text-secondary-foreground",
+    tint: () => colors.secondaryForeground,
   },
   ghost: {
     root: "bg-transparent hover:bg-muted active:bg-muted/70",
     label: "text-foreground",
+    tint: () => colors.foreground,
   },
   outline: {
     root: "bg-transparent border border-border hover:bg-muted active:bg-muted/70",
     label: "text-foreground",
+    tint: () => colors.foreground,
   },
   danger: {
     root: "bg-destructive hover:bg-destructive/90 active:bg-destructive/80",
     label: "text-white",
+    tint: () => "#ffffff",
   },
 };
 
@@ -39,7 +45,7 @@ const SIZE_CLASSES: Record<Size, string> = {
 export function Button(props: {
   variant?: Variant;
   size?: Size;
-  icon?: KubaiName;
+  icon?: IconName;
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -57,7 +63,11 @@ export function Button(props: {
       class={`flex-row items-center justify-center rounded-(--radius) transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-40 disabled:hover:bg-transparent ${v.root} ${SIZE_CLASSES[props.size ?? "md"]} ${props.class ?? ""}`}
     >
       {props.icon && (
-        <KubaiIcon name={props.icon} size={props.size === "mini" ? 12 : props.size === "sm" ? 14 : 16} />
+        <Icon
+          name={props.icon}
+          size={props.size === "mini" ? 12 : props.size === "sm" ? 14 : 16}
+          tint={v.tint()}
+        />
       )}
       {props.children && (
         <Text class={`${props.size === "mini" ? "text-xs" : "text-sm"} font-medium ${v.label}`}>{props.children}</Text>
@@ -67,7 +77,7 @@ export function Button(props: {
 }
 
 export function IconButton(props: {
-  icon: KubaiName;
+  icon: IconName;
   label: string;
   onPress: () => void;
   selected?: boolean;
@@ -81,9 +91,9 @@ export function IconButton(props: {
       selected={props.selected}
       tooltip={props.tooltip}
       testID={props.testID}
-      class="size-4 shrink-0 items-center justify-center rounded-(--radius) transition-colors duration-150 hover:bg-muted active:bg-muted/70 selected:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+      class="size-7 shrink-0 items-center justify-center rounded-(--radius) transition-colors duration-150 hover:bg-muted active:bg-muted/70 selected:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <KubaiIcon name={props.icon} size={16} />
+      <Icon name={props.icon} size={14} tint={colors.foreground} />
     </ButtonBase>
   );
 }

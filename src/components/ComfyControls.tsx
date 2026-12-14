@@ -1,11 +1,11 @@
 import { View } from "nsh";
 import { Button } from "../ui";
-import type { KubaiName } from "../ui";
+import type { IconName } from "../ui";
 import { canRestart, restart } from "../comfy";
 
 export type TabId = "workflows" | "nodes" | "models" | "prompts" | "outputs";
 
-export const NAV: { id: TabId; label: string; icon: KubaiName }[] = [
+export const NAV: { id: TabId; label: string; icon: IconName }[] = [
   { id: "workflows", label: "Workflows", icon: "workflow" },
   { id: "nodes", label: "Nodes", icon: "plug" },
   { id: "models", label: "Models", icon: "folder" },

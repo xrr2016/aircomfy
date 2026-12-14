@@ -1,6 +1,6 @@
 import { effect, List, Scroll, signal, Text, View } from "nsh";
 import { Sheet, TextView } from "nsh/base";
-import { Button, ConfirmOverlay, Empty, IconButton, KubaiIcon, Spinner } from "../ui";
+import { Button, ConfirmOverlay, Empty, Icon, IconButton, Spinner } from "../ui";
 
 import {
   deleteWorkflow,
@@ -186,7 +186,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
             zIndex: 1,
           }}
         >
-          <KubaiIcon name="import" size={28} />
+          <Icon name="import" size={28} />
           <Text class="text-sm font-medium text-foreground">Drop to import</Text>
         </View>
       )}
@@ -221,7 +221,7 @@ function WorkflowRow(props: {
 }) {
   return (
     <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
-      <KubaiIcon name="workflow" size={18} />
+      <Icon name="workflow" size={18} />
       <View class="flex-1 gap-0.5">
         <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
           {props.file().name}

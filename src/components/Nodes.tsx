@@ -1,5 +1,5 @@
 import { effect, List, signal, Text, View } from "nsh";
-import { Button, ConfirmOverlay, Empty, KubaiIcon, Spinner, TextInput } from "../ui";
+import { Button, ConfirmOverlay, Empty, Icon, Spinner, TextInput } from "../ui";
 import {
   checkNodeUpdate,
   deleteNode,
@@ -259,7 +259,7 @@ function NodeRow(props: {
   const status = () => statusLabel(props.state());
   return (
     <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
-      <KubaiIcon name="plug" size={18} />
+      <Icon name="plug" size={18} />
       <View class="flex-1 gap-0.5">
         <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
           {props.node().name}

@@ -1,6 +1,6 @@
 import { Clipboard, List, signal, Text, View } from "nsh";
 import { Sheet } from "nsh/base";
-import { Button, ConfirmOverlay, Empty, KubaiIcon, Segmented, TextInput } from "../ui";
+import { Button, ConfirmOverlay, Empty, Icon, Segmented, TextInput } from "../ui";
 import { addPrompt, deletePrompt, deriveTitle, prompts, setPromptContent } from "../features/prompts";
 import type { Prompt, PromptKind } from "../features/prompts";
 
@@ -146,7 +146,7 @@ function PromptRow(props: { prompt: Prompt; onDelete: () => void }) {
 
   return (
     <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
-      <KubaiIcon name="save" size={18} />
+      <Icon name="save" size={18} />
       <View class="w-64 shrink-0 gap-0.5">
         <View class="flex-row items-center gap-2">
           <Text

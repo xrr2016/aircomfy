@@ -1,7 +1,7 @@
 import { signal, Text, View } from "nsh";
 import type { WebViewRef } from "nsh";
 import { Dialog, Sheet } from "nsh/base";
-import { IconButton, KubaiIcon } from "../ui";
+import { Icon, IconButton } from "../ui";
 import { webSrc, setWebView } from "../comfy";
 import type { TabId } from "../components/ComfyControls";
 import { NAV } from "../components/ComfyControls";
@@ -45,7 +45,7 @@ export function ComfyUI() {
         open={showLog()}
         onOpenChange={(e) => showLog.set(e.open)}
         accessibilityLabel="Terminal"
-        popupClass="h-80 w-full flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-4"
+        popupClass="h-80 w-full flex-col gap-3 border-t border-border bg-card px-4 pt-4 pb-4 shadow-2xl"
       >
         <LogView />
       </Sheet>
@@ -55,11 +55,11 @@ export function ComfyUI() {
         open={showSettings()}
         onOpenChange={(e) => showSettings.set(e.open)}
         accessibilityLabel="Settings"
-        popupClass="w-120 border-l border-border bg-card p-5 gap-4"
+        popupClass="w-120 gap-4 border-l border-border bg-card p-5 shadow-2xl"
         backdropClass="bg-black/40"
       >
         <View class="flex-row items-center gap-2">
-          <KubaiIcon name="settings" size={18} />
+          <Icon name="settings" size={16} />
           <Text class="text-base font-semibold text-foreground">Settings</Text>
           <View class="flex-1" />
           <IconButton
@@ -78,12 +78,12 @@ export function ComfyUI() {
           animation="fade"
           accessibilityLabel={t.label}
           backdropClass="bg-black/40"
-          class="m-auto w-250 max-w-[92%] max-h-[88%] flex-col gap-3 rounded-2xl border border-border bg-card p-5"
+          class="m-auto w-250 max-w-[92%] max-h-[88%] flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-2xl"
           style={{ height: "80%" }}
         >
           {openPanel() === t.id && (
-            <View class="flex-row items-center gap-2">
-              <KubaiIcon name={t.icon} size={18} />
+            <View class="flex-row items-center gap-2 border-b border-border pb-3">
+              <Icon name={t.icon} size={16} />
               <Text class="text-base font-semibold text-foreground">
                 {t.label}
               </Text>

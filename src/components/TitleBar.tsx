@@ -1,23 +1,10 @@
 import { Image, View } from "nsh";
 import type { Signal } from "nsh";
 import { Button as ButtonBase, TitleBar as TitleBarBase } from "nsh/base";
-import { Button } from "../ui";
+import { colors } from "shadcn-nsh/theme";
+import { Button, Icon } from "../ui";
 import { NAV } from "./ComfyControls";
 import type { TabId } from "./ComfyControls";
-
-/** A monochrome gear, drawn to match the system window-control glyphs: a
- *  single dark stroke with no fill or accent color. */
-const GEAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`;
-
-function GearIcon() {
-  return (
-    <Image
-      src={`data:image/svg+xml,${encodeURIComponent(GEAR_SVG)}`}
-      class="object-contain"
-      style={{ width: 16, height: 16 }}
-    />
-  );
-}
 
 /** The official ComfyUI letterforms for "Comfy"; "Air" is drawn before it with
  *  matching rounded strokes, so the wordmark reads "AirComfy". */
@@ -86,7 +73,7 @@ export function TitleBar(props: Props) {
               props.showSettings() ? "bg-muted" : ""
             }`}
           >
-            <GearIcon />
+            <Icon name="settings" size={16} tint={colors.mutedForeground} />
           </ButtonBase>
         </View>
       </View>

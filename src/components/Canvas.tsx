@@ -51,10 +51,10 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
   }
 
   return (
-    <View class="flex-1 px-1">
-      <View class="flex-1 rounded-sm bg-white shadow-md">
+    <View class="flex-1 px-1 pb-1">
+      <View class="flex-1 overflow-hidden rounded-xl border border-border bg-background shadow-sm">
         {blank() ? (
-          <View class="flex-1 items-center justify-center gap-3">
+          <View class="flex-1 items-center justify-center gap-4 px-8">
             <Button
               icon="power"
               variant={canStart() ? "primary" : "secondary"}
@@ -63,9 +63,15 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
             >
               Start
             </Button>
-            <Text class="text-sm text-muted-foreground">
-              {comfyDir() || "Choose the ComfyUI folder to get started"}
-            </Text>
+            {comfyDir() ? (
+              <Text class="text-xs text-muted-foreground" style={{ numberOfLines: 2 }}>
+                {comfyDir()}
+              </Text>
+            ) : (
+              <Text class="text-sm font-medium text-foreground">
+                Choose the ComfyUI folder to get started
+              </Text>
+            )}
             {!comfyDir() && (
               <Button
                 icon="folder-open"
@@ -81,7 +87,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
               </Text>
             )}
             {booting() && (
-              <View class="h-48 w-170">
+              <View class="h-48 w-170 max-w-full">
                 <LogView />
               </View>
             )}
@@ -90,7 +96,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
           <WebView
             ref={props.onRef}
             src={webSrc()}
-            class="flex-1  overflow-hidden"
+            class="flex-1 overflow-hidden"
             injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
             onMessage={(e) => {
               try {

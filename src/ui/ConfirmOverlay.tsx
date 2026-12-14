@@ -20,12 +20,14 @@ export function ConfirmOverlay(props: {
       accessibilityLabel="Confirm delete"
     >
       <View class="absolute inset-0 bg-black/40" />
-      <View class="w-100 flex-col gap-2 rounded-2xl border border-border bg-card p-5">
-        <Text class="text-base font-semibold text-foreground">{props.title}</Text>
-        {props.description ? (
-          <Text class="text-sm text-muted-foreground">{props.description}</Text>
-        ) : null}
-        <View class="mt-2 flex-row justify-end gap-2">
+      <View class="w-100 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xl">
+        <View class="gap-1.5">
+          <Text class="text-base font-semibold text-foreground">{props.title}</Text>
+          {props.description ? (
+            <Text class="text-sm text-muted-foreground">{props.description}</Text>
+          ) : null}
+        </View>
+        <View class="mt-1 flex-row justify-end gap-2">
           <Button variant="outline" onPress={props.onCancel} disabled={props.busy} testID="cancel-delete">
             {props.cancelLabel ?? "Cancel"}
           </Button>

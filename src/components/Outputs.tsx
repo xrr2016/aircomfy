@@ -21,7 +21,7 @@ const FILTERS = [
 ] as const;
 
 /** Estimated height of a tile's caption (name + meta) in points. */
-const CAPTION = 46;
+const CAPTION = 50;
 const GAP = 12;
 const TARGET_COLUMN = 230;
 
@@ -139,7 +139,7 @@ export function Outputs() {
           if (!e.open) detail.set(null);
         }}
         accessibilityLabel="输出预览"
-        popupClass="border-l border-border bg-card p-4"
+        popupClass="gap-3 border-l border-border bg-card p-4 shadow-2xl"
         popupStyle={{ width: 560 }}
       >
         <OutputDetail
@@ -161,25 +161,25 @@ function OutputTile(props: { file: OutputFile; size: () => [number, number] | un
   const file = props.file;
   return (
     <View
-      class="overflow-hidden rounded-xl border border-border bg-card"
+      class="overflow-hidden rounded-xl border border-border bg-card transition-colors"
       role="button"
       focusable
       onPress={props.onOpen}
       accessibilityLabel={file.name}
       testID={`output-${file.name}`}
     >
-      <View class="w-full" style={{ aspectRatio: tileRatio(file, props.size) }}>
+      <View class="w-full bg-muted" style={{ aspectRatio: tileRatio(file, props.size) }}>
         {file.kind === "image" ? (
           <Image src={file.path} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         ) : (
           <Video src={file.path} paused muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         )}
       </View>
-      <View class="gap-0.5 px-2.5 py-2">
-        <Text class="text-xs text-foreground" style={{ numberOfLines: 1 }}>
+      <View class="gap-0.5 px-3 py-2.5">
+        <Text class="text-xs font-medium text-foreground" style={{ numberOfLines: 1 }}>
           {file.name}
         </Text>
-        <Text class="text-[10px] text-muted-foreground">
+        <Text class="text-[11px] text-muted-foreground">
           {`${file.kind === "video" ? "视频" : "图片"} · ${formatSize(file.size)}`}
         </Text>
       </View>
