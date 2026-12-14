@@ -1,7 +1,7 @@
 {
   "name": "AirComfy",
   "id": "cn.coldstoneboy.aircomfy",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "build": 1,
   "icon": "icon.png",
   "updater": {
