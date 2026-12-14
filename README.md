@@ -20,6 +20,7 @@
   <a href="https://github.com/xrr2016/aircomfy/releases"><img src="https://img.shields.io/github/downloads/xrr2016/aircomfy/total?style=flat&logo=github&label=downloads" alt="Downloads"></a>
   <a href="https://nsh.dev"><img src="https://img.shields.io/badge/Built%20with-NSH-54AEFF?style=flat" alt="NSH"></a>
   <a href="https://github.com/comfyanonymous/ComfyUI"><img src="https://img.shields.io/badge/ComfyUI-FF6B35?style=flat" alt="ComfyUI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue?style=flat" alt="License: Apache-2.0"></a>
 </p>
 
 <!-- Screenshot -->
@@ -131,7 +132,7 @@ Model search and download pull from Hugging Face, `hf-mirror.com`, ModelScope an
 
 ## 📜 License
 
-No license has been declared for this repository yet. Until a `LICENSE` file is added, please contact the author before reusing or redistributing the code.
+Released under the [Apache License 2.0](LICENSE). You are free to use, modify and distribute this project, provided you retain the copyright and license notices.
 
 ## 🧭 Technical notes
 

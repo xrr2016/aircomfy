@@ -20,6 +20,7 @@
   <a href="https://github.com/xrr2016/aircomfy/releases"><img src="https://img.shields.io/github/downloads/xrr2016/aircomfy/total?style=flat&logo=github&label=downloads" alt="Downloads"></a>
   <a href="https://nsh.dev"><img src="https://img.shields.io/badge/Built%20with-NSH-54AEFF?style=flat" alt="NSH"></a>
   <a href="https://github.com/comfyanonymous/ComfyUI"><img src="https://img.shields.io/badge/ComfyUI-FF6B35?style=flat" alt="ComfyUI"></a>
+  <a href="https://github.com/xrr2016/aircomfy/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue?style=flat" alt="License: Apache-2.0"></a>
 </p>
 
 <!-- 截图 -->
@@ -131,7 +132,7 @@ AirComfy 驱动的是便携版 ComfyUI 自带的 Python 解释器（`python_embe
 
 ## 📜 许可证
 
-本仓库尚未声明许可证。在添加 `LICENSE` 文件之前，如需复用或分发代码，请先联系作者。
+本项目基于 [Apache License 2.0](https://github.com/xrr2016/aircomfy/blob/main/LICENSE) 发布。你可以自由使用、修改和分发本项目，但需保留版权与许可声明。
 
 ## 🧭 技术说明
 
