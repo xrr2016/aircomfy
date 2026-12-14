@@ -28,6 +28,12 @@
   <img src="docs/screenshot.jpg" alt="AirComfy" width="820">
 </div>
 
+<!-- Themes -->
+<div align="center">
+  <img src="docs/themes.png" alt="AirComfy built-in themes" width="820">
+  <p><sub>Built-in themes — AirComfy · NSH Gallery · shadcn · Solid Glass · Apple · Material 3 · Fluent 2</sub></p>
+</div>
+
 > [!TIP]
 > AirComfy embeds the real ComfyUI web interface in a native window, so you get the full workspace — not a thin wrapper.
 

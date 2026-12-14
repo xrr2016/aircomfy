@@ -28,6 +28,12 @@
   <img src="screenshot.jpg" alt="AirComfy" width="820">
 </div>
 
+<!-- 主题 -->
+<div align="center">
+  <img src="themes.png" alt="AirComfy 内置主题" width="820">
+  <p><sub>内置主题 — AirComfy · NSH Gallery · shadcn · Solid Glass · Apple · Material 3 · Fluent 2</sub></p>
+</div>
+
 > [!TIP]
 > AirComfy 把真正的 ComfyUI 网页界面嵌入原生窗口，你得到的是完整的工作区 —— 而不是一个简陋的套壳。
 
