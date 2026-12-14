@@ -96,7 +96,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void }) {
           <WebView
             ref={props.onRef}
             src={webSrc()}
-            class="flex-1 overflow-hidden"
+            class="flex-1 overflow-hidden rounded-xl"
             injectedJavaScriptBeforeContentLoaded={ROUTE_EXTERNAL}
             onMessage={(e) => {
               try {
