@@ -28,9 +28,7 @@ export function ComfyUI() {
   return (
     <View class="flex-1 flex-col bg-muted">
       <TitleBar openPanel={openPanel} showSettings={showSettings} />
-
-
-        <Canvas
+      <Canvas
           onInstall={() => showInstall.set(true)}
           onRef={(r) => {
             web = r;

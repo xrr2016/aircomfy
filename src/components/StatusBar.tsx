@@ -13,7 +13,7 @@ type Props = {
 
 export function StatusBar(props: Props) {
   return (
-    <View class="grid grid-cols-3 items-center  px-2 h-6">
+    <View class="grid grid-cols-3 items-center px-2 h-7">
       <View class="h-full justify-self-start flex-row items-center gap-2">
         <Button
           icon="terminal"

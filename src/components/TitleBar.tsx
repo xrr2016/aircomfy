@@ -36,8 +36,8 @@ type Props = {
 export function TitleBar(props: Props) {
   return (
     <View class="w-full">
-      <TitleBarBase class="select-none px-3" style={{ height: 32 }}>
-        <View class="grid w-full grid-cols-3 items-center" style={{ height: 32 }}>
+      <TitleBarBase class="select-none px-3 h-8">
+        <View class="grid w-full grid-cols-3 items-center">
           <View class="h-full flex-row items-center">
             <Logo />
           </View>

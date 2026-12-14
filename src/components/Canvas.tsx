@@ -51,7 +51,7 @@ export function Canvas(props: { onRef: (web: WebViewRef | null) => void; onInsta
   }
 
   return (
-    <View class="flex-1 px-1 pb-1">
+    <View class="flex-1 px-1">
       <View class="flex-1 overflow-hidden rounded-xl border border-border bg-background shadow-sm">
         {blank() ? (
           <View class="flex-1 items-center justify-center gap-4 px-8">
