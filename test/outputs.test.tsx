@@ -9,7 +9,7 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
   await fs.mkdir(OUT, { recursive: true });
   await fs.writeFile(`${OUT}\\demo.png`, PNG);
   await fs.writeFile(`${OUT}\\demo.mp4`, "video");
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: DIR, port: 8188 }) },
@@ -56,7 +56,7 @@ test("outputs panel virtualizes long lists and picks up new files", async () => 
     await fs.writeFile(path, PNG);
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: dir, port: 8188 }) },

@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import fs from "fs/promises";
-import { pickVariant } from "./src/comfy/install";
+import { pickVariant } from "../src/comfy/install";
 
 const DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_install_test__";
 
@@ -25,7 +25,7 @@ test("pickVariant matches each GPU family to its portable package", () => {
 
 test("the download dialog detects the GPU, installs ComfyUI and the manager", async () => {
   const commands: string[][] = [];
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     modules: {

@@ -1,11 +1,11 @@
 import { expect, open, test } from "nsh/test";
 import process from "process";
 import fs from "fs/promises";
-import { applySettings, cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "./src/comfy/process";
-import { routeModelDir } from "./src/comfy/models";
-import { useWorkflow } from "./src/comfy/workflows";
-import { checkNodeUpdate, updateNode } from "./src/comfy/nodes";
-import { normalizeProxyUrl } from "./src/features/settings";
+import { applySettings, cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "../src/comfy/process";
+import { routeModelDir } from "../src/comfy/models";
+import { useWorkflow } from "../src/comfy/workflows";
+import { checkNodeUpdate, updateNode } from "../src/comfy/nodes";
+import { normalizeProxyUrl } from "../src/features/settings";
 
 const WF_ROOT = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__\\ComfyUI\\user\\default\\workflows";
 const WF_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_test__";
@@ -37,7 +37,7 @@ async function cleanTree(dir: string) {
 }
 
 test("app opens with the sections", async () => {
-  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  const app = await open("../App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Start");
   expect(app.shows("id:nav-workflows")).toBe(true);
   expect(app.texts()).toContain("Workflows");
@@ -51,7 +51,7 @@ test("app opens with the sections", async () => {
 });
 
 test("prompts can be created, edited, and deleted", async () => {
-  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  const app = await open("../App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Start");
   await app.press("id:nav-prompts");
   await app.waitFor("id:prompt-new");
@@ -91,7 +91,7 @@ test("prompts can be created, edited, and deleted", async () => {
 });
 
 test("title bar and status bar buttons show a hover background", async () => {
-  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  const app = await open("../App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Workflows");
   for (const id of ["id:nav-workflows", "id:nav-settings", "id:toggle-log"]) {
     const before = app.viewStyle(id)?.backgroundColor;
@@ -105,7 +105,7 @@ test("title bar and status bar buttons show a hover background", async () => {
 test("the app checks for updates on launch and offers the install at the bottom", async () => {
   const checks: number[] = [];
   const downloads: number[] = [];
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     modules: {
@@ -150,7 +150,7 @@ test("settings chooses the ComfyUI directory", async () => {
   await fs.mkdir(`${SETTINGS_DIR}\\ComfyUI`, { recursive: true });
   await fs.writeFile(`${SETTINGS_DIR}\\ComfyUI\\main.py`, "");
   const folderPickerCalls: string[][] = [];
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     modules: {
@@ -186,7 +186,7 @@ test("settings resets the ComfyUI directory without touching the port", async ()
   await fs.writeFile(`${RESET_DIR}\\python_embeded\\python.exe`, "");
   await fs.mkdir(`${RESET_DIR}\\ComfyUI`, { recursive: true });
   await fs.writeFile(`${RESET_DIR}\\ComfyUI\\main.py`, "");
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: RESET_DIR, port: 8199 }) },
@@ -217,7 +217,7 @@ test("settings chooses the folder with a semantic button", async () => {
   await fs.writeFile(`${SETTINGS_DIR}\\python_embeded\\python.exe`, "");
   await fs.mkdir(`${SETTINGS_DIR}\\ComfyUI`, { recursive: true });
   await fs.writeFile(`${SETTINGS_DIR}\\ComfyUI\\main.py`, "");
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     modules: {
@@ -246,7 +246,7 @@ test("canvas empty state picks and applies the ComfyUI directory", async () => {
   await fs.writeFile(`${CANVAS_DIR}\\python_embeded\\python.exe`, "");
   await fs.mkdir(`${CANVAS_DIR}\\ComfyUI`, { recursive: true });
   await fs.writeFile(`${CANVAS_DIR}\\ComfyUI\\main.py`, "");
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     modules: {
@@ -269,7 +269,7 @@ test("canvas empty state picks and applies the ComfyUI directory", async () => {
 });
 
 test("settings switches the launcher between English and Chinese", async () => {
-  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  const app = await open("../App.tsx", { platform: "windows", width: 1280 });
   try {
     await app.waitFor("Workflows");
     await app.press("id:nav-settings");
@@ -287,7 +287,7 @@ test("settings switches the launcher between English and Chinese", async () => {
 });
 
 test("the saved language applies on the next launch", async () => {
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "ui.language.v1": "zh-CN" },
@@ -311,7 +311,7 @@ test("proxy addresses are validated before reaching cmd.exe", () => {
 });
 
 test("proxy setting saves the address and rejects an unsafe one", async () => {
-  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  const app = await open("../App.tsx", { platform: "windows", width: 1280 });
   await app.press("id:nav-settings");
   await app.type("label:Proxy address", "127.0.0.1:7890");
   await app.press("label:Enable proxy");
@@ -330,7 +330,7 @@ test("proxy variables reach node installs", async () => {
   await fs.mkdir(`${PROXY_DIR}\\python_embeded`, { recursive: true });
   await fs.writeFile(`${PROXY_DIR}\\python_embeded\\python.exe`, "");
   const calls: string[][] = [];
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: {
@@ -377,7 +377,7 @@ test("launch env carries the proxy and keeps localhost off it", () => {
 test("models scan lists groups", async () => {
   await fs.mkdir(MODELS_CHECKPOINTS, { recursive: true });
   await fs.writeFile(`${MODELS_CHECKPOINTS}\\demo.safetensors`, "");
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: comfyStorage(MODELS_DIR),
@@ -397,7 +397,7 @@ test("models scan lists groups", async () => {
 });
 
 test("model search lists HF results and opens or downloads a weight", async () => {
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     network: {
@@ -428,7 +428,7 @@ test("model search lists HF results and opens or downloads a weight", async () =
 });
 
 test("model search switches to ModelScope and submits with Return", async () => {
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     network: {
@@ -471,7 +471,7 @@ test("model search switches to ModelScope and submits with Return", async () => 
 });
 
 test("model search reports a repository without a weight file and clears", async () => {
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     network: {
@@ -494,7 +494,7 @@ test("model search reports a repository without a weight file and clears", async
 });
 
 test("header navigation opens panels over the canvas", async () => {
-  const app = await open("./App.tsx", { platform: "windows", width: 1280 });
+  const app = await open("../App.tsx", { platform: "windows", width: 1280 });
   await app.waitFor("Start");
   // Canvas stays put; panels open over it.
   expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
@@ -515,7 +515,7 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
   // An isolated comfyDir keeps the test off the machine's real workflows.
   await fs.mkdir(WF_ROOT, { recursive: true });
   await fs.writeFile(`${WF_ROOT}\\demo.json`, '{"nodes":[{"type":"KSampler"},{"type":"SaveImage"}]}');
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: WF_DIR, port: 8188 }) },
@@ -574,7 +574,7 @@ test("workflow page imports dropped JSON files", async () => {
   await fs.mkdir(WF_DROP_ROOT, { recursive: true });
   await fs.writeFile(`${WF_DROP_DIR}\\dropped.json`, '{"nodes":[{"type":"KSampler"}]}');
   await fs.writeFile(`${WF_DROP_DIR}\\bad.txt`, "not json");
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: comfyStorage(WF_DROP_DIR),
@@ -614,7 +614,7 @@ test("models panel routes dropped model files into category folders", async () =
     "sd_xl_base_1.0.ckpt",
   ];
   for (const f of files) await fs.writeFile(`${SRC}\\${f}`, "weights");
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: comfyStorage(DIR),
@@ -677,7 +677,7 @@ test("useWorkflow rejects a file that is not a workflow", async () => {
 
 test("workflow page rejects dropped files on a Chinese path", async () => {
   await fs.mkdir(DROP_CN_ROOT, { recursive: true });
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: comfyStorage(DROP_CN_DIR),
@@ -700,7 +700,7 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
   await fs.writeFile(`${PLUGIN_ROOT}\\demo-plugin\\__init__.py`, "");
   const installCalls: string[][] = [];
   const copyCalls: string[] = [];
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: PLUGIN_DIR, port: 8188 }) },
@@ -788,7 +788,7 @@ test("plugin page installs and deletes plugins while ComfyUI is off", async () =
 });
 
 test("plugin page rejects a non-GitHub source", async () => {
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: `${PLUGIN_DIR}-empty`, port: 8188 }) },
@@ -810,7 +810,7 @@ test("plugin page rejects a non-GitHub source", async () => {
 const liveBoot = process.env.CI === "true" ? test.skip : test;
 
 liveBoot("start boots ComfyUI to ready", async () => {
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     network: "live",

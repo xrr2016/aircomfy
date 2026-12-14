@@ -19,7 +19,7 @@ test("the workflow table selects all rows and deletes them in one go", async () 
   await fs.mkdir(WF, { recursive: true });
   await fs.writeFile(`${WF}\\alpha.json`, BODY);
   await fs.writeFile(`${WF}\\beta.json`, BODY);
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: DIR, port: 8188 }) },

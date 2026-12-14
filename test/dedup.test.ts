@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import fs from "fs/promises";
-import { applySettings } from "./src/comfy/process";
-import { scanDuplicates, duplicates, deleteDuplicateFiles } from "./src/comfy/modelDedup";
+import { applySettings } from "../src/comfy/process";
+import { scanDuplicates, duplicates, deleteDuplicateFiles } from "../src/comfy/modelDedup";
 
 const DEDUP_DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_dedup_test__";
 const MODELS = `${DEDUP_DIR}\\ComfyUI\\models`;
@@ -54,7 +54,7 @@ test("duplicate scan groups same-content files and deletes the copies", async ()
 
 test("the models panel finds duplicates and removes a copy", async () => {
   await seed();
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: DEDUP_DIR, port: 8188 }) },

@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import fs from "fs/promises";
-import { applySettings } from "./src/comfy/process";
-import { deleteStaleModels, scanStaleModels, staleModels } from "./src/comfy/modelStale";
+import { applySettings } from "../src/comfy/process";
+import { deleteStaleModels, scanStaleModels, staleModels } from "../src/comfy/modelStale";
 
 const DIR = "D:\\Programs\\ComfyUI_windows_portable\\__aircomfy_stale_test__";
 const CHECKPOINTS = `${DIR}\\ComfyUI\\models\\checkpoints`;
@@ -51,7 +51,7 @@ test("the old-model scan keeps only the files past the threshold", async () => {
 
 test("the models panel lists old models and deletes one", async () => {
   await seed();
-  const app = await open("./App.tsx", {
+  const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
     storage: { "settings.v1": JSON.stringify({ comfyDir: DIR, port: 8188 }) },
