@@ -32,6 +32,10 @@ jobs:
           $env:NSH_RUNTIME = Join-Path $nshDir 'runtime'
           nsh package --target windows
 
+      - name: Customize installer UI
+        shell: pwsh
+        run: node scripts/customize-installer.mjs
+
       - name: Finalize artifacts
         shell: pwsh
         run: |
