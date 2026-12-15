@@ -27,7 +27,7 @@ const LOGO_DARK = aircomfyLogo("#ededed");
 // sits at x offset 1352 and its stem spans local x 108..382, y 1222..1496, so
 // in mark coordinates the dot covers x 1460..1734 against viewBox
 // 48 -1576 8781 2014 at 78.5×18. Enlarged and rounded per the wordmark design.
-const DOT = { left: 12.31, top: 0.62, size: 3.07 };
+const DOT = { left: 12.30, top: -1.2, size: 4.0 };
 
 function Logo() {
   return (
@@ -38,8 +38,14 @@ function Logo() {
         style={{ width: 78.5, height: 18 }}
       />
       <View
-        class="absolute bg-primary rounded-full"
-        style={{ left: DOT.left, top: DOT.top, width: DOT.size, height: DOT.size }}
+        class="absolute bg-primary"
+        style={{
+          left: DOT.left,
+          top: DOT.top,
+          width: DOT.size,
+          height: DOT.size,
+          borderRadius: DOT.size / 2,
+        }}
       />
     </View>
   );

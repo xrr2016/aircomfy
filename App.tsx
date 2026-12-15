@@ -82,7 +82,7 @@ mount(() => (
   <Window
     id="main"
     title="AirComfy"
-    minSize={{ width: 800, height: 600 }}
+    minSize={{ width: 900, height: 600 }}
     defaultSize={{ width: 1200, height: 800 }}
     titleBar={{ style: "hidden", height: 32, controlsOffset: { x: 8, y: 4 } }}
     backdrop="window"

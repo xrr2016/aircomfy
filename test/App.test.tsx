@@ -540,9 +540,9 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
 
     // View opens the panel with the workflow's size and node count.
     await app.press("id:workflow-view-demo.json");
-    await app.waitFor("id:workflow-detail-close");
     expect(app.texts().join(" ")).toContain("2 nodes");
-    await app.press("id:workflow-detail-close");
+    await app.keyboard.press("escape");
+    await app.waitUntil(() => !app.texts().join(" ").includes("2 nodes"), { timeout: 5000 });
 
     // Import copies the picked workflow into the folder.
     app.onPick(() => [

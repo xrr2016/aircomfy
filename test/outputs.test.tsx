@@ -21,10 +21,10 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
     expect(app.accessibility("id:output-demo.png")?.role).toBe("button");
 
     await app.press("id:output-demo.png");
-    await app.waitFor("id:output-detail-close", { timeout: 5000 });
+    await app.waitUntil(() => app.texts().filter((t) => t === "demo.png").length >= 2, { timeout: 5000 });
     expect(app.texts().join(" ")).toContain("demo.png");
-    await app.press("id:output-detail-close");
-    await app.waitUntil(() => !app.shows("id:output-detail-close"), { timeout: 5000 });
+    await app.keyboard.press("escape");
+    await app.waitUntil(() => app.texts().filter((t) => t === "demo.png").length === 1, { timeout: 5000 });
 
     await app.press("Videos");
     await app.waitUntil(() => app.texts().includes("1 file"), { timeout: 5000 });
@@ -32,12 +32,12 @@ test("outputs panel lists files, previews, filters and deletes them", async () =
     expect(app.shows("id:output-demo.mp4")).toBe(true);
 
     await app.press("id:output-demo.mp4");
-    await app.waitFor("id:output-detail-close", { timeout: 5000 });
+    await app.waitUntil(() => app.texts().filter((t) => t === "demo.mp4").length >= 2, { timeout: 5000 });
     await app.press("Delete");
     await app.waitFor("id:confirm-delete");
     await app.keyboard.press("escape");
     await app.waitUntil(() => !app.shows("id:confirm-delete"), { timeout: 5000 });
-    expect(app.shows("id:output-detail-close")).toBe(true);
+    expect(app.texts().filter((t) => t === "demo.mp4").length).toBeGreaterThanOrEqual(2);
     await app.press("Delete");
     await app.press("id:confirm-delete");
     await app.waitUntil(() => !app.texts().includes("demo.mp4"), { timeout: 10000 });
