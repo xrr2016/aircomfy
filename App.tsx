@@ -6,9 +6,11 @@ import {
   canStart,
   canStop,
   checkUpdate,
+  comfyDir,
   createUpdateState,
   loadSettings,
   restart,
+  scanNodes,
   start,
   status,
   stop,
@@ -23,7 +25,11 @@ import { loadLogHeight } from "./src/components/LogView";
 const updateState = createUpdateState();
 
 effect(() => {
-  void loadSettings();
+  // Settings carry the ComfyUI folder, so scan plugins only once it is loaded
+  // (and configured) — the list is then ready before the Plugins dialog opens.
+  void loadSettings().then(() => {
+    if (comfyDir()) void scanNodes();
+  });
 });
 
 effect(() => {

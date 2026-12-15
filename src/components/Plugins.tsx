@@ -16,6 +16,7 @@ import {
   nodes,
   nodesRoot,
   nodesScanning,
+  nodesScannedRoot,
   scanNodes,
   updateNode,
 } from "../comfy";
@@ -47,7 +48,9 @@ export function Plugins(props: { active: () => boolean }) {
     highlightTimer = setTimeout(() => highlight.set(null), 4000);
   });
   effect(() => {
-    if (props.active()) void scanNodes();
+    // The launcher scans at startup, so only rescan when this folder hasn't been
+    // scanned yet (first open after launch, or after the ComfyUI dir changed).
+    if (props.active() && !nodesScanning() && nodesScannedRoot() !== nodesRoot()) void scanNodes();
   });
 
   const setCheck = (name: string, result: NodeUpdateResult) =>

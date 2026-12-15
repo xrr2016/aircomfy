@@ -36,6 +36,7 @@ export {
   nodes,
   nodesRoot,
   nodesScanning,
+  nodesScannedRoot,
   scanNodes,
   checkNodeUpdate,
   updateNode,

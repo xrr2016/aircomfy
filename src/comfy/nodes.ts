@@ -19,6 +19,9 @@ export interface Node {
 
 export const nodes = signal<Node[]>([]);
 export const nodesScanning = signal(false);
+// The custom_nodes root the current list came from. Lets the Plugins dialog skip
+// a redundant re-scan when it opens but still rescan after the ComfyUI dir changes.
+export const nodesScannedRoot = signal("");
 export const nodeWorking = signal(false);
 export const nodeWorkLabel = signal("");
 export const nodeError = signal("");
@@ -285,10 +288,10 @@ async function nodeSource(dir: string): Promise<NodeSource> {
 }
 
 export async function scanNodes() {
+  const root = nodesRoot();
   nodesScanning.set(true);
   nodeError.set("");
   try {
-    const root = nodesRoot();
     const entries = await fs.readdir(root, { withFileTypes: true });
     const found: Node[] = [];
     for (const entry of entries) {
@@ -312,6 +315,9 @@ export async function scanNodes() {
     nodeError.set(code === "ENOENT" ? t("errors.nodesMissing") : nodeMessage(error));
     nodes.set([]);
   } finally {
+    // Record the attempt either way so the dialog doesn't keep re-scanning a
+    // folder that isn't there; a dir change still moves the root and rescans.
+    nodesScannedRoot.set(root);
     nodesScanning.set(false);
   }
 }
