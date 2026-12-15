@@ -1,8 +1,9 @@
-import { Clipboard, List, signal, Text, View } from "nsh";
+import { Clipboard, effect, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Sheet } from "nsh/base";
-import { Button, ConfirmOverlay, Empty, Icon, Segmented, TextInput } from "../ui";
-import { addPrompt, deletePrompt, deriveTitle, prompts, setPromptContent } from "../features/prompts";
+import { Checkbox } from "shadcn-nsh/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "shadcn-nsh/table";
+import { Button, ConfirmOverlay, Empty, Segmented, TextInput } from "../ui";
+import { addPrompt, deletePrompt, prompts, setPromptContent, setPromptTitle } from "../features/prompts";
 import type { Prompt, PromptKind } from "../features/prompts";
 
 const kindItems = () => [
@@ -14,35 +15,80 @@ export function Prompts() {
   const query = signal("");
   const open = signal(false);
   const kind = signal<PromptKind>("positive");
+  const title = signal("");
   const content = signal("");
   const error = signal("");
-  const pending = signal<Prompt | null>(null);
+  const selected = signal<ReadonlySet<string>>(new Set());
+  const pending = signal<{ title: string; description: string; run: () => Promise<void> } | null>(null);
 
   const filtered = () => {
     const q = query().trim().toLowerCase();
-    const list = prompts();
-    if (!q) return list;
-    return list.filter((p) => p.content.toLowerCase().includes(q));
+    if (!q) return prompts();
+    return prompts().filter((p) => p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q));
   };
+
+  effect(() => {
+    const visible = new Set(filtered().map((p) => p.id));
+    const kept = [...selected()].filter((id) => visible.has(id));
+    if (kept.length !== selected().size) selected.set(new Set(kept));
+  });
 
   const startNew = () => {
     kind.set("positive");
+    title.set("");
     content.set("");
     error.set("");
     open.set(true);
   };
 
   const save = async () => {
+    if (!title().trim()) {
+      error.set(t("prompts.titleError"));
+      return;
+    }
     if (!content().trim()) {
       error.set(t("prompts.emptyError"));
       return;
     }
-    await addPrompt(content(), kind());
+    await addPrompt(title().trim(), content(), kind());
     open.set(false);
   };
 
-  const remove = async (p: Prompt) => {
-    pending.set(p);
+  const remove = (p: Prompt) => {
+    pending.set({
+      title: t("prompts.deleteTitle"),
+      description: p.title,
+      run: async () => {
+        await deletePrompt(p.id);
+      },
+    });
+  };
+
+  const toggleOne = (id: string, checked: boolean) => {
+    const next = new Set(selected());
+    if (checked) next.add(id);
+    else next.delete(id);
+    selected.set(next);
+  };
+
+  const toggleAll = (checked: boolean) => {
+    selected.set(checked ? new Set(filtered().map((p) => p.id)) : new Set());
+  };
+
+  const allSelected = () => filtered().length > 0 && filtered().every((p) => selected().has(p.id));
+  const someSelected = () => selected().size > 0 && !allSelected();
+
+  const removeSelected = () => {
+    const ids = [...selected()];
+    if (ids.length === 0) return;
+    pending.set({
+      title: t("prompts.deleteManyTitle", { count: ids.length }),
+      description: t("prompts.deleteDesc"),
+      run: async () => {
+        for (const id of ids) await deletePrompt(id);
+        selected.set(new Set());
+      },
+    });
   };
 
   const countText = () => {
@@ -63,6 +109,16 @@ export function Prompts() {
           accessibilityLabel={t("prompts.search")}
           class="w-64 shrink-0"
         />
+        {selected().size > 0 && (
+          <Button
+            icon="trash-inverse"
+            variant="danger"
+            onPress={() => removeSelected()}
+            testID="prompt-delete-selected"
+          >
+            {t("prompts.deleteSelected", { count: selected().size })}
+          </Button>
+        )}
         <Text class="flex-1 text-right text-xs text-muted-foreground">
           {countText()}
         </Text>
@@ -89,7 +145,7 @@ export function Prompts() {
               icon="circle-check"
               variant="primary"
               onPress={() => void save()}
-              disabled={!content().trim()}
+              disabled={!title().trim() || !content().trim()}
               testID="prompt-save"
             >
               {t("common.save")}
@@ -98,6 +154,13 @@ export function Prompts() {
 
           {error() ? <Text class="text-xs text-destructive">{error()}</Text> : null}
 
+          <TextInput
+            value={title()}
+            onChange={(e) => title.set(e.value)}
+            placeholder={t("prompts.titlePlaceholder")}
+            accessibilityLabel={t("prompts.titleA11y")}
+            class="w-full"
+          />
           <Segmented
             value={kind()}
             onChange={(v) => kind.set(v as PromptKind)}
@@ -105,7 +168,6 @@ export function Prompts() {
             accessibilityLabel={t("prompts.kindA11y")}
             class="self-start"
           />
-
           <TextInput
             multiline
             height={288}
@@ -117,31 +179,91 @@ export function Prompts() {
           />
         </View>
       ) : (
-        <List
-          class="flex-1"
-          each={filtered()}
-          keyExtractor={(p) => p.id}
-          contentClass="gap-3"
-          children={(p) => <PromptRow prompt={p()} onDelete={() => void remove(p())} />}
-        />
+        filtered().length > 0 && (
+          <Scroll class="flex-1">
+            <Table class="w-full" accessibilityLabel={t("prompts.tableA11y")}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead class="w-10">
+                    <Checkbox
+                      checked={allSelected() ? true : someSelected() ? "indeterminate" : false}
+                      onCheckedChange={(checked) => toggleAll(checked === true)}
+                      accessibilityLabel={t("prompts.selectAll")}
+                      testID="prompt-select-all"
+                    />
+                  </TableHead>
+                  <TableHead class="w-24">{t("prompts.colKind")}</TableHead>
+                  <TableHead class="w-56">{t("prompts.colTitle")}</TableHead>
+                  <TableHead class="flex-1">{t("prompts.colContent")}</TableHead>
+                  <TableHead class="w-56" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered().map((p) => (
+                  <TableRow selected={selected().has(p.id)}>
+                    <TableCell class="w-10">
+                      <Checkbox
+                        checked={selected().has(p.id)}
+                        onCheckedChange={(checked) => toggleOne(p.id, checked === true)}
+                        accessibilityLabel={t("prompts.selectA11y", { title: p.title })}
+                        testID={`prompt-select-${p.id}`}
+                      />
+                    </TableCell>
+                    <TableCell class="w-24">
+                      <Text
+                        class={`rounded px-1.5 py-0.5 text-xs ${p.kind === "negative" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}
+                      >
+                        {p.kind === "negative" ? t("prompts.kindNegative") : t("prompts.kindPositive")}
+                      </Text>
+                    </TableCell>
+                    <TableCell class="w-56">
+                      <TextInput
+                        value={p.title}
+                        onChange={(e) => void setPromptTitle(p.id, e.value)}
+                        accessibilityLabel={t("prompts.titleEditA11y", { title: p.title })}
+                        class="w-full"
+                      />
+                    </TableCell>
+                    <TableCell class="min-w-0 flex-1">
+                      <TextInput
+                        multiline
+                        height={64}
+                        value={p.content}
+                        onChange={(e) => void setPromptContent(p.id, e.value)}
+                        placeholder={t("prompts.placeholder")}
+                        accessibilityLabel={t("prompts.editA11y", { title: p.title })}
+                        class="min-h-0 py-1.5"
+                      />
+                    </TableCell>
+                    <TableCell class="w-56">
+                      <View class="flex-row justify-end gap-1.5">
+                        <PromptActions prompt={p} onDelete={() => remove(p)} />
+                      </View>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Scroll>
+        )
       )}
       {pending() !== null && (
-      <ConfirmOverlay
-        title={t("prompts.deleteTitle")}
-        description={pending()?.title ?? ""}
-        onConfirm={() => {
-          const p = pending();
-          pending.set(null);
-          if (p) void deletePrompt(p.id);
-        }}
-        onCancel={() => pending.set(null)}
-      />
+        <ConfirmOverlay
+          title={pending()?.title ?? ""}
+          description={pending()?.description ?? ""}
+          onConfirm={() => {
+            const p = pending();
+            pending.set(null);
+            if (p) void p.run();
+          }}
+          onCancel={() => pending.set(null)}
+        />
       )}
     </View>
   );
 }
 
-function PromptRow(props: { prompt: Prompt; onDelete: () => void }) {
+function PromptActions(props: { prompt: Prompt; onDelete: () => void }) {
   const copied = signal(false);
 
   const copy = async () => {
@@ -151,29 +273,7 @@ function PromptRow(props: { prompt: Prompt; onDelete: () => void }) {
   };
 
   return (
-    <View class="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
-      <Icon name="save" size={18} />
-      <View class="w-64 shrink-0 gap-0.5">
-        <View class="flex-row items-center gap-2">
-          <Text
-            class={`rounded px-1.5 py-0.5 text-xs ${props.prompt.kind === "negative" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}
-          >
-            {props.prompt.kind === "negative" ? t("prompts.kindNegative") : t("prompts.kindPositive")}
-          </Text>
-          <Text class="flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
-            {deriveTitle(props.prompt.content)}
-          </Text>
-        </View>
-      </View>
-      <TextInput
-        multiline
-        height={64}
-        value={props.prompt.content}
-        onChange={(e) => void setPromptContent(props.prompt.id, e.value)}
-        placeholder={t("prompts.placeholder")}
-        accessibilityLabel={t("prompts.editA11y", { title: props.prompt.title })}
-        class="min-h-0 flex-1 py-1.5"
-      />
+    <>
       <Button
         size="sm"
         variant={copied() ? "primary" : "secondary"}
@@ -193,6 +293,6 @@ function PromptRow(props: { prompt: Prompt; onDelete: () => void }) {
       >
         {t("common.delete")}
       </Button>
-    </View>
+    </>
   );
 }

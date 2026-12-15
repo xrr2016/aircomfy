@@ -56,38 +56,47 @@ test("prompts can be created, edited, and deleted", async () => {
   await app.press("id:nav-prompts");
   await app.waitFor("id:prompt-new");
 
-  // Create: content only, positive by default.
+  // Create with an explicit usage title and a positive body.
   await app.press("id:prompt-new");
-  await app.waitFor("label:Prompt content");
+  await app.waitFor("label:Prompt title");
+  await app.paste("label:Prompt title", { text: "Test usage" });
   await app.paste("label:Prompt content", { text: "A test prompt body" });
   expect(app.value("label:Prompt content")).toBe("A test prompt body");
   await app.press("id:prompt-save");
   await app.waitFor("A test prompt body");
+  expect(app.value("label:Edit title Test usage")).toBe("Test usage");
   expect(app.texts()).toContain("Positive");
 
   // Copy puts the content on the clipboard and confirms.
-  await app.press("label:Copy A test prompt body");
+  await app.press("label:Copy Test usage");
   await app.waitFor("Copied");
 
-  // The row edits in place: its content is the row's own input, saved as it
-  // changes rather than through an editing sheet.
-  await app.clear("label:Edit A test prompt body");
-  await app.paste("label:Edit Untitled", { text: "Updated body" });
+  // Content edits in place; the title stays as the usage label.
+  await app.clear("label:Edit Test usage");
+  await app.paste("label:Edit Test usage", { text: "Updated body" });
   await app.waitFor("Updated body");
 
-  // A prompt created as negative keeps its kind.
+  // A prompt created as negative keeps its kind and its own title.
   await app.press("id:prompt-new");
-  await app.waitFor("label:Prompt content");
+  await app.waitFor("label:Prompt title");
   await app.press("Negative");
+  await app.paste("label:Prompt title", { text: "Negative usage" });
   await app.paste("label:Prompt content", { text: "Negative body" });
   await app.press("id:prompt-save");
   await app.waitFor("Negative body");
+  expect(app.value("label:Edit title Negative usage")).toBe("Negative usage");
   expect(app.texts()).toContain("Negative");
 
-  // Delete.
-  await app.press("label:Delete Updated body");
+  // Delete one row, then select the rest and delete them together.
+  await app.press("label:Delete Test usage");
   await app.press("id:confirm-delete");
   await app.waitUntil(() => !app.texts().includes("Updated body"), { timeout: 10000 });
+
+  await app.press("id:prompt-select-all");
+  await app.waitFor("Delete selected (1)", { timeout: 5000 });
+  await app.press("id:prompt-delete-selected");
+  await app.press("id:confirm-delete");
+  await app.waitFor("No prompts", { timeout: 10000 });
 });
 
 test("title bar and status bar buttons show a hover background", async () => {
@@ -524,10 +533,13 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
     await app.press("id:nav-workflows");
     await app.waitFor("demo.json", { timeout: 10000 });
     expect(app.texts()).toContain("1 workflow");
-    expect(app.shows("text:Use")).toBe(true);
+    expect(app.texts()).toContain("Created");
+    expect(app.shows("id:workflow-use-demo.json")).toBe(true);
+    await app.hover("id:workflow-use-demo.json");
+    await app.waitFor("Use", { timeout: 5000 });
 
     // View opens the panel with the workflow's size and node count.
-    await app.press("View >> nth=0");
+    await app.press("id:workflow-view-demo.json");
     await app.waitFor("id:workflow-detail-close");
     expect(app.texts().join(" ")).toContain("2 nodes");
     await app.press("id:workflow-detail-close");
@@ -548,10 +560,10 @@ test("workflow page lists, views, imports and deletes workflows", async () => {
     // Cancelling keeps the file; confirming removes it.
     const listed = () => app.texts().filter((t) => t.endsWith(".json")).length;
     const before = listed();
-    await app.press("Delete >> nth=0");
+    await app.press("id:workflow-delete-imported.json");
     await app.press("id:cancel-delete");
     expect(listed()).toBe(before);
-    await app.press("Delete >> nth=0");
+    await app.press("id:workflow-delete-imported.json");
     await app.press("id:confirm-delete");
     await app.waitUntil(() => listed() === before - 1, { timeout: 10000 });
   } finally {
@@ -667,7 +679,7 @@ test("useWorkflow rejects a file that is not a workflow", async () => {
   const path = `${DIR}\\bad.json`;
   await fs.writeFile(path, "not json");
   try {
-    const result = await useWorkflow({ name: "bad.json", size: 8, mtimeMs: 0, path });
+    const result = await useWorkflow({ name: "bad.json", relativePath: "bad.json", size: 8, birthtimeMs: 0, mtimeMs: 0, path });
     expect(result.ok).toBe(false);
     expect(result.error ?? "").toContain("valid workflow");
   } finally {

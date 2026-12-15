@@ -7,7 +7,9 @@ import { getWebView } from "./webview";
 
 export interface WorkflowFile {
   name: string;
+  relativePath: string;
   size: number;
+  birthtimeMs: number;
   mtimeMs: number;
   path: string;
 }
@@ -30,20 +32,39 @@ interface WorkflowInput {
   bytes: Uint8Array | null;
 }
 
+async function scanWorkflowDir(dir: string, prefix: string, files: WorkflowFile[]) {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) continue;
+    const path = `${dir}\\${entry.name}`;
+    const info = await fs.lstat(path).catch(() => null);
+    if (!info) continue;
+    if (info.isSymbolicLink()) continue;
+    if (info.isDirectory()) {
+      await scanWorkflowDir(path, `${prefix}${entry.name}\\`, files);
+    } else if (/\.json$/i.test(entry.name)) {
+      files.push({
+        name: entry.name,
+        relativePath: `${prefix}${entry.name}`,
+        size: info.size,
+        birthtimeMs: info.birthtimeMs,
+        mtimeMs: info.mtimeMs,
+        path,
+      });
+    }
+  }
+}
+
 export async function scanWorkflows() {
   wfScanning.set(true);
   wfError.set("");
   try {
-    const root = workflowsRoot();
-    const entries = await fs.readdir(root, { withFileTypes: true });
     const files: WorkflowFile[] = [];
-    for (const e of entries) {
-      if (e.isDirectory() || !/\.json$/i.test(e.name) || e.name.startsWith(".")) continue;
-      const path = `${root}\\${e.name}`;
-      const s = await fs.stat(path);
-      files.push({ name: e.name, size: s.size, mtimeMs: s.mtimeMs, path });
-    }
-    files.sort((a, b) => b.mtimeMs - a.mtimeMs);
+    await scanWorkflowDir(workflowsRoot(), "", files);
+    files.sort((a, b) => {
+      if (a.mtimeMs !== b.mtimeMs) return b.mtimeMs - a.mtimeMs;
+      return a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0;
+    });
     workflows.set(files);
   } catch (e: any) {
     wfError.set(e?.code === "ENOENT" ? t("errors.workflowsMissing") : String(e?.message ?? e));
@@ -158,8 +179,19 @@ export async function importDroppedWorkflows(e: WorkflowDrop): Promise<number> {
   return saveWorkflows(inputs);
 }
 
-export async function deleteWorkflow(name: string) {
-  await fs.unlink(`${workflowsRoot()}\\${name}`);
+export async function deleteWorkflow(file: WorkflowFile) {
+  const parts = file.relativePath.split("\\");
+  if (
+    parts.length === 0 ||
+    parts.some((part) => !part || part === "." || part === ".." || /[\\/:*?"<>|\x00-\x1f]/.test(part)) ||
+    !/\.json$/i.test(parts[parts.length - 1])
+  ) {
+    throw new Error("Invalid workflow path");
+  }
+  const path = `${workflowsRoot()}\\${parts.join("\\")}`;
+  const info = await fs.lstat(path);
+  if (info.isSymbolicLink() || !info.isFile()) throw new Error("Invalid workflow path");
+  await fs.unlink(path);
   await scanWorkflows();
 }
 

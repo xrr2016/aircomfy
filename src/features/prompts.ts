@@ -21,12 +21,6 @@ function newId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** The row title shown for a prompt: the start of its content. */
-export function deriveTitle(content: string): string {
-  const firstLine = content.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
-  return firstLine.length > 0 ? (firstLine.length > 32 ? `${firstLine.slice(0, 32)}…` : firstLine) : t("prompts.untitled");
-}
-
 function isPrompt(value: unknown): value is Prompt {
   if (!value || typeof value !== "object") return false;
   const p = value as Record<string, unknown>;
@@ -40,7 +34,11 @@ function isPrompt(value: unknown): value is Prompt {
 
 /** Fills in fields older saved prompts don't have. */
 function normalize(p: Prompt): Prompt {
-  return { ...p, kind: p.kind === "negative" ? "negative" : "positive" };
+  return {
+    ...p,
+    title: p.title || t("prompts.untitled"),
+    kind: p.kind === "negative" ? "negative" : "positive",
+  };
 }
 
 /** Loads the saved prompts once at startup; newest first. */
@@ -61,10 +59,10 @@ async function persist() {
   await Storage.setItem(KEY, JSON.stringify(prompts()));
 }
 
-export async function addPrompt(content: string, kind: PromptKind): Promise<Prompt> {
+export async function addPrompt(title: string, content: string, kind: PromptKind): Promise<Prompt> {
   const prompt: Prompt = {
     id: newId(),
-    title: deriveTitle(content),
+    title,
     content,
     kind,
     updatedAt: Date.now(),
@@ -74,20 +72,15 @@ export async function addPrompt(content: string, kind: PromptKind): Promise<Prom
   return prompt;
 }
 
-/** In-place content edit that keeps the prompt's list position. */
-export async function setPromptContent(id: string, content: string) {
-  prompts.update((list) => list.map((p) => (p.id === id ? { ...p, title: deriveTitle(content), content } : p)));
+/** In-place title edit that keeps the prompt's list position. */
+export async function setPromptTitle(id: string, title: string) {
+  prompts.update((list) => list.map((p) => (p.id === id ? { ...p, title } : p)));
   await persist();
 }
 
-export async function updatePrompt(id: string, content: string, kind: PromptKind) {
-  prompts.update((list) =>
-    list.map((p) =>
-      p.id === id
-        ? { ...p, title: deriveTitle(content), content, kind, updatedAt: Date.now() }
-        : p,
-    ),
-  );
+/** In-place content edit that keeps the prompt's list position. */
+export async function setPromptContent(id: string, content: string) {
+  prompts.update((list) => list.map((p) => (p.id === id ? { ...p, content } : p)));
   await persist();
 }
 

@@ -1,8 +1,7 @@
 import { effect, locale, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Sheet, TextView } from "nsh/base";
+import { Sheet, TextView, Tooltip, Tree, type TreeEntry, type TreeItem } from "nsh/base";
 import { Checkbox } from "shadcn-nsh/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "shadcn-nsh/table";
 import { Button, ConfirmOverlay, Empty, Icon, IconButton, Spinner } from "../ui";
 
 import {
@@ -20,8 +19,64 @@ import {
 } from "../comfy";
 import type { WorkflowDetail, WorkflowDrop, WorkflowFile } from "../comfy";
 
+const FILE_ID = "file:";
+const DIR_ID = "dir:";
+
 function hasWorkflow(e: { uris: string[]; mimeTypes: string[] }): boolean {
   return e.uris.some((uri) => /\.json(?:$|\?)/i.test(uri)) || e.mimeTypes.some((type) => /json/i.test(type));
+}
+
+function actionTooltip(label: string) {
+  return (
+    <Tooltip placement="top" class="rounded-md border border-border bg-popover px-2 py-1 shadow-md">
+      <Text class="text-xs text-popover-foreground">{label}</Text>
+    </Tooltip>
+  );
+}
+
+function fileId(relativePath: string): string {
+  return `${FILE_ID}${relativePath}`;
+}
+
+function dirId(relativePath: string): string {
+  return `${DIR_ID}${relativePath}`;
+}
+
+function relativePathFromTreeId(id: string): string | null {
+  return id.startsWith(FILE_ID) ? id.slice(FILE_ID.length) : null;
+}
+
+function folderPaths(relativePath: string): string[] {
+  const parts = relativePath.split("\\");
+  const paths: string[] = [];
+  let current = "";
+  for (let i = 0; i < parts.length - 1; i++) {
+    current = current ? `${current}\\${parts[i]}` : parts[i];
+    paths.push(current);
+  }
+  return paths;
+}
+
+function workflowTreeItems(files: readonly WorkflowFile[]): TreeItem[] {
+  const roots: TreeItem[] = [];
+  const folders = new Map<string, TreeItem>();
+  for (const file of files) {
+    const parts = file.relativePath.split("\\");
+    let level = roots;
+    let parent = "";
+    for (let i = 0; i < parts.length - 1; i++) {
+      parent = parent ? `${parent}\\${parts[i]}` : parts[i];
+      let folder = folders.get(parent);
+      if (!folder) {
+        folder = { id: dirId(parent), label: parts[i], children: [] };
+        folders.set(parent, folder);
+        level.push(folder);
+      }
+      level = folder.children!;
+    }
+    level.push({ id: fileId(file.relativePath), label: file.name });
+  }
+  return roots;
 }
 
 export function Workflows(props: { active: () => boolean; onClose?: () => void }) {
@@ -31,10 +86,19 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   const using = signal<string | null>(null);
   const notice = signal("");
   const selected = signal<ReadonlySet<string>>(new Set());
+  const activeRow = signal<string | null>(null);
+  const collapsed = signal<ReadonlySet<string>>(new Set());
   const pending = signal<{ title: string; description: string; run: () => Promise<void> } | null>(null);
   effect(() => {
     if (props.active()) void scanWorkflows();
   });
+  effect(() => {
+    const valid = new Set(workflows().map((f) => fileId(f.relativePath)));
+    const kept = [...selected()].filter((id) => valid.has(id));
+    if (kept.length !== selected().size) selected.set(new Set(kept));
+  });
+
+  const fileByTreeId = () => new Map(workflows().map((f) => [fileId(f.relativePath), f] as const));
 
   const runImport = async (work: () => Promise<number>) => {
     if (importing()) return;
@@ -76,10 +140,10 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   const remove = (f: WorkflowFile) => {
     pending.set({
       title: t("workflows.deleteTitle"),
-      description: f.name,
+      description: f.relativePath,
       run: async () => {
         try {
-          await deleteWorkflow(f.name);
+          await deleteWorkflow(f);
         } catch (e: any) {
           wfError.set(String(e?.message ?? e));
         }
@@ -88,16 +152,19 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   };
 
   const removeSelected = () => {
-    const names = [...selected()];
-    if (names.length === 0) return;
+    const byId = fileByTreeId();
+    const files = [...selected()]
+      .map((id) => byId.get(id))
+      .filter((f): f is WorkflowFile => f !== undefined);
+    if (files.length === 0) return;
     pending.set({
-      title: names.length === 1 ? t("workflows.deleteTitle") : t("workflows.deleteManyTitle", { count: names.length }),
+      title: files.length === 1 ? t("workflows.deleteTitle") : t("workflows.deleteManyTitle", { count: files.length }),
       description: t("workflows.deleteDesc"),
       run: async () => {
         let deleted = 0;
-        for (const name of names) {
+        for (const f of files) {
           try {
-            await deleteWorkflow(name);
+            await deleteWorkflow(f);
             deleted++;
           } catch (e: any) {
             wfError.set(String(e?.message ?? e));
@@ -109,19 +176,29 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
     });
   };
 
-  const toggleOne = (name: string, checked: boolean) => {
+  const toggleFile = (relativePath: string, checked: boolean) => {
     const next = new Set(selected());
-    if (checked) next.add(name);
-    else next.delete(name);
+    const id = fileId(relativePath);
+    if (checked) next.add(id);
+    else next.delete(id);
     selected.set(next);
   };
 
   const toggleAll = (checked: boolean) => {
-    selected.set(checked ? new Set(workflows().map((f) => f.name)) : new Set());
+    selected.set(checked ? new Set(workflows().map((f) => fileId(f.relativePath))) : new Set());
   };
 
-  const allSelected = () => workflows().length > 0 && workflows().every((f) => selected().has(f.name));
+  const allSelected = () => workflows().length > 0 && workflows().every((f) => selected().has(fileId(f.relativePath)));
   const someSelected = () => selected().size > 0 && !allSelected();
+
+  const folderIds = () => {
+    const ids = new Set<string>();
+    for (const file of workflows()) {
+      for (const path of folderPaths(file.relativePath)) ids.add(dirId(path));
+    }
+    return [...ids];
+  };
+  const expandedIds = () => folderIds().filter((id) => !collapsed().has(id));
 
   const countText = () => {
     const count = workflows().length;
@@ -133,6 +210,85 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
     const size = formatSize(detail()?.size ?? 0);
     if (nodes == null) return size;
     return `${size} · ${nodes === 1 ? t("workflows.nodesOne") : t("workflows.nodesMany", { count: nodes })}`;
+  };
+
+  const renderItem = (entry: TreeEntry) => {
+    const file = fileByTreeId().get(entry.id);
+    const rel = relativePathFromTreeId(entry.id);
+    return (
+      <View class="h-10 flex-row items-center gap-2 pr-2" style={{ paddingLeft: 8 + entry.depth * 16 }}>
+        <View class="w-5 items-center">
+          {file && rel ? (
+            <Checkbox
+              checked={selected().has(fileId(rel))}
+              onCheckedChange={(checked) => toggleFile(rel, checked === true)}
+              accessibilityLabel={t("workflows.selectA11y", { name: entry.label })}
+              testID={`select-${rel}`}
+            />
+          ) : null}
+        </View>
+        <View class="w-3">
+          <Text class="text-xs text-muted-foreground transition-transform group-aria-expanded:rotate-90">
+            {entry.folder ? "›" : ""}
+          </Text>
+        </View>
+        <Icon name={entry.folder ? "folder-open" : "workflow"} size={16} />
+        <Text class="min-w-0 flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
+          {entry.label}
+        </Text>
+        {file ? (
+          <>
+            <Text class="w-20 text-right text-xs text-muted-foreground">{formatSize(file.size)}</Text>
+            <Text class="w-24 text-xs text-muted-foreground">
+              {new Date(file.birthtimeMs).toLocaleDateString(locale())}
+            </Text>
+            <Text class="w-24 text-xs text-muted-foreground">
+              {new Date(file.mtimeMs).toLocaleDateString(locale())}
+            </Text>
+            <View class="w-24 flex-row justify-end gap-1">
+              <Button
+                size="sm"
+                variant="primary"
+                icon="external-link"
+                class="w-7 px-0"
+                disabled={using() !== null}
+                accessibilityLabel={t("workflows.useA11y", { name: file.name })}
+                tooltip={actionTooltip(t("workflows.use"))}
+                testID={`workflow-use-${file.relativePath}`}
+                onPress={() => void run(file)}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="eye"
+                class="w-7 px-0"
+                accessibilityLabel={t("workflows.viewA11y", { name: file.name })}
+                tooltip={actionTooltip(t("workflows.view"))}
+                testID={`workflow-view-${file.relativePath}`}
+                onPress={() => void view(file)}
+              />
+              <Button
+                size="sm"
+                variant="danger"
+                icon="trash-inverse"
+                class="w-7 px-0"
+                accessibilityLabel={t("workflows.deleteA11y", { name: file.name })}
+                tooltip={actionTooltip(t("common.delete"))}
+                testID={`workflow-delete-${file.relativePath}`}
+                onPress={() => remove(file)}
+              />
+            </View>
+          </>
+        ) : (
+          <>
+            <View class="w-20" />
+            <View class="w-24" />
+            <View class="w-24" />
+            <View class="w-24" />
+          </>
+        )}
+      </View>
+    );
   };
 
   return (
@@ -200,73 +356,52 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
         <Empty icon="workflow" title={t("workflows.empty")} />
       )}
       {workflows().length > 0 && (
-        <Scroll class="flex-1">
-          <Table class="w-full" accessibilityLabel={t("workflows.tableA11y")}>
-            <TableHeader>
-              <TableRow>
-                <TableHead class="w-10">
-                  <Checkbox
-                    checked={allSelected() ? true : someSelected() ? "indeterminate" : false}
-                    onCheckedChange={(checked) => toggleAll(checked === true)}
-                    accessibilityLabel={t("workflows.selectAll")}
-                    testID="workflow-select-all"
-                  />
-                </TableHead>
-                <TableHead class="flex-1">{t("workflows.colName")}</TableHead>
-                <TableHead class="w-24">{t("workflows.colSize")}</TableHead>
-                <TableHead class="w-32">{t("workflows.colModified")}</TableHead>
-                <TableHead class="w-56" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {workflows().map((f) => (
-                <TableRow selected={selected().has(f.name)}>
-                  <TableCell class="w-10">
-                    <Checkbox
-                      checked={selected().has(f.name)}
-                      onCheckedChange={(checked) => toggleOne(f.name, checked === true)}
-                      accessibilityLabel={t("workflows.selectA11y", { name: f.name })}
-                      testID={`select-${f.name}`}
-                    />
-                  </TableCell>
-                  <TableCell class="min-w-0 flex-1">
-                    <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
-                      {f.name}
-                    </Text>
-                  </TableCell>
-                  <TableCell class="w-24">{formatSize(f.size)}</TableCell>
-                  <TableCell class="w-32">
-                    {new Date(f.mtimeMs).toLocaleDateString(locale())}
-                  </TableCell>
-                  <TableCell class="w-56">
-                    <View class="flex-row justify-end gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        icon="workflow"
-                        disabled={using() !== null}
-                        onPress={() => void run(f)}
-                      >
-                        {t("workflows.use")}
-                      </Button>
-                      <Button size="sm" variant="secondary" icon="eye" onPress={() => void view(f)}>
-                        {t("workflows.view")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        icon="trash-inverse"
-                        onPress={() => remove(f)}
-                      >
-                        {t("common.delete")}
-                      </Button>
-                    </View>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Scroll>
+        <View class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
+          <View class="h-9 flex-row items-center gap-2 border-b border-border bg-muted px-2">
+            <View class="h-5 w-5 items-center justify-center rounded border border-border bg-background">
+              <Checkbox
+                checked={allSelected() ? true : someSelected() ? "indeterminate" : false}
+                onCheckedChange={(checked) => toggleAll(checked === true)}
+                accessibilityLabel={t("workflows.selectAll")}
+                testID="workflow-select-all"
+              />
+            </View>
+            <View class="w-3" />
+            <View class="w-4" />
+            <Text class="min-w-0 flex-1 text-xs font-medium text-muted-foreground">
+              {t("workflows.colName")}
+            </Text>
+            <Text class="w-20 text-right text-xs font-medium text-muted-foreground">
+              {t("workflows.colSize")}
+            </Text>
+            <Text class="w-24 text-xs font-medium text-muted-foreground">
+              {t("workflows.colCreated")}
+            </Text>
+            <Text class="w-24 text-xs font-medium text-muted-foreground">
+              {t("workflows.colModified")}
+            </Text>
+            <View class="w-24" />
+          </View>
+          <Tree
+            items={workflowTreeItems(workflows())}
+            expanded={expandedIds()}
+            selected={activeRow()}
+            reveal
+            onExpandedChange={({ expanded: next }) =>
+              collapsed.set(new Set(folderIds().filter((id) => !next.includes(id))))
+            }
+            onSelectedChange={({ selected: next }) => activeRow.set(next)}
+            onAction={({ id }) => {
+              const file = fileByTreeId().get(id);
+              if (file) void run(file);
+            }}
+            accessibilityLabel={t("workflows.tableA11y")}
+            class="min-h-0 flex-1"
+            listClass="py-1"
+            itemClass="group h-10 rounded-md hover:bg-accent selected:bg-primary/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            renderItem={renderItem}
+          />
+        </View>
       )}
       <Sheet
         side="right"
