@@ -1,18 +1,22 @@
-import { effect, locale, Scroll, signal, Text, View } from "nsh";
+import { effect, locale, PanResponder, Scroll, signal, Text, View } from "nsh";
+import type { TouchProps, ViewRef } from "nsh";
 import { t } from "nsh/i18n";
-import { Sheet, TextView, Tooltip, Tree, type TreeEntry, type TreeItem } from "nsh/base";
+import { Dialog, Sheet, TextView, Tooltip, Tree, type TreeEntry, type TreeItem } from "nsh/base";
 import { Checkbox } from "shadcn-nsh/checkbox";
-import { Button, ConfirmOverlay, Empty, Icon, IconButton, Spinner } from "../ui";
+import { Button, ConfirmOverlay, Empty, Field, Icon, IconButton, Spinner, TextInput } from "../ui";
 
 import {
+  createWorkflowFolder,
   deleteWorkflow,
   importDroppedWorkflows,
   importWorkflows,
+  moveWorkflow,
   openDir,
   readWorkflow,
   scanWorkflows,
   useWorkflow,
   wfError,
+  workflowFolders,
   workflows,
   workflowsRoot,
   wfScanning,
@@ -57,24 +61,35 @@ function folderPaths(relativePath: string): string[] {
   return paths;
 }
 
-function workflowTreeItems(files: readonly WorkflowFile[]): TreeItem[] {
+function parentDir(relativePath: string): string {
+  const parts = relativePath.split("\\");
+  return parts.slice(0, -1).join("\\");
+}
+
+function workflowTreeItems(files: readonly WorkflowFile[], folders: readonly string[]): TreeItem[] {
   const roots: TreeItem[] = [];
-  const folders = new Map<string, TreeItem>();
+  const byPath = new Map<string, TreeItem>();
+  const ensureFolder = (relative: string): TreeItem => {
+    const existing = byPath.get(relative);
+    if (existing) return existing;
+    const parts = relative.split("\\");
+    const parent = parts.slice(0, -1).join("\\");
+    const siblings = parent ? ensureFolder(parent).children! : roots;
+    const folder: TreeItem = {
+      id: dirId(relative),
+      label: parts[parts.length - 1],
+      children: [],
+      expandable: true,
+    };
+    byPath.set(relative, folder);
+    siblings.push(folder);
+    return folder;
+  };
+  for (const folder of folders) ensureFolder(folder);
   for (const file of files) {
-    const parts = file.relativePath.split("\\");
-    let level = roots;
-    let parent = "";
-    for (let i = 0; i < parts.length - 1; i++) {
-      parent = parent ? `${parent}\\${parts[i]}` : parts[i];
-      let folder = folders.get(parent);
-      if (!folder) {
-        folder = { id: dirId(parent), label: parts[i], children: [] };
-        folders.set(parent, folder);
-        level.push(folder);
-      }
-      level = folder.children!;
-    }
-    level.push({ id: fileId(file.relativePath), label: file.name });
+    const parent = parentDir(file.relativePath);
+    const siblings = parent ? ensureFolder(parent).children! : roots;
+    siblings.push({ id: fileId(file.relativePath), label: file.name });
   }
   return roots;
 }
@@ -89,6 +104,12 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   const activeRow = signal<string | null>(null);
   const collapsed = signal<ReadonlySet<string>>(new Set());
   const pending = signal<{ title: string; description: string; run: () => Promise<void> } | null>(null);
+  const creatingFolder = signal<string | null>(null);
+  const folderName = signal("");
+  const folderError = signal("");
+  const folderBusy = signal(false);
+  const dragFile = signal<WorkflowFile | null>(null);
+  const dragTarget = signal<string | null>(null);
   effect(() => {
     if (props.active()) void scanWorkflows();
   });
@@ -196,9 +217,129 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
     for (const file of workflows()) {
       for (const path of folderPaths(file.relativePath)) ids.add(dirId(path));
     }
+    for (const folder of workflowFolders()) ids.add(dirId(folder));
     return [...ids];
   };
   const expandedIds = () => folderIds().filter((id) => !collapsed().has(id));
+
+  const expandFolder = (relative: string) => {
+    if (!relative) return;
+    if (!collapsed().has(dirId(relative))) return;
+    collapsed.update((current) => {
+      const next = new Set(current);
+      next.delete(dirId(relative));
+      return next;
+    });
+  };
+
+  const parentForNewFolder = () => {
+    const active = activeRow();
+    if (!active) return "";
+    if (active.startsWith(DIR_ID)) return active.slice(DIR_ID.length);
+    const rel = relativePathFromTreeId(active);
+    return rel ? parentDir(rel) : "";
+  };
+
+  const openNewFolder = () => {
+    folderName.set("");
+    folderError.set("");
+    creatingFolder.set(parentForNewFolder());
+  };
+
+  const submitNewFolder = async () => {
+    const parent = creatingFolder();
+    if (parent === null || folderBusy()) return;
+    const name = folderName().trim();
+    if (!name) return;
+    folderBusy.set(true);
+    folderError.set("");
+    try {
+      await createWorkflowFolder(parent, name);
+      creatingFolder.set(null);
+      expandFolder(parent);
+      notice.set(t("workflows.folderCreated", { name }));
+    } catch (e: any) {
+      folderError.set(String(e?.message ?? e));
+    } finally {
+      folderBusy.set(false);
+    }
+  };
+
+  // Drag-to-move: a threshold PanResponder on a file's name (a plain press still
+  // selects), hit-tested against folder rows measured in page coordinates, since
+  // hover events are suppressed while a pointer is held down.
+  const folderRefs = new Map<string, ViewRef>();
+  const panCache = new Map<string, TouchProps>();
+  let headerRef: ViewRef | null = null;
+  let dragRects: { rel: string; left: number; top: number; width: number; height: number }[] = [];
+
+  const measureTargets = async () => {
+    const rects: typeof dragRects = [];
+    for (const [rel, ref] of folderRefs) {
+      const m = await ref.measure().catch(() => null);
+      if (m) rects.push({ rel, left: m.pagePosition.x, top: m.pagePosition.y, width: m.bounds.size.width, height: m.bounds.size.height });
+    }
+    if (headerRef) {
+      const m = await headerRef.measure().catch(() => null);
+      if (m) rects.push({ rel: "", left: m.pagePosition.x, top: m.pagePosition.y, width: m.bounds.size.width, height: m.bounds.size.height });
+    }
+    dragRects = rects;
+  };
+
+  const hitTarget = (x: number, y: number): string | null => {
+    for (const r of dragRects) {
+      if (x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height) return r.rel;
+    }
+    return null;
+  };
+
+  const startDrag = (file: WorkflowFile) => {
+    dragFile.set(file);
+    dragTarget.set(null);
+    void measureTargets();
+  };
+
+  const moveDrag = (x: number, y: number) => {
+    if (!dragFile()) return;
+    dragTarget.set(hitTarget(x, y));
+  };
+
+  const endDrag = async (x: number, y: number) => {
+    const file = dragFile();
+    dragFile.set(null);
+    dragTarget.set(null);
+    if (!file) return;
+    await measureTargets();
+    const target = hitTarget(x, y);
+    if (target === null || target === parentDir(file.relativePath)) return;
+    try {
+      await moveWorkflow(file, target);
+      expandFolder(target);
+      notice.set(t("workflows.moved", { name: file.name }));
+    } catch (e: any) {
+      wfError.set(String(e?.message ?? e));
+    }
+  };
+
+  const cancelDrag = () => {
+    dragFile.set(null);
+    dragTarget.set(null);
+  };
+
+  const dragPan = (file: WorkflowFile) => {
+    const cached = panCache.get(file.relativePath);
+    if (cached) return cached;
+    const handlers = PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 6,
+      onPanResponderGrant: () => startDrag(file),
+      onPanResponderMove: (e) => moveDrag(e.pageX, e.pageY),
+      onPanResponderRelease: (e) => void endDrag(e.pageX, e.pageY),
+      onPanResponderTerminate: () => cancelDrag(),
+    }).panHandlers;
+    panCache.set(file.relativePath, handlers);
+    return handlers;
+  };
 
   const countText = () => {
     const count = workflows().length;
@@ -215,8 +356,18 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
   const renderItem = (entry: TreeEntry) => {
     const file = fileByTreeId().get(entry.id);
     const rel = relativePathFromTreeId(entry.id);
+    const folderRel = entry.folder && entry.id.startsWith(DIR_ID) ? entry.id.slice(DIR_ID.length) : null;
+    const isTarget = folderRel !== null && dragTarget() === folderRel;
+    const isSource = file ? dragFile()?.relativePath === file.relativePath : false;
     return (
-      <View class="h-10 flex-row items-center gap-2 pr-2" style={{ paddingLeft: 8 + entry.depth * 16 }}>
+      <View
+        class={`h-10 flex-row items-center gap-2 pr-2 ${isTarget ? "rounded-md bg-primary/10 ring-2 ring-primary" : ""} ${isSource ? "opacity-50" : ""}`}
+        style={{ paddingLeft: 8 + entry.depth * 16 }}
+        ref={folderRel !== null ? (r) => {
+          if (r) folderRefs.set(folderRel, r);
+          else folderRefs.delete(folderRel);
+        } : undefined}
+      >
         <View class="w-5 items-center">
           {file && rel ? (
             <Checkbox
@@ -232,10 +383,15 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
             {entry.folder ? "›" : ""}
           </Text>
         </View>
-        <Icon name={entry.folder ? "folder-open" : "workflow"} size={16} />
-        <Text class="min-w-0 flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
-          {entry.label}
-        </Text>
+        <View
+          class="flex min-w-0 flex-1 flex-row items-center gap-2"
+          {...(file ? dragPan(file) : {})}
+        >
+          <Icon name={entry.folder ? "folder-open" : "workflow"} size={16} />
+          <Text class="min-w-0 flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
+            {entry.label}
+          </Text>
+        </View>
         {file ? (
           <>
             <Text class="w-20 text-right text-xs text-muted-foreground">{formatSize(file.size)}</Text>
@@ -322,6 +478,15 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           {t("common.rescan")}
         </Button>
         <Button
+          icon="folder"
+          variant="secondary"
+          onPress={() => openNewFolder()}
+          disabled={importing() || wfScanning()}
+          testID="new-workflow-folder"
+        >
+          {t("workflows.newFolder")}
+        </Button>
+        <Button
           icon="folder-open"
           variant="ghost"
           onPress={() => void openDir(workflowsRoot())}
@@ -344,6 +509,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
         </Text>
       </View>
       {notice() ? <Text class="px-1 text-xs text-muted-foreground">{notice()}</Text> : null}
+      {dragFile() ? <Text class="px-1 text-xs text-primary">{t("workflows.dragHint")}</Text> : null}
       {wfError() ? (
         <View class="rounded-(--radius) border border-destructive/40 bg-destructive/10 p-3">
           <Text class="text-sm text-destructive">{wfError()}</Text>
@@ -352,12 +518,17 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
       {(importing() || wfScanning()) && (
         <Spinner label={importing() ? t("workflows.importing") : t("workflows.scanning")} />
       )}
-      {!importing() && !wfScanning() && workflows().length === 0 && !wfError() && (
+      {!importing() && !wfScanning() && workflows().length === 0 && workflowFolders().length === 0 && !wfError() && (
         <Empty icon="workflow" title={t("workflows.empty")} />
       )}
-      {workflows().length > 0 && (
+      {(workflows().length > 0 || workflowFolders().length > 0) && (
         <View class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
-          <View class="h-9 flex-row items-center gap-2 border-b border-border bg-muted px-2">
+          <View
+            class={`h-9 flex-row items-center gap-2 border-b border-border bg-muted px-2 ${dragFile() && dragTarget() === "" ? "ring-2 ring-inset ring-primary" : ""}`}
+            ref={(r) => {
+              headerRef = r;
+            }}
+          >
             <View class="h-5 w-5 items-center justify-center rounded border border-border bg-background">
               <Checkbox
                 checked={allSelected() ? true : someSelected() ? "indeterminate" : false}
@@ -383,7 +554,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
             <View class="w-24" />
           </View>
           <Tree
-            items={workflowTreeItems(workflows())}
+            items={workflowTreeItems(workflows(), workflowFolders())}
             expanded={expandedIds()}
             selected={activeRow()}
             reveal
@@ -463,6 +634,59 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           }}
           onCancel={() => pending.set(null)}
         />
+      )}
+      {creatingFolder() !== null && (
+        <Dialog
+          open
+          role="dialog"
+          animation="fade"
+          accessibilityLabel={t("workflows.newFolderTitle")}
+          closeOnBackdropPress={!folderBusy()}
+          closeOnEscape={!folderBusy()}
+          onOpenChange={(e) => {
+            if (!e.open && !folderBusy()) creatingFolder.set(null);
+          }}
+          backdropClass="bg-black/40"
+          class="m-auto w-100 max-w-[92%] flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xl"
+        >
+          <Text class="text-base font-semibold text-foreground">{t("workflows.newFolderTitle")}</Text>
+          <Field
+            label={t("workflows.folderName")}
+            description={
+              creatingFolder()
+                ? t("workflows.folderIn", { parent: creatingFolder() ?? "" })
+                : t("workflows.folderAtRoot")
+            }
+            error={folderError()}
+          >
+            <TextInput
+              value={folderName()}
+              onChange={(e) => folderName.set(e.value)}
+              onSubmit={() => void submitNewFolder()}
+              placeholder={t("workflows.folderNamePlaceholder")}
+              accessibilityLabel={t("workflows.folderName")}
+              class="w-full"
+            />
+          </Field>
+          <View class="mt-1 flex-row justify-end gap-2">
+            <Button
+              variant="outline"
+              onPress={() => creatingFolder.set(null)}
+              disabled={folderBusy()}
+              testID="new-folder-cancel"
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="primary"
+              onPress={() => void submitNewFolder()}
+              disabled={folderBusy() || !folderName().trim()}
+              testID="new-folder-create"
+            >
+              {t("common.create")}
+            </Button>
+          </View>
+        </Dialog>
       )}
     </View>
   );

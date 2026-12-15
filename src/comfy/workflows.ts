@@ -15,6 +15,9 @@ export interface WorkflowFile {
 }
 
 export const workflows = signal<WorkflowFile[]>([]);
+// Relative folder paths under the workflows root, empty folders included, so the
+// tree can show them before any file lands in them.
+export const workflowFolders = signal<string[]>([]);
 export const wfScanning = signal(false);
 export const wfError = signal("");
 
@@ -32,7 +35,7 @@ interface WorkflowInput {
   bytes: Uint8Array | null;
 }
 
-async function scanWorkflowDir(dir: string, prefix: string, files: WorkflowFile[]) {
+async function scanWorkflowDir(dir: string, prefix: string, files: WorkflowFile[], folders: string[]) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.name.startsWith(".")) continue;
@@ -41,7 +44,9 @@ async function scanWorkflowDir(dir: string, prefix: string, files: WorkflowFile[
     if (!info) continue;
     if (info.isSymbolicLink()) continue;
     if (info.isDirectory()) {
-      await scanWorkflowDir(path, `${prefix}${entry.name}\\`, files);
+      const relative = `${prefix}${entry.name}`;
+      folders.push(relative);
+      await scanWorkflowDir(path, `${relative}\\`, files, folders);
     } else if (/\.json$/i.test(entry.name)) {
       files.push({
         name: entry.name,
@@ -60,17 +65,78 @@ export async function scanWorkflows() {
   wfError.set("");
   try {
     const files: WorkflowFile[] = [];
-    await scanWorkflowDir(workflowsRoot(), "", files);
+    const folders: string[] = [];
+    await scanWorkflowDir(workflowsRoot(), "", files, folders);
     files.sort((a, b) => {
       if (a.mtimeMs !== b.mtimeMs) return b.mtimeMs - a.mtimeMs;
       return a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0;
     });
+    folders.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     workflows.set(files);
+    workflowFolders.set(folders);
   } catch (e: any) {
     wfError.set(e?.code === "ENOENT" ? t("errors.workflowsMissing") : String(e?.message ?? e));
     workflows.set([]);
+    workflowFolders.set([]);
   }
   wfScanning.set(false);
+}
+
+/** The safe relative path pieces of a folder, or null when any part could escape the root. */
+function folderParts(relative: string): string[] | null {
+  const cleaned = relative.replace(/^\\+|\\+$/g, "");
+  if (!cleaned) return [];
+  const parts = cleaned.split("\\");
+  for (const part of parts) {
+    if (!part || part === "." || part === ".." || /[\\/:*?"<>|\x00-\x1f]/.test(part)) return null;
+  }
+  return parts;
+}
+
+async function freeNameIn(dir: string, name: string): Promise<string> {
+  let candidate = name;
+  let n = 1;
+  while (await fs.exists(`${dir}\\${candidate}`)) {
+    candidate = `${name.replace(/\.json$/i, "")} (${n++}).json`;
+  }
+  return `${dir}\\${candidate}`;
+}
+
+/** Creates a folder under `parentRelative` ("" for the root) and rescans; returns its relative path. */
+export async function createWorkflowFolder(parentRelative: string, name: string): Promise<string> {
+  const trimmed = name.trim();
+  if (
+    !trimmed ||
+    trimmed.startsWith(".") ||
+    /[. ]$/.test(trimmed) ||
+    /[\\/:*?"<>|\x00-\x1f]/.test(trimmed) ||
+    /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(trimmed)
+  ) {
+    throw new Error(t("errors.folderInvalid"));
+  }
+  const parent = folderParts(parentRelative);
+  if (!parent) throw new Error(t("errors.folderInvalid"));
+  const parentAbs = parent.length ? `${workflowsRoot()}\\${parent.join("\\")}` : workflowsRoot();
+  await fs.mkdir(parentAbs, { recursive: true });
+  const abs = `${parentAbs}\\${trimmed}`;
+  if (await fs.exists(abs)) throw new Error(t("errors.folderExists", { name: trimmed }));
+  await fs.mkdir(abs);
+  await scanWorkflows();
+  return parent.length ? `${parent.join("\\")}\\${trimmed}` : trimmed;
+}
+
+/** Moves a workflow into `targetRelative` ("" for the root), keeping its name free of clashes. */
+export async function moveWorkflow(file: WorkflowFile, targetRelative: string): Promise<void> {
+  const target = folderParts(targetRelative);
+  if (!target) throw new Error("Invalid folder path");
+  const info = await fs.lstat(file.path);
+  if (info.isSymbolicLink() || !info.isFile()) throw new Error("Invalid workflow path");
+  const dir = target.length ? `${workflowsRoot()}\\${target.join("\\")}` : workflowsRoot();
+  await fs.mkdir(dir, { recursive: true });
+  const dest = await freeNameIn(dir, file.name);
+  if (dest === file.path) return;
+  await fs.rename(file.path, dest);
+  await scanWorkflows();
 }
 
 /** A picked file's name, reduced to a plain `.json` basename. */

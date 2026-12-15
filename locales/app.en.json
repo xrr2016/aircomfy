@@ -34,7 +34,8 @@
     "install": "Install",
     "close": "Close",
     "closeNamed": "Close %{name}",
-    "confirmDelete": "Confirm delete"
+    "confirmDelete": "Confirm delete",
+    "create": "Create"
   },
   "status": {
     "off": "off",
@@ -198,7 +199,16 @@
     "deletedMany": "Deleted %{count} workflows",
     "opened": "Opened %{name}",
     "openFailed": "Couldn't open the workflow",
-    "pickerName": "ComfyUI workflow"
+    "pickerName": "ComfyUI workflow",
+    "newFolder": "New folder",
+    "newFolderTitle": "New folder",
+    "folderName": "Folder name",
+    "folderNamePlaceholder": "Enter a folder name",
+    "folderIn": "Will be created inside \"%{parent}\"",
+    "folderAtRoot": "Will be created in the root folder",
+    "folderCreated": "Created folder \"%{name}\"",
+    "moved": "Moved \"%{name}\"",
+    "dragHint": "Drag onto a folder to move it in, or onto the header to move it out to the root"
   },
   "models": {
     "sourceHfMirror": "HF mirror",
@@ -366,7 +376,9 @@
     "downloadFailed": "Download failed.",
     "fetch7ZipFailed": "Could not fetch 7-Zip.",
     "extractionFailed": "Extraction failed.",
-    "archiveNoPortable": "The archive did not contain a ComfyUI portable folder."
+    "archiveNoPortable": "The archive did not contain a ComfyUI portable folder.",
+    "folderInvalid": "That folder name is not valid.",
+    "folderExists": "The folder \"%{name}\" already exists."
   },
   "updater": {
     "downloading": "Downloading %{version}",
