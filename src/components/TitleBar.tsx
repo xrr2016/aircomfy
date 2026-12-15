@@ -23,11 +23,11 @@ function aircomfyLogo(ink: string) {
 const LOGO_LIGHT = aircomfyLogo("#1b1b1f");
 const LOGO_DARK = aircomfyLogo("#ededed");
 
-// Square dot over the `i`, mapped from the outlines' own grid: the `i` glyph
+// Round dot over the `i`, mapped from the outlines' own grid: the `i` glyph
 // sits at x offset 1352 and its stem spans local x 108..382, y 1222..1496, so
 // in mark coordinates the dot covers x 1460..1734 against viewBox
-// 48 -1576 8781 2014 at 78.5×18.
-const DOT = { left: 12.62, top: 0.72, size: 2.45 };
+// 48 -1576 8781 2014 at 78.5×18. Enlarged and rounded per the wordmark design.
+const DOT = { left: 12.31, top: 0.62, size: 3.07 };
 
 function Logo() {
   return (
@@ -38,7 +38,7 @@ function Logo() {
         style={{ width: 78.5, height: 18 }}
       />
       <View
-        class="absolute bg-primary"
+        class="absolute bg-primary rounded-full"
         style={{ left: DOT.left, top: DOT.top, width: DOT.size, height: DOT.size }}
       />
     </View>
