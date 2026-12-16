@@ -347,7 +347,14 @@
     "deleteTitle": "Delete this output?",
     "closePreview": "Close preview",
     "folderAll": "All folders",
-    "treeA11y": "Output folders"
+    "treeA11y": "Output folders",
+    "metaModel": "Model",
+    "metaPrompt": "Prompt",
+    "metaSampler": "Sampler",
+    "metaScheduler": "Scheduler",
+    "metaSteps": "Steps",
+    "metaCfg": "CFG",
+    "metaSeed": "Seed"
   },
   "errors": {
     "modelsMissing": "The models folder doesn't exist",

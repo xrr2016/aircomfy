@@ -129,3 +129,45 @@ export async function deleteOutput(file: OutputFile) {
   await fs.unlink(file.path);
   await scanOutputs();
 }
+
+export interface OutputMeta {
+  prompt?: string;
+  workflow?: string;
+}
+
+/**
+ * Reads ComfyUI's PNG text chunks (`prompt`, `workflow`), which hold the
+ * generation parameters. Videos carry no such metadata.
+ */
+export async function readOutputMeta(file: OutputFile): Promise<OutputMeta | null> {
+  if (file.kind !== "image") return null;
+  try {
+    const buf = await fs.readFile(file.path);
+    // PNG signature is 89 50 4E 47 0D 0A 1A 0A.
+    if (buf.length < 8 || buf[0] !== 0x89 || buf[1] !== 0x50) return null;
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const decoder = new TextDecoder("latin1");
+    const meta: OutputMeta = {};
+    let off = 8;
+    while (off + 8 <= buf.length) {
+      const len = dv.getUint32(off);
+      const type = String.fromCharCode(buf[off + 4], buf[off + 5], buf[off + 6], buf[off + 7]);
+      if (type === "tEXt") {
+        const data = buf.subarray(off + 8, Math.min(off + 8 + len, buf.length));
+        const nul = data.indexOf(0);
+        if (nul > 0) {
+          const key = decoder.decode(data.subarray(0, nul));
+          if (key === "prompt") meta.prompt = decoder.decode(data.subarray(nul + 1));
+          else if (key === "workflow") meta.workflow = decoder.decode(data.subarray(nul + 1));
+        }
+      } else if (type === "IDAT" || type === "IEND") {
+        // ComfyUI writes its text chunks before image data; stop there.
+        break;
+      }
+      off += 12 + len;
+    }
+    return meta.prompt || meta.workflow ? meta : null;
+  } catch {
+    return null;
+  }
+}

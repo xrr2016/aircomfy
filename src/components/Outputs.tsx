@@ -9,9 +9,65 @@ import {
   outputsError,
   outputsRoot,
   outputsScanning,
+  readOutputMeta,
   scanOutputs,
 } from "../comfy";
 import type { OutputFile } from "../comfy";
+
+/** Sampling parameters shown under the preview, from the PNG's `prompt` chunk. */
+type GenParams = {
+  model?: string;
+  prompt?: string;
+  sampler?: string;
+  scheduler?: string;
+  steps?: number;
+  cfg?: number;
+  seed?: number;
+};
+
+/** Walks an `inputs` link like `["6", 0]` to its source node. */
+function linkedNode(prompt: Record<string, any>, input: unknown): any | undefined {
+  if (!Array.isArray(input)) return undefined;
+  return prompt[input[0]];
+}
+
+function loaderName(prompt: Record<string, any>, input: unknown, depth = 0): string | undefined {
+  const node = linkedNode(prompt, input);
+  if (!node || depth > 4) return undefined;
+  const inputs = node.inputs ?? {};
+  const name =
+    inputs.ckpt_name ?? inputs.unet_name ?? inputs.lora_name ?? inputs.vae_name ?? inputs.model_name;
+  if (typeof name === "string") return name;
+  return loaderName(prompt, inputs.model, depth + 1);
+}
+
+/** Extracts the sampler settings ComfyUI writes into the PNG's `prompt` chunk. */
+function parseGenParams(promptText: string | undefined): GenParams | undefined {
+  if (!promptText) return undefined;
+  let prompt: Record<string, any>;
+  try {
+    const parsed = JSON.parse(promptText);
+    prompt = parsed.nodes ?? parsed;
+  } catch {
+    return undefined;
+  }
+  const samplerNode = Object.values(prompt).find((n: any) =>
+    String(n?.class_type ?? "").toLowerCase().includes("sampler"),
+  ) as any | undefined;
+  if (!samplerNode) return undefined;
+  const inputs = samplerNode.inputs ?? {};
+  const positive = linkedNode(prompt, inputs.positive);
+  const positiveText = positive?.inputs?.text;
+  return {
+    model: loaderName(prompt, inputs.model),
+    prompt: typeof positiveText === "string" ? positiveText : undefined,
+    sampler: typeof inputs.sampler_name === "string" ? inputs.sampler_name : undefined,
+    scheduler: typeof inputs.scheduler === "string" ? inputs.scheduler : undefined,
+    steps: typeof inputs.steps === "number" ? inputs.steps : undefined,
+    cfg: typeof inputs.cfg === "number" ? inputs.cfg : undefined,
+    seed: typeof inputs.seed === "number" ? inputs.seed : Number.isFinite(inputs.seed) ? Number(inputs.seed) : undefined,
+  };
+}
 
 type Filter = "all" | "image" | "video";
 
@@ -306,6 +362,31 @@ function OutputDetail(props: {
   onClose: () => void;
 }) {
   const pending = signal(false);
+  const params = signal<GenParams | null>(null);
+
+  effect(() => {
+    const file = props.file;
+    if (!file) return;
+    params.set(null);
+    void readOutputMeta(file).then((meta) => {
+      if (props.file === file) params.set(parseGenParams(meta?.prompt) ?? null);
+    });
+  });
+
+  const rows = computed(() => {
+    const p = params();
+    if (!p) return [];
+    const out: [string, string][] = [];
+    if (p.model) out.push([t("outputs.metaModel"), p.model]);
+    if (p.prompt) out.push([t("outputs.metaPrompt"), p.prompt]);
+    if (p.sampler) out.push([t("outputs.metaSampler"), p.sampler]);
+    if (p.scheduler) out.push([t("outputs.metaScheduler"), p.scheduler]);
+    if (p.steps !== undefined) out.push([t("outputs.metaSteps"), String(p.steps)]);
+    if (p.cfg !== undefined) out.push([t("outputs.metaCfg"), String(p.cfg)]);
+    if (p.seed !== undefined) out.push([t("outputs.metaSeed"), String(p.seed)]);
+    return out;
+  });
+
   return (
     <View class="flex-1 gap-3">
       <View class="flex-row items-center gap-2">
@@ -333,6 +414,18 @@ function OutputDetail(props: {
           ) : null}
         </View>
       </Scroll>
+      {rows().length > 0 ? (
+        <Scroll class="h-40 shrink-0 rounded-(--radius) border border-border bg-background" contentClass="p-3 gap-1.5">
+          {rows().map(([label, value]) => (
+            <View class="flex-row gap-2">
+              <Text class="w-24 shrink-0 text-xs text-muted-foreground">{label}</Text>
+              <Text class="flex-1 text-xs text-foreground" style={{ numberOfLines: 4 }}>
+                {value}
+              </Text>
+            </View>
+          ))}
+        </Scroll>
+      ) : null}
       <Text class="text-xs text-muted-foreground">
         {props.file
           ? `${props.file.subDir ? props.file.subDir + " · " : ""}${formatSize(props.file.size)} · ${new Date(props.file.mtimeMs).toLocaleString()}`

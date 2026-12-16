@@ -368,16 +368,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           else folderRefs.delete(folderRel);
         } : undefined}
       >
-        <View class="w-5 items-center">
-          {file && rel ? (
-            <Checkbox
-              checked={selected().has(fileId(rel))}
-              onCheckedChange={(checked) => toggleFile(rel, checked === true)}
-              accessibilityLabel={t("workflows.selectA11y", { name: entry.label })}
-              testID={`select-${rel}`}
-            />
-          ) : null}
-        </View>
+        <View class="w-5" />
         <View class="w-3">
           <Text class="text-xs text-muted-foreground transition-transform group-aria-expanded:rotate-90">
             {entry.folder ? "›" : ""}
@@ -387,6 +378,14 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
           class="flex min-w-0 flex-1 flex-row items-center gap-2"
           {...(file ? dragPan(file) : {})}
         >
+          {file && rel ? (
+            <Checkbox
+              checked={selected().has(fileId(rel))}
+              onCheckedChange={(checked) => toggleFile(rel, checked === true)}
+              accessibilityLabel={t("workflows.selectA11y", { name: entry.label })}
+              testID={`select-${rel}`}
+            />
+          ) : null}
           <Icon name={entry.folder ? "folder-open" : "workflow"} size={16} />
           <Text class="min-w-0 flex-1 text-sm text-foreground" style={{ numberOfLines: 1 }}>
             {entry.label}
@@ -404,7 +403,7 @@ export function Workflows(props: { active: () => boolean; onClose?: () => void }
             <View class="w-24 flex-row justify-end gap-1">
               <Button
                 size="sm"
-                variant="primary"
+                variant="outline"
                 icon="external-link"
                 class="w-7 px-0"
                 disabled={using() !== null}

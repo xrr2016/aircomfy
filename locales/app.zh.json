@@ -347,7 +347,14 @@
     "deleteTitle": "删除这条输出？",
     "closePreview": "关闭预览",
     "folderAll": "全部文件夹",
-    "treeA11y": "输出文件夹"
+    "treeA11y": "输出文件夹",
+    "metaModel": "模型",
+    "metaPrompt": "提示词",
+    "metaSampler": "采样器",
+    "metaScheduler": "调度器",
+    "metaSteps": "步数",
+    "metaCfg": "CFG",
+    "metaSeed": "种子"
   },
   "errors": {
     "modelsMissing": "models 目录不存在",
