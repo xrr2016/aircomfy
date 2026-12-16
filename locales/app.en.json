@@ -319,6 +319,11 @@
     "updateA11y": "Update %{name}",
     "checkA11y": "Check %{name} for updates",
     "deleteA11y": "Delete %{name}",
+    "tableA11y": "Plugins",
+    "selectAll": "Select all plugins",
+    "selectA11y": "Select %{name}",
+    "deleteSelected": "Delete selected (%{count})",
+    "colName": "Plugin",
     "pickerName": "ComfyUI node ZIP",
     "workingInstall": "Installing node…",
     "workingImport": "Importing node…",
@@ -340,7 +345,9 @@
     "kindImage": "Image",
     "kindVideo": "Video",
     "deleteTitle": "Delete this output?",
-    "closePreview": "Close preview"
+    "closePreview": "Close preview",
+    "folderAll": "All folders",
+    "treeA11y": "Output folders"
   },
   "errors": {
     "modelsMissing": "The models folder doesn't exist",

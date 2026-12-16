@@ -20,6 +20,7 @@ export function TextInput(props: {
   onChange?: (e: { value: string }) => void;
   onPress?: () => void;
   onSubmit?: (e: { text: string }) => void;
+  onBlur?: () => void;
   readonly?: boolean;
   multiline?: boolean;
   height?: number;
@@ -33,6 +34,7 @@ export function TextInput(props: {
       onChange={props.onChange}
       onPress={props.onPress}
       onSubmit={props.onSubmit}
+      onBlur={props.onBlur}
       readonly={props.readonly}
       multiline={props.multiline}
       style={props.height ? { height: props.height } : undefined}

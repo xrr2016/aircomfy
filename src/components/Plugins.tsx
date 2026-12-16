@@ -1,7 +1,8 @@
-import { effect, List, signal, Text, View } from "nsh";
+import { effect, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import type { ListRef } from "nsh";
-import { Button, ConfirmOverlay, Empty, Icon, Spinner, TextInput } from "../ui";
+import { Checkbox } from "shadcn-nsh/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "shadcn-nsh/table";
+import { Button, ConfirmOverlay, Empty, Spinner, TextInput } from "../ui";
 import {
   checkNodeUpdate,
   deleteNode,
@@ -30,20 +31,26 @@ export function Plugins(props: { active: () => boolean }) {
   const summary = signal("");
   const pending = signal<string | null>(null);
   const setPending = (name: string | null) => pending.set(name);
+  const selected = signal<ReadonlySet<string>>(new Set());
+  const bulkPending = signal(false);
   const highlight = signal<string | null>(null);
-  let listRef: ListRef | null = null;
   let highlightTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // "A node named X already exists." — scroll that row into view and flash its
-  // border green so the user sees the duplicate instead of hunting for it.
+  effect(() => {
+    const visible = new Set(nodes().map((node) => node.name));
+    const kept = [...selected()].filter((name) => visible.has(name));
+    if (kept.length !== selected().size) selected.set(new Set(kept));
+  });
+
+  // "A node named X already exists." — flash that row's border green so the
+  // user sees the duplicate instead of hunting for it.
   effect(() => {
     const match = /A node named (.+?) already exists\./.exec(nodeError());
     if (!match) return;
     const name = match[1].toLowerCase();
-    const index = nodes().findIndex((node) => node.name.toLowerCase() === name);
-    if (index < 0) return;
-    listRef?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
-    highlight.set(nodes()[index].name);
+    const node = nodes().find((node) => node.name.toLowerCase() === name);
+    if (!node) return;
+    highlight.set(node.name);
     if (highlightTimer) clearTimeout(highlightTimer);
     highlightTimer = setTimeout(() => highlight.set(null), 4000);
   });
@@ -147,8 +154,36 @@ export function Plugins(props: { active: () => boolean }) {
     }
   };
 
-  const remove = async (node: Node) => {
+  const remove = (node: Node) => {
     setPending(node.name);
+  };
+
+  const toggleOne = (name: string, checked: boolean) => {
+    const next = new Set(selected());
+    if (checked) next.add(name);
+    else next.delete(name);
+    selected.set(next);
+  };
+
+  const toggleAll = (checked: boolean) => {
+    selected.set(checked ? new Set(nodes().map((node) => node.name)) : new Set());
+  };
+
+  const allSelected = () => nodes().length > 0 && nodes().every((node) => selected().has(node.name));
+  const someSelected = () => selected().size > 0 && !allSelected();
+
+  const removeSelected = () => {
+    if (selected().size === 0 || busy()) return;
+    bulkPending.set(true);
+  };
+
+  const deleteSelected = async () => {
+    const names = [...selected()];
+    bulkPending.set(false);
+    if (names.length === 0) return;
+    summary.set("");
+    for (const name of names) await deleteNode(name);
+    selected.set(new Set());
   };
 
   return (
@@ -187,6 +222,17 @@ export function Plugins(props: { active: () => boolean }) {
               ? t("plugins.countOne")
               : t("plugins.countMany", { count: nodes().length })}
           </Text>
+          {selected().size > 0 && (
+            <Button
+              icon="trash-inverse"
+              variant="danger"
+              onPress={removeSelected}
+              disabled={busy()}
+              testID="plugin-delete-selected"
+            >
+              {t("plugins.deleteSelected", { count: selected().size })}
+            </Button>
+          )}
           <Button
             icon="sync"
             variant="secondary"
@@ -231,26 +277,98 @@ export function Plugins(props: { active: () => boolean }) {
       {!nodeWorking() && !nodesScanning() && nodes().length === 0 && !nodeError() && (
         <Empty icon="plug" title={t("plugins.empty")} />
       )}
-      <List
-        ref={(r) => (listRef = r)}
-        class="flex-1"
-        each={nodes()}
-        keyExtractor={(node) => node.name}
-        estimatedItemSize={64}
-        contentClass="gap-3"
-        children={(node) => (
-          <PluginRow
-            node={node}
-            state={() => checks()[node().name]}
-            checking={() => checking() === node().name}
-            highlighted={() => highlight() === node().name}
-            busy={busy}
-            onCheck={(item) => void checkOne(item.name)}
-            onUpdate={(item) => void updateOne(item.name)}
-            onDelete={(item) => void remove(item)}
-          />
-        )}
-      />
+      <Scroll class="flex-1">
+        <Table class="w-full" accessibilityLabel={t("plugins.tableA11y")}>
+          <TableHeader>
+            <TableRow>
+              <TableHead class="w-10">
+                <Checkbox
+                  checked={allSelected() ? true : someSelected() ? "indeterminate" : false}
+                  onCheckedChange={(checked) => toggleAll(checked === true)}
+                  accessibilityLabel={t("plugins.selectAll")}
+                  testID="plugin-select-all"
+                />
+              </TableHead>
+              <TableHead class="flex-1">{t("plugins.colName")}</TableHead>
+              <TableHead class="w-64" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {nodes().map((node) => (
+              <TableRow
+                selected={selected().has(node.name)}
+                class={highlight() === node.name ? "border-success bg-success/5" : undefined}
+              >
+                <TableCell class="w-10">
+                  <Checkbox
+                    checked={selected().has(node.name)}
+                    onCheckedChange={(checked) => toggleOne(node.name, checked === true)}
+                    accessibilityLabel={t("plugins.selectA11y", { name: node.name })}
+                    testID={`plugin-select-${node.name}`}
+                  />
+                </TableCell>
+                <TableCell class="min-w-0 flex-1 gap-0.5">
+                  <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
+                    {node.name}
+                  </Text>
+                  <Text class="text-xs text-muted-foreground">
+                    {`${t("plugins.meta", {
+                      source: sourceLabel(node.source),
+                      files: node.fileCount,
+                      size: formatBytes(node.size),
+                    })}${node.disabled ? ` · ${t("plugins.disabled")}` : ""}`}
+                  </Text>
+                  {checking() === node.name ? (
+                    <Text class="text-xs text-muted-foreground">{t("plugins.checking")}</Text>
+                  ) : statusLabel(checks()[node.name]) ? (
+                    <Text class="text-xs text-muted-foreground">
+                      {statusLabel(checks()[node.name])}
+                    </Text>
+                  ) : null}
+                </TableCell>
+                <TableCell class="w-64">
+                  <View class="flex-row justify-end gap-1.5">
+                    {checks()[node.name]?.state === "update-available" ? (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        icon="download"
+                        accessibilityLabel={t("plugins.updateA11y", { name: node.name })}
+                        disabled={busy()}
+                        onPress={() => void updateOne(node.name)}
+                      >
+                        {t("plugins.update")}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        icon="sync"
+                        accessibilityLabel={t("plugins.checkA11y", { name: node.name })}
+                        disabled={busy()}
+                        onPress={() => void checkOne(node.name)}
+                      >
+                        {t("plugins.check")}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      icon="trash-inverse"
+                      testID={`delete-${node.name}`}
+                      accessibilityLabel={t("plugins.deleteA11y", { name: node.name })}
+                      disabled={busy()}
+                      onPress={() => remove(node)}
+                    >
+                      {t("plugins.delete")}
+                    </Button>
+                  </View>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Scroll>
       {pending() !== null && (
       <ConfirmOverlay
         title={t("plugins.deleteTitle", { name: pending() ?? "" })}
@@ -262,6 +380,15 @@ export function Plugins(props: { active: () => boolean }) {
           if (name) void deleteNode(name);
         }}
         onCancel={() => setPending(null)}
+      />
+      )}
+      {bulkPending() && (
+      <ConfirmOverlay
+        title={t("plugins.deleteSelected", { count: selected().size })}
+        description={t("plugins.deleteDesc")}
+        busy={nodeWorking()}
+        onConfirm={() => void deleteSelected()}
+        onCancel={() => bulkPending.set(false)}
       />
       )}
     </View>
@@ -284,75 +411,4 @@ function statusLabel(result: NodeUpdateResult | undefined): string | null {
   if (result.state === "updated") return t("plugins.updated");
   if (result.state === "not-git") return result.message ?? t("plugins.notGit");
   return t("plugins.errorPrefix", { message: result.message ?? t("plugins.updateCheckFailed") });
-}
-
-function PluginRow(props: {
-  node: () => Node;
-  state: () => NodeUpdateResult | undefined;
-  checking: () => boolean;
-  highlighted: () => boolean;
-  busy: () => boolean;
-  onCheck: (node: Node) => void;
-  onUpdate: (node: Node) => void;
-  onDelete: (node: Node) => void;
-}) {
-  const status = () => statusLabel(props.state());
-  return (
-    <View
-      class={`flex-row items-center gap-3 rounded-xl border p-3 transition-colors ${props.highlighted() ? "border-success bg-success/5" : "border-border bg-card"}`}
-    >
-      <Icon name="plug" size={18} />
-      <View class="flex-1 gap-0.5">
-        <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
-          {props.node().name}
-        </Text>
-        <Text class="text-xs text-muted-foreground">
-          {`${t("plugins.meta", {
-            source: sourceLabel(props.node().source),
-            files: props.node().fileCount,
-            size: formatBytes(props.node().size),
-          })}${props.node().disabled ? ` · ${t("plugins.disabled")}` : ""}`}
-        </Text>
-        {props.checking() ? (
-          <Text class="text-xs text-muted-foreground">{t("plugins.checking")}</Text>
-        ) : status() ? (
-          <Text class="text-xs text-muted-foreground">{status()}</Text>
-        ) : null}
-      </View>
-      {props.state()?.state === "update-available" ? (
-        <Button
-          size="sm"
-          variant="primary"
-          icon="download"
-          accessibilityLabel={t("plugins.updateA11y", { name: props.node().name })}
-          disabled={props.busy()}
-          onPress={() => props.onUpdate(props.node())}
-        >
-          {t("plugins.update")}
-        </Button>
-      ) : (
-        <Button
-          size="sm"
-          variant="secondary"
-          icon="sync"
-          accessibilityLabel={t("plugins.checkA11y", { name: props.node().name })}
-          disabled={props.busy()}
-          onPress={() => props.onCheck(props.node())}
-        >
-          {t("plugins.check")}
-        </Button>
-      )}
-      <Button
-        size="sm"
-        variant="danger"
-        icon="trash-inverse"
-        testID={`delete-${props.node().name}`}
-        accessibilityLabel={t("plugins.deleteA11y", { name: props.node().name })}
-        disabled={props.busy()}
-        onPress={() => props.onDelete(props.node())}
-      >
-        {t("plugins.delete")}
-      </Button>
-    </View>
-  );
 }

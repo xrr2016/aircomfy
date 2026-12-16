@@ -1,6 +1,6 @@
 import { computed, effect, Image, Scroll, signal, Text, Video, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Sheet } from "nsh/base";
+import { Sheet, Tree, type TreeItem } from "nsh/base";
 import { Button, CardButton, ConfirmOverlay, Empty, IconButton, Segmented, Spinner } from "../ui";
 import {
   deleteOutput,
@@ -51,6 +51,9 @@ export function Outputs() {
   const scrollY = signal(0);
   const viewportHeight = signal(0);
   const removing = signal(false);
+  const folder = signal("");
+  const expanded = signal<string[]>([""]);
+  const selectedFolder = signal<string | null>("");
 
   effect(() => {
     void scanOutputs();
@@ -60,8 +63,31 @@ export function Outputs() {
 
   const filtered = () => {
     const kind = filter();
-    return outputs().filter((f) => kind === "all" || f.kind === kind);
+    const dir = folder();
+    return outputs().filter(
+      (f) => (kind === "all" || f.kind === kind) && (dir === "" || f.subDir === dir),
+    );
   };
+
+  /** One node per output subfolder, nested by path; the top node covers the whole root. */
+  const folderItems = computed<TreeItem[]>(() => {
+    const paths = new Set(outputs().map((f) => f.subDir).filter(Boolean));
+    const nodes = new Map<string, TreeItem>();
+    const ensure = (id: string): TreeItem => {
+      let node = nodes.get(id);
+      if (!node) {
+        node = { id, label: id.split("\\").pop() ?? id, children: [] };
+        nodes.set(id, node);
+        const parent = id.includes("\\") ? ensure(id.slice(0, id.lastIndexOf("\\"))) : null;
+        (parent ? (parent.children as TreeItem[]) : folderItemsRoot).push(node);
+      }
+      return node;
+    };
+    const folderItemsRoot: TreeItem[] = [];
+    for (const dir of [...paths].sort()) ensure(dir);
+    folderItemsRoot.sort((a, b) => a.label.localeCompare(b.label));
+    return [{ id: "", label: t("outputs.folderAll"), children: folderItemsRoot } as TreeItem];
+  });
 
   /** Greedy shortest-column packing: the waterfall of the sorted tiles. */
   const layout = computed(() => {
@@ -141,11 +167,47 @@ export function Outputs() {
           <Text class="text-sm text-destructive">{outputsError()}</Text>
         </View>
       ) : null}
-      {outputsScanning() && outputs().length === 0 && <Spinner label={t("outputs.scanning")} />}
-      {!outputsScanning() && filtered().length === 0 && !outputsError() && (
-        <Empty icon="download" title={t("outputs.emptyTitle")} hint={emptyHint()} />
-      )}
-      <Scroll
+      <View class="flex-1 flex-row gap-3">
+        <View class="w-56 shrink-0 rounded-(--radius) border border-border bg-card">
+          <Tree
+            items={folderItems()}
+            expanded={expanded()}
+            selected={selectedFolder()}
+            onExpandedChange={(e) => expanded.set(e.expanded)}
+            onSelectedChange={(e) => {
+              selectedFolder.set(e.selected);
+              folder.set(e.selected ?? "");
+            }}
+            accessibilityLabel={t("outputs.treeA11y")}
+            class="flex-1"
+            listClass="p-1"
+            itemClass="h-8 rounded-md px-2 hover:bg-accent selected:bg-primary/10"
+            renderItem={(entry) => (
+              <View
+                class="h-8 flex-row items-center gap-1.5"
+                style={{ paddingLeft: 4 + entry.depth * 14 }}
+              >
+                <Text
+                  class={`text-xs transition-transform group-aria-expanded:rotate-90 ${entry.folder ? "text-muted-foreground" : "text-transparent"}`}
+                >
+                  ›
+                </Text>
+                <Text
+                  class={`text-sm ${entry.id === "" ? "font-medium text-foreground" : "text-foreground"}`}
+                  style={{ numberOfLines: 1 }}
+                >
+                  {entry.label}
+                </Text>
+              </View>
+            )}
+          />
+        </View>
+        <View class="flex-1 flex-col gap-3">
+        {outputsScanning() && outputs().length === 0 && <Spinner label={t("outputs.scanning")} />}
+        {!outputsScanning() && filtered().length === 0 && !outputsError() && (
+          <Empty icon="download" title={t("outputs.emptyTitle")} hint={emptyHint()} />
+        )}
+        <Scroll
         class="flex-1"
         contentClass="pb-2"
         testID="outputs-scroll"
@@ -175,7 +237,9 @@ export function Outputs() {
             )}
           </Each>
         </View>
-      </Scroll>
+        </Scroll>
+        </View>
+      </View>
       <Sheet
         side="right"
         open={detail() !== null}

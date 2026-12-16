@@ -217,23 +217,10 @@ export function Prompts() {
                       </Text>
                     </TableCell>
                     <TableCell class="w-56">
-                      <TextInput
-                        value={p.title}
-                        onChange={(e) => void setPromptTitle(p.id, e.value)}
-                        accessibilityLabel={t("prompts.titleEditA11y", { title: p.title })}
-                        class="w-full"
-                      />
+                      <TitleInput prompt={p} />
                     </TableCell>
                     <TableCell class="min-w-0 flex-1">
-                      <TextInput
-                        multiline
-                        height={64}
-                        value={p.content}
-                        onChange={(e) => void setPromptContent(p.id, e.value)}
-                        placeholder={t("prompts.placeholder")}
-                        accessibilityLabel={t("prompts.editA11y", { title: p.title })}
-                        class="min-h-0 py-1.5"
-                      />
+                      <ContentInput prompt={p} />
                     </TableCell>
                     <TableCell class="w-56">
                       <View class="flex-row justify-end gap-1.5">
@@ -260,6 +247,50 @@ export function Prompts() {
         />
       )}
     </View>
+  );
+}
+
+// Edits stay in a local draft while the input has focus and commit on blur or
+// Enter; writing through on every keystroke replaces the prompts signal and
+// remounts the row, dropping focus mid-typing.
+function TitleInput(props: { prompt: Prompt }) {
+  const draft = signal(props.prompt.title);
+  const commit = () => {
+    const next = draft().trim();
+    if (!next) {
+      draft.set(props.prompt.title);
+      return;
+    }
+    if (next !== props.prompt.title) void setPromptTitle(props.prompt.id, next);
+  };
+  return (
+    <TextInput
+      value={draft()}
+      onChange={(e) => draft.set(e.value)}
+      onBlur={commit}
+      onSubmit={commit}
+      accessibilityLabel={t("prompts.titleEditA11y", { title: props.prompt.title })}
+      class="w-full"
+    />
+  );
+}
+
+function ContentInput(props: { prompt: Prompt }) {
+  const draft = signal(props.prompt.content);
+  const commit = () => {
+    if (draft() !== props.prompt.content) void setPromptContent(props.prompt.id, draft());
+  };
+  return (
+    <TextInput
+      multiline
+      height={64}
+      value={draft()}
+      onChange={(e) => draft.set(e.value)}
+      onBlur={commit}
+      placeholder={t("prompts.placeholder")}
+      accessibilityLabel={t("prompts.editA11y", { title: props.prompt.title })}
+      class="min-h-0 py-1.5"
+    />
   );
 }
 

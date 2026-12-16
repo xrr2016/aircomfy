@@ -319,6 +319,11 @@
     "updateA11y": "更新 %{name}",
     "checkA11y": "检查 %{name} 的更新",
     "deleteA11y": "删除 %{name}",
+    "tableA11y": "插件列表",
+    "selectAll": "选择全部插件",
+    "selectA11y": "选择 %{name}",
+    "deleteSelected": "删除所选（%{count}）",
+    "colName": "插件",
     "pickerName": "ComfyUI 节点 ZIP",
     "workingInstall": "正在安装节点…",
     "workingImport": "正在导入节点…",
@@ -340,7 +345,9 @@
     "kindImage": "图片",
     "kindVideo": "视频",
     "deleteTitle": "删除这条输出？",
-    "closePreview": "关闭预览"
+    "closePreview": "关闭预览",
+    "folderAll": "全部文件夹",
+    "treeA11y": "输出文件夹"
   },
   "errors": {
     "modelsMissing": "models 目录不存在",
