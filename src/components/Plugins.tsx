@@ -1,6 +1,7 @@
 import { effect, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Checkbox } from "shadcn-nsh/checkbox";
+import { Link } from "shadcn-nsh/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "shadcn-nsh/table";
 import { Button, ConfirmOverlay, Empty, Spinner, TextInput } from "../ui";
 import {
@@ -24,7 +25,6 @@ import {
 import type { Node, NodeSource, NodeUpdateResult } from "../comfy";
 
 export function Plugins(props: { active: () => boolean }) {
-  const repo = signal("");
   const checks = signal<Record<string, NodeUpdateResult>>({});
   const checking = signal<string | null>(null);
   const updatingAll = signal(false);
@@ -63,12 +63,6 @@ export function Plugins(props: { active: () => boolean }) {
   const setCheck = (name: string, result: NodeUpdateResult) =>
     checks.update((current) => ({ ...current, [name]: result }));
   const busy = () => nodeWorking() || checking() !== null || updatingAll();
-
-  const install = async () => {
-    const value = repo().trim();
-    if (!value || nodeWorking()) return;
-    if (await installNodeFromUrl(value)) repo.set("");
-  };
 
   const installMissing = async () => {
     if (busy()) return;
@@ -188,41 +182,16 @@ export function Plugins(props: { active: () => boolean }) {
 
   return (
     <View class="flex-1 gap-4">
-      <View class="flex-col gap-2">
-        <View class="flex-row items-center gap-2">
-          <Button
-            icon="import"
-            variant="secondary"
-            onPress={() => void importNodeZip()}
-            disabled={nodeWorking()}
-          >
-            {t("plugins.importZip")}
-          </Button>
-          <TextInput
-            value={repo()}
-            onChange={(event) => repo.set(event.value)}
-            onSubmit={() => void install()}
-            placeholder={t("plugins.repoPlaceholder")}
-            accessibilityLabel={t("plugins.repoA11y")}
-            class="w-64 shrink-0"
-          />
-          <Button
-            icon="download"
-            variant="primary"
-            onPress={() => void install()}
-            disabled={!repo().trim() || nodeWorking()}
-          >
-            {t("common.install")}
-          </Button>
-          <View class="flex-1" />
-        </View>
-        <View class="flex-row items-center gap-2">
-          <Text class="shrink-0 text-xs text-muted-foreground">
-            {nodes().length === 1
-              ? t("plugins.countOne")
-              : t("plugins.countMany", { count: nodes().length })}
-          </Text>
-          {selected().size > 0 && (
+      <View class="flex-row items-center gap-2">
+        <Button
+          icon="import"
+          variant="secondary"
+          onPress={() => void importNodeZip()}
+          disabled={nodeWorking()}
+        >
+          {t("plugins.importZip")}
+        </Button>
+        {selected().size > 0 && (
             <Button
               icon="trash-inverse"
               variant="danger"
@@ -264,7 +233,6 @@ export function Plugins(props: { active: () => boolean }) {
           >
             {t("common.openFolder")}
           </Button>
-        </View>
       </View>
       {nodeError() ? (
         <View class="rounded-(--radius) border border-destructive/40 bg-destructive/10 p-3">
@@ -279,7 +247,10 @@ export function Plugins(props: { active: () => boolean }) {
       )}
       <Scroll class="flex-1">
         <Table class="w-full" accessibilityLabel={t("plugins.tableA11y")}>
-          <TableHeader>
+          <TableHeader
+            class="bg-background"
+            style={{ position: "sticky", top: 0, zIndex: 10 }}
+          >
             <TableRow>
               <TableHead class="w-10">
                 <Checkbox
@@ -290,7 +261,11 @@ export function Plugins(props: { active: () => boolean }) {
                 />
               </TableHead>
               <TableHead class="flex-1">{t("plugins.colName")}</TableHead>
-              <TableHead class="w-64" />
+              <TableHead class="w-64 text-right">
+                {nodes().length === 1
+                  ? t("plugins.countOne")
+                  : t("plugins.countMany", { count: nodes().length })}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -308,12 +283,23 @@ export function Plugins(props: { active: () => boolean }) {
                   />
                 </TableCell>
                 <TableCell class="min-w-0 flex-1 gap-0.5">
-                  <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
-                    {node.name}
-                  </Text>
+                  {node.url ? (
+                    <Link
+                      inline
+                      href={node.url}
+                      accessibilityLabel={t("plugins.openRepoA11y", { name: node.name })}
+                      testID={`plugin-open-repo-${node.name}`}
+                    >
+                      {node.name}
+                    </Link>
+                  ) : (
+                    <Text class="text-sm text-foreground" style={{ numberOfLines: 1 }}>
+                      {node.name}
+                    </Text>
+                  )}
                   <Text class="text-xs text-muted-foreground">
                     {`${t("plugins.meta", {
-                      source: sourceLabel(node.source),
+                      source: metaSource(node),
                       files: node.fileCount,
                       size: formatBytes(node.size),
                     })}${node.disabled ? ` · ${t("plugins.disabled")}` : ""}`}
@@ -395,11 +381,47 @@ export function Plugins(props: { active: () => boolean }) {
   );
 }
 
+/** The install-by-URL controls, sized for the dialog's title bar. */
+export function PluginsInstall() {
+  const repo = signal("");
+  const install = async () => {
+    const value = repo().trim();
+    if (!value || nodeWorking()) return;
+    if (await installNodeFromUrl(value)) repo.set("");
+  };
+  return (
+    <View class="flex-row items-center gap-2">
+      <TextInput
+        value={repo()}
+        onChange={(event) => repo.set(event.value)}
+        onSubmit={() => void install()}
+        placeholder={t("plugins.repoPlaceholder")}
+        accessibilityLabel={t("plugins.repoA11y")}
+        class="w-64 shrink-0"
+      />
+      <Button
+        icon="download"
+        variant="primary"
+        onPress={() => void install()}
+        disabled={!repo().trim() || nodeWorking()}
+      >
+        {t("common.install")}
+      </Button>
+    </View>
+  );
+}
+
 function sourceLabel(source: NodeSource) {
   if (source === "github") return "GitHub";
   if (source === "zip") return "ZIP";
   if (source === "git") return "Git";
   return t("plugins.sourceLocal");
+}
+
+/** The meta line's source part: the origin plus the checked-out version, if any. */
+function metaSource(node: Node) {
+  const source = sourceLabel(node.source);
+  return node.version ? `${source} · ${node.version}` : source;
 }
 
 function statusLabel(result: NodeUpdateResult | undefined): string | null {

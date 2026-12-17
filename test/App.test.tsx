@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import process from "process";
 import fs from "fs/promises";
-import { applySettings, cmdWithEnv, hfMirror, launchEnv, proxyEnabled, proxyUrl } from "../src/comfy/process";
+import { applySettings, cmdWithEnv, launchEnv, proxyEnabled, proxyUrl } from "../src/comfy/process";
 import { routeModelDir } from "../src/comfy/models";
 import { useWorkflow } from "../src/comfy/workflows";
 import { checkNodeUpdate, updateNode } from "../src/comfy/nodes";
@@ -375,11 +375,10 @@ test("launch env carries the proxy and keeps localhost off it", () => {
   expect(command).toContain('set "HTTP_PROXY=http://127.0.0.1:7890"');
   expect(command).toContain('set "NO_PROXY=127.0.0.1,localhost,::1"');
   expect(command).toContain("ComfyUI\\main.py");
-  hfMirror.set(false);
   proxyEnabled.set(false);
-  expect(cmdWithEnv(["python"], launchEnv()).join(" ")).toBe("/c python");
-  hfMirror.set(true);
-  proxyEnabled.set(false);
+  expect(cmdWithEnv(["python"], launchEnv()).join(" ")).toBe(
+    '/c set "HF_ENDPOINT=https://hf-mirror.com" && python',
+  );
   proxyUrl.set("");
 });
 

@@ -4,10 +4,9 @@ import type { CommandOutput } from "process";
 import { signal } from "nsh";
 import { Storage } from "nsh";
 import { t } from "nsh/i18n";
-import { comfyDir, port, hfMirror, proxyEnabled, proxyUrl, applySettings, DEFAULT_PORT } from "../comfy/process";
+import { comfyDir, port, proxyEnabled, proxyUrl, applySettings, DEFAULT_PORT } from "../comfy/process";
 
 const KEY = "settings.v1";
-const MIRROR_KEY = "hfMirror.v1";
 const PROXY_KEY = "proxy.v1";
 const folderPicker = () =>
   [
@@ -57,9 +56,6 @@ export async function loadSettings() {
       port.set(s.port ?? DEFAULT_PORT);
     } catch {}
   }
-  const mirror = await Storage.getItem(MIRROR_KEY);
-  if (mirror === "true") hfMirror.set(true);
-  else if (mirror === "false") hfMirror.set(false);
   const proxy = await Storage.getItem(PROXY_KEY);
   if (proxy) {
     try {
@@ -124,12 +120,6 @@ export async function resetComfyDir() {
   if (Object.keys(saved).length > 0) await Storage.setItem(KEY, JSON.stringify(saved));
   else await Storage.removeItem(KEY);
   applySettings("", typeof saved.port === "number" ? saved.port : port());
-}
-
-/** Toggles the Hugging Face mirror and persists it at once. */
-export async function saveHfMirror(checked: boolean) {
-  hfMirror.set(checked);
-  await Storage.setItem(MIRROR_KEY, JSON.stringify(checked));
 }
 
 /** Applies the address as it is typed; invalid text stays in the field but never reaches a child process. */

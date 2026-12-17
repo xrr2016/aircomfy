@@ -1,6 +1,6 @@
 import { t } from "nsh/i18n";
 
-export type ModelSource = "hf-mirror" | "modelscope" | "hf" | "gitcode";
+export type ModelSource = "hf-mirror" | "modelscope" | "hf" | "gitcode" | "civitai";
 
 export interface ModelHit {
   id: string;
@@ -20,6 +20,7 @@ const HOST: Record<ModelSource, string> = {
   modelscope: "www.modelscope.cn",
   hf: "huggingface.co",
   gitcode: "gitcode.com",
+  civitai: "civitai.com",
 };
 
 const GITCODE_HEADERS = {
@@ -89,6 +90,7 @@ async function getJson(url: string, headers?: Record<string, string>): Promise<a
 
 export async function searchModels(source: ModelSource, query: string): Promise<ModelHit[]> {
   if (source === "gitcode") return gitcodeSearch(query);
+  if (source === "civitai") return civitaiSearch(query);
   if (source === "modelscope") {
     const url = `https://${HOST.modelscope}/openapi/v1/models?search=${encodeURIComponent(query)}&page_size=20&page_number=1`;
     const data = await getJson(url);
@@ -120,6 +122,41 @@ export async function searchModels(source: ModelSource, query: string): Promise<
       size: null,
     }];
   });
+}
+
+/** Civitai's model page: its id is the numeric model id. */
+async function civitaiSearch(query: string): Promise<ModelHit[]> {
+  const url = `https://${HOST.civitai}/api/v1/models?limit=20&query=${encodeURIComponent(query)}`;
+  const data = await getJson(url);
+  const items = (data?.items ?? []) as Record<string, unknown>[];
+  return items.flatMap((item) => {
+    const id = typeof item.id === "number" && item.id > 0 ? String(item.id) : null;
+    if (!id) return [];
+    const stats = (item.stats ?? {}) as Record<string, unknown>;
+    return [{
+      id,
+      source: "civitai" as const,
+      downloads: numberOrZero(stats.downloadCount),
+      likes: numberOrZero(stats.thumbsUpCount),
+      size: null,
+    }];
+  });
+}
+
+/** The download link of the latest version's largest weight file of a Civitai model. */
+async function civitaiDownloadUrl(id: string): Promise<string> {
+  const data = await getJson(`https://${HOST.civitai}/api/v1/models/${encodeURIComponent(id)}`);
+  const versions = (data?.modelVersions ?? []) as Record<string, unknown>[];
+  const files = (versions[0]?.files ?? []) as Record<string, unknown>[];
+  const weights = files.filter(
+    (file) => typeof file.name === "string" && isWeightFile(file.name),
+  );
+  if (!weights.length) throw new Error(NO_WEIGHT_FILE);
+  const best = weights.reduce((a, b) => (numberOrZero(b.sizeKB) > numberOrZero(a.sizeKB) ? b : a));
+  if (typeof best.downloadUrl !== "string" || !best.downloadUrl) {
+    throw new Error("No download link");
+  }
+  return best.downloadUrl;
 }
 
 async function gitcodeSearch(query: string): Promise<ModelHit[]> {
@@ -180,6 +217,7 @@ async function gitcodeFiles(id: string): Promise<RepoFile[]> {
 
 export function modelPageUrl(hit: ModelHit): string {
   if (hit.source === "gitcode") return `https://gitcode.com/${hit.id}`;
+  if (hit.source === "civitai") return `https://${HOST.civitai}/models/${hit.id}`;
   return hit.source === "modelscope"
     ? `https://${HOST.modelscope}/models/${hit.id}`
     : "https://huggingface.co/" + hit.id;
@@ -191,6 +229,7 @@ export async function weightDownloadUrl(hit: ModelHit): Promise<string> {
     const weightFile = largestWeight(files);
     return gitcodeLfsBatch(hit.id, weightFile.path);
   }
+  if (hit.source === "civitai") return civitaiDownloadUrl(hit.id);
 
   const files = hit.source === "modelscope"
     ? await modelScopeFiles(hit.id)

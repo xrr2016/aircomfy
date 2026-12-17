@@ -48,6 +48,7 @@
         "github.com",
         "codeload.github.com",
         "raw.githubusercontent.com",
+        "civitai.com",
         "cdn.jsdelivr.net",
         "pypi.org",
         "files.pythonhosted.org"

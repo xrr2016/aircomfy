@@ -25,8 +25,6 @@ let restartRequested = false;
 export const comfyDir = signal("");
 export const port = signal(DEFAULT_PORT);
 
-// Whether ComfyUI downloads models through the Hugging Face mirror.
-export const hfMirror = signal(true);
 export const proxyEnabled = signal(false);
 export const proxyUrl = signal("");
 
@@ -74,7 +72,8 @@ export function cmdWithEnv(command: string[], env: Record<string, string> = chil
 }
 
 export function launchEnv(): Record<string, string> {
-  return { ...(hfMirror() ? { HF_ENDPOINT } : {}), ...childEnv() };
+  // Model downloads always go through the Hugging Face mirror.
+  return { HF_ENDPOINT, ...childEnv() };
 }
 
 type LogSink = (text: string) => void;
@@ -206,10 +205,6 @@ export async function start() {
     `$ .\\python_embeded\\python.exe ${launchArgs().join(" ")}${envLabel ? ` (${envLabel})` : ""}`,
   );
   try {
-    // NSH 0.8.1 Windows defect: the session's FIRST child process exits
-    // silently with code 1 and no output. Warm up with one throwaway child.
-    const warm = await process.run("cmd.exe", ["/c", pythonPath(), "--version"], { cwd: comfyDir(), timeoutMs: 10000 });
-    console.log(`[comfy] warmup: code=${warm.code} ${JSON.stringify(warm.stdout)}`);
     child = process.spawn("cmd.exe", cmdWithEnv([pythonPath(), ...launchArgs()], env), {
       cwd: comfyDir(),
       lines: true,

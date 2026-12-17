@@ -12,7 +12,7 @@ import { Canvas } from "../components/Canvas";
 import { LogWindow, logHeight, setLogHeight } from "../components/LogView";
 import { Models } from "../components/Models";
 import { StatusBar } from "../components/StatusBar";
-import { Plugins } from "../components/Plugins";
+import { Plugins, PluginsInstall } from "../components/Plugins";
 import { Prompts } from "../components/Prompts";
 import { Settings } from "../components/Settings";
 import { Workflows } from "../components/Workflows";
@@ -89,6 +89,7 @@ export function ComfyUI() {
                 <Text class="text-base font-semibold text-foreground">
                   {t(item.labelKey)}
                 </Text>
+                {item.id === "plugins" && <PluginsInstall />}
                 <View class="flex-1" />
                 <IconButton
                   icon="x"

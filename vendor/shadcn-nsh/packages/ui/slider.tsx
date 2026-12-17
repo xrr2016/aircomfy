@@ -86,7 +86,8 @@ export function Slider(props: SliderProps) {
   ]);
   const vertical = () => props.axis === "vertical";
   const field = joinFieldState({ disabled: () => !!props.disabled });
-  const fieldRef = signal<ViewRef | undefined>(undefined);
+  // NSH 0.10.0: the base ref is a `SliderRef` (it has `focus()`), not a `ViewRef`.
+  const fieldRef = signal<{ focus(): void } | undefined>(undefined);
   // A `FieldLabel` or a `Label htmlFor` names it; the app's own name wins.
   const control = useFieldControl(props, {
     focus: () => {

@@ -35,6 +35,7 @@ const sources = (): readonly { value: ModelSource; label: string }[] => [
   { value: "modelscope", label: "ModelScope" },
   { value: "hf", label: "HF" },
   { value: "gitcode", label: "GitCode" },
+  { value: "civitai", label: "Civitai" },
 ];
 
 export function Models() {

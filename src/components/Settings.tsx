@@ -11,14 +11,12 @@ import {
   chooseComfyDir,
   dirCheck,
   dirInput,
-  hfMirror,
   normalizeProxyUrl,
   openDir,
   portInput,
   proxyEnabled,
   proxyInput,
   resetComfyDir,
-  saveHfMirror,
   saveProxyAddress,
   saveProxyEnabled,
   saveSettings,
@@ -173,24 +171,6 @@ export function Settings() {
                 accessibilityLabel={t("settings.proxyAddressA11y")}
               />
             </Field>
-          </View>
-        </Card>
-        <Card>
-          <CardTitle title={t("settings.downloadsTitle")} />
-          <View class="gap-2">
-            <Switch
-              checked={hfMirror()}
-              onChange={({ checked }) => void saveHfMirror(checked)}
-              accessibilityLabel={t("settings.hfMirror")}
-              class="flex-row items-center gap-3"
-              trackClass="w-11 rounded-full bg-muted p-0.5 transition-colors checked:bg-primary"
-              thumbClass="size-5 rounded-full bg-background shadow-sm transition-transform checked:translate-x-5"
-            >
-              <Text class="text-sm text-foreground">{t("settings.hfMirror")}</Text>
-            </Switch>
-            <Text class="text-xs text-muted-foreground">
-              {t("settings.hfMirrorHint")}
-            </Text>
           </View>
         </Card>
       </View>

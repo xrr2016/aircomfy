@@ -123,10 +123,7 @@
     "proxyPlaceholder": "http://127.0.0.1:7890",
     "proxyAddressA11y": "Proxy address",
     "proxyInvalid": "Use http://host:port",
-    "proxyEmpty": "Enter a proxy address",
-    "downloadsTitle": "Model downloads",
-    "hfMirror": "Hugging Face mirror",
-    "hfMirrorHint": "Sets HF_ENDPOINT to hf-mirror.com when ComfyUI starts, for when Hugging Face is unreachable."
+    "proxyEmpty": "Enter a proxy address"
   },
   "language": {
     "zh": "简体中文",
@@ -319,6 +316,7 @@
     "updateA11y": "Update %{name}",
     "checkA11y": "Check %{name} for updates",
     "deleteA11y": "Delete %{name}",
+    "openRepoA11y": "Open %{name}'s repository page",
     "tableA11y": "Plugins",
     "selectAll": "Select all plugins",
     "selectA11y": "Select %{name}",

@@ -15,6 +15,10 @@ export interface Node {
   mtimeMs: number;
   source: NodeSource;
   disabled: boolean;
+  /** Tag or short commit of a git checkout; null for non-git plugins. */
+  version: string | null;
+  /** The plugin's repository page; null when no origin is known. */
+  url: string | null;
 }
 
 export const nodes = signal<Node[]>([]);
@@ -278,8 +282,44 @@ async function summarize(dir: string, depth: number): Promise<{ size: number; fi
   return { size, files, mtimeMs };
 }
 
-async function nodeSource(dir: string): Promise<NodeSource> {
-  try {
+/** A git checkout's version: the newest tag if any, else the short commit. */
+async function gitVersion(dir: string): Promise<string | null> {
+  const result = await git(dir, ["describe", "--tags", "--always"], 15000);
+  return result.code === 0 ? firstLine(result.stdout) || null : null;
+}
+
+/** A plugin's repository page: GitHub-installed ones store their owner/repo, a git
+ *  checkout reports its origin; other sources have no known home. */
+async function nodeUrl(dir: string, source: NodeSource): Promise<string | null> {
+  if (source === "github") {
+    try {
+      const metadata = JSON.parse(await fs.readFile(`${dir}\\.aircomfy-plugin.json`, "utf8")) as {
+        reference?: unknown;
+      };
+      if (typeof metadata.reference === "string") {
+        // A reference may pin a tag (`owner/repo@v1.2`), which is not part of the URL.
+        const repo = metadata.reference.split("@")[0];
+        if (SHORT_REPO.test(repo)) return `https://github.com/${repo}`;
+      }
+    } catch {}
+  }
+  if (source === "git") {
+    const remote = await git(dir, ["remote", "get-url", "origin"], 15000);
+    if (remote.code === 0) return normalizeRemote(firstLine(remote.stdout));
+  }
+  return null;
+}
+
+/** Turns git's remote forms into the https page a browser can open. */
+function normalizeRemote(remote: string): string | null {
+  if (!remote) return null;
+  const scp = /^git@([^:]+):(.+?)(?:\.git)?$/.exec(remote);
+  if (scp) return `https://${scp[1]}/${scp[2]}`;
+  if (/^https?:\/\//.test(remote)) return remote;
+  return null;
+}
+
+async function nodeSource(dir: string): Promise<NodeSource> {  try {
     const metadata = JSON.parse(await fs.readFile(`${dir}\\.aircomfy-plugin.json`, "utf8")) as { source?: unknown };
     if (metadata.source === "github" || metadata.source === "zip") return metadata.source;
   } catch {}
@@ -293,21 +333,27 @@ export async function scanNodes() {
   nodeError.set("");
   try {
     const entries = await fs.readdir(root, { withFileTypes: true });
-    const found: Node[] = [];
-    for (const entry of entries) {
-      if (!entry.isDirectory() || entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
-      const path = `${root}\\${entry.name}`;
-      const summary = await summarize(path, 0);
-      found.push({
-        name: entry.name,
-        path,
-        size: summary.size,
-        fileCount: summary.files,
-        mtimeMs: summary.mtimeMs,
-        source: await nodeSource(path),
-        disabled: /\.disabled$/i.test(entry.name),
-      });
-    }
+    const dirs = entries.filter(
+      (entry) => entry.isDirectory() && !entry.name.startsWith(".") && !SKIP_DIRS.has(entry.name),
+    );
+    const found = await Promise.all(
+      dirs.map(async (entry): Promise<Node> => {
+        const path = `${root}\\${entry.name}`;
+        const summary = await summarize(path, 0);
+        const source = await nodeSource(path);
+        return {
+          name: entry.name,
+          path,
+          size: summary.size,
+          fileCount: summary.files,
+          mtimeMs: summary.mtimeMs,
+          source,
+          disabled: /\.disabled$/i.test(entry.name),
+          version: source === "git" ? await gitVersion(path) : null,
+          url: await nodeUrl(path, source),
+        };
+      }),
+    );
     found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     nodes.set(found);
   } catch (error) {

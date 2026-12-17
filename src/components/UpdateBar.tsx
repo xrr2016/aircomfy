@@ -98,9 +98,14 @@ export function UpdateBar() {
           </View>
         )}
       {version && (
-        <Text class="text-xs text-muted-foreground" testID="app-version">
-          {`v${version}`}
-        </Text>
+        <View
+          onPress={(e) => {
+            if (e.clickCount >= 2) void checkUpdate(state);
+          }}
+          testID="app-version"
+        >
+          <Text class="text-xs text-muted-foreground">{`v${version}`}</Text>
+        </View>
       )}
     </View>
   );
