@@ -100,7 +100,7 @@ type ColumnLayout = {
   tiles: TileLayout[];
 };
 
-export function Outputs() {
+export function Assets() {
   const filter = signal<Filter>("all");
   const detail = signal<OutputFile | null>(null);
   const containerWidth = signal(0);

@@ -16,7 +16,7 @@ import { Plugins, PluginsInstall } from "../components/Plugins";
 import { Prompts } from "../components/Prompts";
 import { Settings } from "../components/Settings";
 import { Workflows } from "../components/Workflows";
-import { Outputs } from "../components/Outputs";
+import { Assets } from "../components/Assets";
 
 export function ComfyUI() {
   let web: WebViewRef | null = null;
@@ -110,7 +110,7 @@ export function ComfyUI() {
             )}
             {openPanel() === item.id && item.id === "models" && <Models />}
             {openPanel() === item.id && item.id === "prompts" && <Prompts />}
-            {openPanel() === item.id && item.id === "outputs" && <Outputs />}
+            {openPanel() === item.id && item.id === "outputs" && <Assets />}
           </Dialog>
         ))}
 

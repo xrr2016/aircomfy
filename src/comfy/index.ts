@@ -19,8 +19,8 @@ export {
 export type { ModelHit, ModelSource } from "./modelSearch";
 export { workflows, workflowFolders, wfScanning, wfError, workflowsRoot, scanWorkflows, importWorkflows, importDroppedWorkflows, deleteWorkflow, readWorkflow, useWorkflow, createWorkflowFolder, moveWorkflow } from "./workflows";
 export type { WorkflowFile, WorkflowDetail, WorkflowDrop, UseWorkflowResult } from "./workflows";
-export { outputs, outputsScanning, outputsError, outputsRoot, scanOutputs, deleteOutput, IMAGE_EXT, readOutputMeta } from "./outputs";
-export type { OutputFile, OutputMeta } from "./outputs";
+export { outputs, outputsScanning, outputsError, outputsRoot, scanOutputs, deleteOutput, IMAGE_EXT, readOutputMeta } from "./assets";
+export type { OutputFile, OutputMeta } from "./assets";
 export { setWebView } from "./webview";
 export { gpuInfo, gpuDetecting, detectGpu, installComfyUI, installState, installError, PACKAGE_LABELS, PACKAGE_URLS, pickVariant } from "./install";
 export type { GpuInfo, PackageVariant, InstallStage } from "./install";
