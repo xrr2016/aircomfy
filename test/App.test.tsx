@@ -372,12 +372,13 @@ test("launch env carries the proxy and keeps localhost off it", () => {
   proxyEnabled.set(true);
   const command = cmdWithEnv(["python", "ComfyUI\\main.py"], launchEnv()).join(" ");
   expect(command).toContain('set "HF_ENDPOINT=https://hf-mirror.com"');
+  expect(command).toContain('set "PYTHONIOENCODING=utf-8"');
   expect(command).toContain('set "HTTP_PROXY=http://127.0.0.1:7890"');
   expect(command).toContain('set "NO_PROXY=127.0.0.1,localhost,::1"');
   expect(command).toContain("ComfyUI\\main.py");
   proxyEnabled.set(false);
   expect(cmdWithEnv(["python"], launchEnv()).join(" ")).toBe(
-    '/c set "HF_ENDPOINT=https://hf-mirror.com" && python',
+    '/c set "HF_ENDPOINT=https://hf-mirror.com" && set "PYTHONIOENCODING=utf-8" && set "PYTHONUTF8=1" && python',
   );
   proxyUrl.set("");
 });

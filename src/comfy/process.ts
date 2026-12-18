@@ -73,7 +73,9 @@ export function cmdWithEnv(command: string[], env: Record<string, string> = chil
 
 export function launchEnv(): Record<string, string> {
   // Model downloads always go through the Hugging Face mirror.
-  return { HF_ENDPOINT, ...childEnv() };
+  // Python otherwise emits GBK on Windows while the log reader decodes
+  // UTF-8, garbling every non-ASCII character in the output.
+  return { HF_ENDPOINT, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1", ...childEnv() };
 }
 
 type LogSink = (text: string) => void;
