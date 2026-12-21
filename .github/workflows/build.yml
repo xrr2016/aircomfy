@@ -19,7 +19,7 @@ jobs:
       - name: Setup NSH
         uses: native-shell/setup-nsh@v1
         with:
-          version: v0.10.0
+          version: v0.10.1
 
       - name: Install Windows linker
         shell: pwsh

@@ -1,14 +1,4 @@
-import {
-  Clipboard,
-  effect,
-  keymap,
-  signal,
-  Storage,
-  Text,
-  untracked,
-  View,
-  windowSize,
-} from "nsh";
+import { Clipboard, effect, keymap, signal, Storage, Text, untracked, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { ResizablePanel, ResizablePanelGroup, Terminal } from "nsh/base";
 import type { TerminalRef } from "nsh/base";
@@ -62,7 +52,7 @@ export function LogView() {
         term = r;
       }}
       accessibilityLabel={t("log.label")}
-      class="flex-1 overflow-hidden rounded-lg border border-border bg-background px-3 py-2"
+      class="flex-1 overflow-hidden  px-3 py-2"
     />
   );
 }
@@ -95,10 +85,10 @@ export function TerminalPanel(props: { visible: boolean; onCollapse: () => void 
       size={logHeight()}
       minSize={MIN_HEIGHT}
       onResize={(event) => setLogHeight(event.size)}
-      class="overflow-hidden border-t border-border bg-card"
+      class="flex-1 px-1"
     >
-      <View class="flex-1 flex-col px-4 pt-1 pb-4">
-        <View class="h-6 flex-row items-center justify-end gap-1">
+      <View class="flex-1 flex-col bg-background rounded-xl border border-border shadow-sm">
+        <View class="h-7 flex-row items-center justify-end">
           <IconButton
             icon={copied() ? "circle-check" : "copy"}
             label={copied() ? t("log.copied") : t("log.copy")}

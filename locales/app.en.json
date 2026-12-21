@@ -13,6 +13,7 @@
   },
   "common": {
     "check": "Check",
+    "github": "Open GitHub repository",
     "openFolder": "Open folder",
     "reset": "Reset",
     "save": "Save",

@@ -2,13 +2,15 @@ import { appInfo, Text, View, openUrl } from "nsh";
 import { t } from "nsh/i18n";
 import { Icon as Glyph, type IconNode } from "shadcn-nsh";
 import { colors } from "shadcn-nsh/theme";
-import { Button } from "../ui";
+import { Button, IconButton } from "../ui";
 import {
   checkUpdate,
   downloadUpdate,
   installUpdate,
   useUpdate,
 } from "../comfy";
+
+const REPO_URL = "https://github.com/xrr2016/aircomfy";
 
 const RING_R = 10;
 
@@ -129,6 +131,12 @@ export function UpdateBar() {
             )}
           </View>
         )}
+      <IconButton
+        icon="github"
+        label={t("common.github")}
+        onPress={() => void openUrl(REPO_URL)}
+        testID="open-github"
+      />
       {version && (
         <View
           onPress={(e) => {

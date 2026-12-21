@@ -44,6 +44,7 @@ test("app opens with the sections", async () => {
   expect(app.texts()).toContain("Plugins");
   expect(app.texts()).toContain("Models");
   expect(app.shows("id:nav-settings")).toBe(true);
+  expect(app.shows("id:open-github")).toBe(true);
   expect(app.shows("label:Show log")).toBe(true);
   expect(app.texts()).toContain("Choose the ComfyUI folder to get started");
   expect(app.texts()).toContain("Choose");

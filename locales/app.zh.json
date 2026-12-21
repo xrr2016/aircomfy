@@ -13,6 +13,7 @@
   },
   "common": {
     "check": "检查",
+    "github": "打开 GitHub 仓库",
     "openFolder": "打开文件夹",
     "reset": "重置",
     "save": "保存",
