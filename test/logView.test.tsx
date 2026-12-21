@@ -36,13 +36,12 @@ test("log window resizes from its top handle and keeps the height", async () => 
     { timeout: 5000 },
   );
 
-  await app.keyboard.press("escape");
+  await app.press("id:log-collapse");
   await app.waitUntil(() => !app.shows("id:log-panel"), { timeout: 5000 });
   await app.press("id:toggle-log");
   await app.waitFor("id:log-panel");
   expect(app.layout("id:log-panel")?.height).toBe(after.height);
 });
-
 test("log window restores its saved height", async () => {
   const app = await open("../App.tsx", {
     platform: "windows",
@@ -69,13 +68,13 @@ test("log window clamps an oversized saved height", async () => {
   await app.waitUntil(
     () => {
       const panel = app.layout("id:log-panel");
-      return panel !== null && panel.height >= 700 && panel.height <= 704 && panel.y >= 96;
+      return panel !== null && panel.height >= 500 && panel.y + panel.height <= 800;
     },
     { timeout: 5000 },
   );
 });
 
-test("pressing the area above the log dismisses it", async () => {
+test("the collapse button hides the terminal panel", async () => {
   const app = await open("../App.tsx", {
     platform: "windows",
     width: 1280,
@@ -85,6 +84,21 @@ test("pressing the area above the log dismisses it", async () => {
   await app.waitFor("Start");
   await app.press("id:toggle-log");
   await app.waitFor("id:log-panel");
-  await app.press("id:log-dismiss-area");
+  await app.press("id:log-collapse");
   await app.waitUntil(() => !app.shows("id:log-panel"), { timeout: 5000 });
+});
+
+test("the copy button copies the log and shows it copied", async () => {
+  const app = await open("../App.tsx", {
+    platform: "windows",
+    width: 1280,
+    height: 800,
+    storage: { "ui.language.v1": "en" },
+  });
+  await app.waitFor("Start");
+  await app.press("id:toggle-log");
+  await app.waitFor("id:log-panel");
+  await app.press("id:log-copy");
+  await app.waitUntil(() => app.shows("label:Copied"), { timeout: 5000 });
+  expect(app.clipboard()).not.toBeNull();
 });

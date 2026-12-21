@@ -59,6 +59,8 @@
     "show": "Show log",
     "hide": "Hide log",
     "resize": "Resize log window",
+    "copy": "Copy log",
+    "copied": "Copied",
     "resizeHint": "Drag to resize · %{grow} / %{shrink}"
   },
   "canvas": {

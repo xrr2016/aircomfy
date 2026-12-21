@@ -1,5 +1,7 @@
 import { appInfo, Text, View, openUrl } from "nsh";
 import { t } from "nsh/i18n";
+import { Icon as Glyph, type IconNode } from "shadcn-nsh";
+import { colors } from "shadcn-nsh/theme";
 import { Button } from "../ui";
 import {
   checkUpdate,
@@ -7,6 +9,41 @@ import {
   installUpdate,
   useUpdate,
 } from "../comfy";
+
+const RING_R = 10;
+
+/** The track, a full circle, and the progress arc from the top of the ring. */
+function progressNodes(progress: number): { track: IconNode; arc: IconNode } {
+  const track: IconNode = [["circle", { cx: 12, cy: 12, r: RING_R }]];
+  const p = Math.min(Math.max(progress, 0), 1);
+  if (p <= 0) return { track, arc: [] };
+  if (p >= 1) return { track, arc: [["circle", { cx: 12, cy: 12, r: RING_R }]] };
+  const a = ((p * 360 - 90) * Math.PI) / 180;
+  const x = 12 + RING_R * Math.cos(a);
+  const y = 12 + RING_R * Math.sin(a);
+  const large = p > 0.5 ? 1 : 0;
+  return {
+    track,
+    arc: [["path", { d: `M 12 2 A ${RING_R} ${RING_R} 0 ${large} 1 ${x.toFixed(3)} ${y.toFixed(3)}` }]],
+  };
+}
+
+function ProgressRing(props: { progress: number; size?: number }) {
+  const size = props.size ?? 18;
+  const percent = Math.round(Math.min(Math.max(props.progress, 0), 1) * 100);
+  const { track, arc } = progressNodes(props.progress);
+  return (
+    <View class="items-center justify-center" style={{ width: size, height: size }}>
+      <Glyph icon={track} size={size} tint={colors.muted} weight={2.5} />
+      {arc.length > 0 && (
+        <View class="absolute inset-0">
+          <Glyph icon={arc} size={size} tint={colors.primary} weight={2.5} />
+        </View>
+      )}
+      <Text class="absolute text-[7px] font-semibold text-primary">{percent}</Text>
+    </View>
+  );
+}
 
 export function UpdateBar() {
   const state = useUpdate();
@@ -17,15 +54,10 @@ export function UpdateBar() {
     <View class="flex-row items-center gap-3">
       {state.downloading() && (
         <View class="flex-row items-center gap-2" testID="update-downloading">
+          <ProgressRing progress={state.progress()} size={18} />
           <Text class="text-xs text-muted-foreground">
             {t("updater.downloading", { version: update()?.version ?? "" })}
           </Text>
-          <View class="h-1.5 w-24 overflow-hidden rounded-full">
-            <View
-              class="h-full rounded-full bg-primary transition-all duration-150"
-              style={{ width: `${Math.round(state.progress() * 100)}%` }}
-            />
-          </View>
         </View>
       )}
       {state.downloaded() && (

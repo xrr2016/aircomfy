@@ -121,6 +121,13 @@ const X: IconNode = [
   ["path", { d: "m6 6 12 12" }],
 ];
 
+const ChevronDown: IconNode = [["path", { d: "m6 9 6 6 6-6" }]];
+
+const Copy: IconNode = [
+  ["rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }],
+  ["path", { d: "M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" }],
+];
+
 const Reset: IconNode = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }],
   ["path", { d: "M3 3v5h5" }],
@@ -144,6 +151,8 @@ export const icons = {
   folder: Folder,
   search: Search,
   "circle-check": CircleCheck,
+  "chevron-down": ChevronDown,
+  copy: Copy,
   "external-link": ExternalLink,
   x: X,
   reset: Reset,

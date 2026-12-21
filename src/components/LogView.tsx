@@ -1,4 +1,5 @@
 import {
+  Clipboard,
   effect,
   keymap,
   signal,
@@ -11,6 +12,7 @@ import {
 import { t } from "nsh/i18n";
 import { ResizablePanel, ResizablePanelGroup, Terminal } from "nsh/base";
 import type { TerminalRef } from "nsh/base";
+import { IconButton } from "../ui";
 import { lines, onLog } from "../comfy";
 
 const HEIGHT_KEY = "log.height.v1";
@@ -18,6 +20,7 @@ const DEFAULT_HEIGHT = 320;
 const MIN_HEIGHT = 160;
 const SPACE_ABOVE = 96;
 const KEYBOARD_STEP = 32;
+const COPIED_MS = 1500;
 
 const height = signal(DEFAULT_HEIGHT);
 let changed = false;
@@ -65,74 +68,52 @@ export function LogView() {
 }
 
 /**
- * The resizable container for the log sheet. The empty area above the log
- * dismisses the sheet, just like the sheet's own backdrop.
+ * The terminal panel, docked under the content: the content panel above it
+ * shrinks while it is open. The grip above it resizes it; the chevron in its
+ * top-right corner collapses it.
  */
-export function LogWindow(props: {
-  height: number;
-  onHeightChange: (height: number) => void;
-  onHeightStep: (delta: number) => void;
-  onDismiss: () => void;
-  resizeLabel: string;
-}) {
+export function TerminalPanel(props: { visible: boolean; onCollapse: () => void }) {
   keymap.bind(
     {
-      "ctrl+up": () => props.onHeightStep(KEYBOARD_STEP),
-      "ctrl+down": () => props.onHeightStep(-KEYBOARD_STEP),
+      "ctrl+up": () => setLogHeight(logHeight() + KEYBOARD_STEP),
+      "ctrl+down": () => setLogHeight(logHeight() - KEYBOARD_STEP),
     },
     { when: "notEditing", repeat: true, overFocused: true },
   );
+  const copied = signal(false);
+  const copyLog = async () => {
+    const text = lines().join("\n");
+    const result = await Clipboard.writeText(text);
+    if (result === "failed") return;
+    copied.set(true);
+    setTimeout(() => copied.set(false), COPIED_MS);
+  };
   return (
-    <ResizablePanelGroup
-      axis="vertical"
-      class="w-full flex-1"
-      handleClass="h-6 w-16 self-center items-center justify-center bg-transparent"
-      renderHandle={(handle) => {
-        const hintVisible = handle.state === "hovered" ? "opacity-100" : "opacity-0";
-        return (
-          <View
-            style={{ pointerEvents: "none" }}
-            class="relative h-6 w-16 items-center justify-center"
-          >
-            <View class="h-1 w-10 rounded-full bg-muted-foreground/35 transition-colors duration-150 group-hover:bg-muted-foreground/70 group-active:bg-primary motion-reduce:transition-none" />
-            <View
-              style={{ pointerEvents: "none" }}
-              class={`absolute top-7 flex-row rounded-md border border-border bg-popover px-2 py-1 shadow-md transition-opacity duration-150 motion-reduce:transition-none ${hintVisible}`}
-              accessibilityElementsHidden={true}
-            >
-              <Text class="text-xs text-popover-foreground">
-                {t("log.resizeHint", {
-                  grow: keymap.label("ctrl+up"),
-                  shrink: keymap.label("ctrl+down"),
-                })}
-              </Text>
-            </View>
-          </View>
-        );
-      }}
-      handleAccessibilityLabel={props.resizeLabel}
+    <ResizablePanel
+      testID="log-panel"
+      visible={props.visible}
+      size={logHeight()}
+      minSize={MIN_HEIGHT}
+      onResize={(event) => setLogHeight(event.size)}
+      class="overflow-hidden border-t border-border bg-card"
     >
-      <ResizablePanel minSize={SPACE_ABOVE}>
-        <View
-          testID="log-dismiss-area"
-          class="flex-1"
-          onPress={props.onDismiss}
-          accessible={false}
-          focusable={false}
-          accessibilityElementsHidden={true}
-        />
-      </ResizablePanel>
-      <ResizablePanel
-        testID="log-panel"
-        size={props.height}
-        minSize={MIN_HEIGHT}
-        onResize={(event) => props.onHeightChange(event.size)}
-        class="overflow-hidden rounded-t-xl border border-b-0 border-border bg-card shadow-2xl"
-      >
-        <View class="flex-1 flex-col px-4 pt-4 pb-4">
-          <LogView />
+      <View class="flex-1 flex-col px-4 pt-1 pb-4">
+        <View class="h-6 flex-row items-center justify-end gap-1">
+          <IconButton
+            icon={copied() ? "circle-check" : "copy"}
+            label={copied() ? t("log.copied") : t("log.copy")}
+            onPress={() => void copyLog()}
+            testID="log-copy"
+          />
+          <IconButton
+            icon="chevron-down"
+            label={t("log.hide")}
+            onPress={props.onCollapse}
+            testID="log-collapse"
+          />
         </View>
-      </ResizablePanel>
-    </ResizablePanelGroup>
+        <LogView />
+      </View>
+    </ResizablePanel>
   );
 }

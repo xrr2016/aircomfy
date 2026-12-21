@@ -1,6 +1,6 @@
 import { signal, Text, View } from "nsh";
+import { Dialog, ResizablePanel, ResizablePanelGroup, Sheet } from "nsh/base";
 import type { WebViewRef } from "nsh";
-import { Dialog, Sheet } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Icon, IconButton } from "../ui";
 import { InstallComfyUI } from "../components/InstallComfyUI";
@@ -9,7 +9,7 @@ import type { TabId } from "../components/ComfyControls";
 import { NAV } from "../components/ComfyControls";
 import { TitleBar } from "../components/TitleBar";
 import { Canvas } from "../components/Canvas";
-import { LogWindow, logHeight, setLogHeight } from "../components/LogView";
+import { TerminalPanel } from "../components/LogView";
 import { Models } from "../components/Models";
 import { StatusBar } from "../components/StatusBar";
 import { Plugins, PluginsInstall } from "../components/Plugins";
@@ -29,38 +29,36 @@ export function ComfyUI() {
   return (
     <View class="flex-1 flex-col bg-muted">
       <TitleBar openPanel={openPanel} showSettings={showSettings} />
-      <Canvas
-          onInstall={() => showInstall.set(true)}
-          onRef={(r) => {
-            web = r;
-            setWebView(r);
-          }}
-        />
-
-        <StatusBar
-          showLog={showLog}
-          onRefresh={() => web?.reload()}
-          refreshDisabled={blank()}
-        />
-
-        <Sheet
-          side="bottom"
-          open={showLog()}
-          onOpenChange={(e) => showLog.set(e.open)}
-          accessibilityLabel={t("title.terminal")}
-          popupClass="size-full flex-col"
-        >
-          <LogWindow
-            height={logHeight()}
-            onHeightChange={setLogHeight}
-            onHeightStep={(delta) => setLogHeight(logHeight() + delta)}
-            onDismiss={() => showLog.set(false)}
-            resizeLabel={t("log.resize")}
+      <ResizablePanelGroup
+        axis="vertical"
+        class="flex-1"
+        handleClass="bg-transparent"
+        handleThumbClass="h-1 w-10 rounded-full bg-muted-foreground/35 transition-colors group-hover:bg-muted-foreground/70 group-active:bg-primary"
+        handleAccessibilityLabel={t("log.resize")}
+      >
+        <ResizablePanel minSize={200}>
+          <Canvas
+            onInstall={() => showInstall.set(true)}
+            onRef={(r) => {
+              web = r;
+              setWebView(r);
+            }}
           />
-        </Sheet>
+        </ResizablePanel>
+        <TerminalPanel
+          visible={showLog()}
+          onCollapse={() => showLog.set(false)}
+        />
+      </ResizablePanelGroup>
 
-        <Sheet
-          side="right"
+      <StatusBar
+        showLog={showLog}
+        onRefresh={() => web?.reload()}
+        refreshDisabled={blank()}
+      />
+
+      <Sheet
+        side="right"
           open={showSettings()}
           onOpenChange={(e) => showSettings.set(e.open)}
           accessibilityLabel={t("title.settings")}
