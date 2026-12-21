@@ -85,9 +85,9 @@ export function TerminalPanel(props: { visible: boolean; onCollapse: () => void 
       size={logHeight()}
       minSize={MIN_HEIGHT}
       onResize={(event) => setLogHeight(event.size)}
-      class="flex-1 px-1"
+      class="overflow-hidden border-t border-border bg-card"
     >
-      <View class="flex-1 flex-col bg-background rounded-xl border border-border shadow-sm">
+      <View class="flex-1 flex-col">
         <View class="h-7 flex-row items-center justify-end">
           <IconButton
             icon={copied() ? "circle-check" : "copy"}

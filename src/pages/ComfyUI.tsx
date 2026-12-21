@@ -32,7 +32,7 @@ export function ComfyUI() {
       <ResizablePanelGroup
         axis="vertical"
         class="flex-1"
-        handleClass="bg-transparent"
+        handleClass="bg-transparent transition-colors group-hover:bg-muted-foreground/40"
         handleThumbClass="bg-transparent opacity-0"
         handleAccessibilityLabel={t("log.resize")}
       >
